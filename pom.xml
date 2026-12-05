@@ -29,6 +29,7 @@
         <module>testrunner-validation-cli</module>
         <module>testrunner-spring-boot-autoconfigure</module>
         <module>testrunner-app</module>
+        <module>testrunner-server-lab</module>
     </modules>
 
     <properties>

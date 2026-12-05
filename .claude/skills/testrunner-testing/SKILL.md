@@ -22,7 +22,7 @@ is skipped.
 | Architecture (`testrunner-app`) | `ArchitectureTest` (ArchUnit) | module boundaries |
 | Real validator (`testrunner-app`) | `RealValidatorIT` (failsafe, only with env `VALIDATOR_JAR`) | AT Core R4 incl. negative control, both modes |
 | Real FHIR server (`testrunner-app`) | `HapiServerIT` (failsafe, Testcontainers, `@Testcontainers(disabledWithoutDocker = true)`) | AT Core R4 + R5 and every sample against `hapiproject/hapi:v8.12.0-1` (three static `@Container`s, R4, R5 and `R4_SECOND`, started once per class); a conditional update creates, then updates the same resource; `testdata/several-servers` against R4 and `R4_SECOND` (fixtures on both servers under HAPI's own ids). Validation off |
-| Container images (CI only, `image.yml`) | `ci/smoke-test-image.sh <image> slim\|validator`; the GitHub Action (`uses: ./`) | as user 12345 and with the entry point replaced: `--check`; the license files are in `/licenses`; slim has no validator; validator image: AT Core R4 with validation against HAPI passes, the negative control ends with exit code 1. A Docker volume holds the project (bind mounts on macOS do not keep file owners) |
+| Server lab (`testrunner-server-lab`) | `FhirPathOnResourcesIT`, `PathsOnJsonAndXmlIT`, `SearchBundlesIT`, `AtCoreProfilesIT` (failsafe, `*IT`; skipped without a server); `PlaygroundIT` prints, asserts nothing | expressions and paths on real HAPI responses, AT Core profiles per resource type, 422 OperationOutcomes; see *Server lab* below || Container images (CI only, `image.yml`) | `ci/smoke-test-image.sh <image> slim\|validator`; the GitHub Action (`uses: ./`) | as user 12345 and with the entry point replaced: `--check`; the license files are in `/licenses`; slim has no validator; validator image: AT Core R4 with validation against HAPI passes, the negative control ends with exit code 1. A Docker volume holds the project (bind mounts on macOS do not keep file owners) |
 
 **`HapiServerIT` details.** Containers: `hapi.fhir.enforce_referential_integrity_on_write=false`,
 `…_on_delete=false`, `allow_multiple_delete=true` (as the PoC's compose file; with HAPI defaults the samples' deletes
@@ -36,6 +36,29 @@ answers (`InMemoryFhirServer` returns 400 for a differing body id).
 
 Naming: unit tests `*Test` (surefire), integration tests `*IT` (failsafe). Test methods describe behaviour
 (`crashedServerFallsBackToOneProcessPerValidationAndIsNotRestarted`). JUnit 5 + AssertJ; `@TempDir` for files.
+
+## Server lab (`testrunner-server-lab`, ADR-0027, `docs/wiki/server-lab.md`)
+
+Test-only module (`src/test/java`, package `at.hl7.testing.runner.lab`, nothing depends on it) for experiments against a
+**real** server: HAPI v8.12.0-1 by `docker compose` (`testrunner-server-lab/docker-compose.yml`, `http://localhost:8090/fhir`,
+not Testcontainers) with the 16 AT Core StructureDefinitions of `testdata/r4/Profiles` installed by the starter itself
+(`hapi.fhir.implementationguides`, package packed by a one-shot `curlimages/curl` container); `requests_enabled` validates a
+resource that **claims** a profile (422 + OperationOutcome), one without a claim is accepted; HAPI's search cache is off.
+
+* `LabServer.connect()` (in `LabIT.@BeforeAll`): `-Dlab.fhir-base-url`/`LAB_FHIR_BASE_URL`, else the lab's server, started
+  with the Docker CLI if absent (`lab.autostart`, `lab.docker`, `LAB_HAPI_PORT`); no server ⇒ JUnit assumption ⇒ tests skipped
+  with the reason. A JVM that started it removes it at exit when `lab.stop-after-run` (set for failsafe, not in the IDE).
+* `LabScript` builds an R4 TestScript (`fixture`/`inlineFixture`, `read`/`search`/`create`/`validate`/`delete`/`fetch`,
+  `status`/`header`/`expression`/`path`/`*SameAs`, `variableFrom…`); `Lab.run(script)` runs it with the real `TestRunner`
+  (validation off) into `target/lab-results/<name>/run_…/`; `LabResult.assertPassed()`, `.assertion(text)`, `.exchanges()`,
+  `.request("REQ-0002")`/`.response(…)`. `Probe` sends a request and prints what a FHIRPath/JSONPath/XPath gives (the runner's
+  `FhirPathEvaluator` and `PathEvaluator`); exchanges in `target/lab-results/probe/`, all wire traffic in `target/lab-results/wire.log`.
+* Pinned quirks (a test each): `ofType(...)` is rejected by the HAPI R4 engine (`is` works); several values vs `equals` ⇒ FAIL
+  listing them; JSONPath `length()`/`size()`, an XPath on JSON and a prefixed XPath find nothing without an error (`empty` passes);
+  JSONPath on XML ⇒ ERROR; XPath string functions need `/@value`. A HAPI or runner change that moves one fails that test.
+* Run it: `mvn -B -pl testrunner-server-lab -am verify -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false
+  -Dfailsafe.failIfNoSpecifiedTests=false` (+ `-Dit.test='PlaygroundIT#fhirPathOnAResource'`); IDEA configurations in `.run/`
+  (folder *Lab*; reload the Maven project once for the new module).
 
 ## Shared test doubles – `testrunner-test-support`
 

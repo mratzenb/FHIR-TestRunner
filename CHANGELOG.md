@@ -24,6 +24,14 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **Server lab** (`testrunner-server-lab`, ADR-0027, [guide](docs/wiki/server-lab.md)): a test-only module to try
+  FHIRPath, JSONPath and XPath on the responses of a real HAPI FHIR server that has the AT Core profiles of
+  `testdata/r4/Profiles` installed (`docker-compose.yml`, port 8090). Experiments are written with a compact
+  `LabScript` and run by the real runner; a `Probe` shows what an expression gives; every exchange is listed in the
+  console report, in the run's `communication/` folder and in `target/lab-results/wire.log`. IntelliJ run
+  configurations are in `.run/` (*Lab: HAPI up/down/reset*, *all experiments*, *playground*, *mvn verify*). The tests are
+  skipped when no server can be reached or started. It documents behaviour worth knowing, e.g. `ofType(...)` is rejected
+  by the HAPI R4 FHIRPath engine and JSONPath functions find nothing.
 * Published container images (ADR-0020): `ghcr.io/mratzenb/fhir-testrunner:X.Y.Z` (the runner) and
   `…:X.Y.Z-validator` (the runner with the HL7 validator 7.0.2, checked against a SHA-256), for amd64 and arm64, built
   by `.github/workflows/image.yml` from a tag `vX.Y.Z`; `edge` follows `main`. A `testrunner` launcher is on the

@@ -2,7 +2,8 @@
 
 [Home](../README.md) › Modules
 
-The project has eight Maven modules under the parent `at.hl7.testing:testrunner-parent`. Each has one reason to
+The project has eight Maven modules under the parent `at.hl7.testing:testrunner-parent`, plus the
+[server lab](testrunner-server-lab.md), a test-only module for experiments against a real server. Each has one reason to
 change ([ADR-0001](../../adr/0001-hexagonal-modules.md)).
 
 ```mermaid
@@ -30,6 +31,7 @@ flowchart BT
 | `testrunner-spring-boot-autoconfigure` | Binds `testrunner.*` and wires the runner as replaceable Spring beans. | 3 classes | [autoconfigure](testrunner-spring-boot-autoconfigure.md) |
 | `testrunner-app` | The executable jar, the end-to-end tests and the architecture rules. | 3 classes | [app](testrunner-app.md) |
 | `testrunner-test-support` | Test doubles: in-memory FHIR server, fake validator, sample data. | test code only | [test-support](testrunner-test-support.md) |
+| `testrunner-server-lab` | A playground against HAPI FHIR with the AT Core profiles: expressions and paths on real responses, the communication log within reach. | test code only | [server-lab](testrunner-server-lab.md) |
 
 ## Base packages
 
@@ -44,6 +46,7 @@ All code lives below `at.hl7.testing.runner`:
 | `autoconfigure` | testrunner-spring-boot-autoconfigure |
 | `app` | testrunner-app |
 | `testsupport` | testrunner-test-support (in `src/test/java`) |
+| `lab` | testrunner-server-lab (in `src/test/java`) |
 
 ## Which module do I touch?
 

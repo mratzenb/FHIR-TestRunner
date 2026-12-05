@@ -29,6 +29,7 @@ Format: context, decision, alternatives considered, consequences. Status of all:
 | [0024](0024-testplan-execution.md) | *Proposed.* A plan expands into TestScript executions, run one after the other in `sequence` order; plans are the unit of scheduling; cases that cannot run are `skip` with the reason |
 | [0025](0025-testplan-results-and-reports.md) | *Proposed.* A plan node next to the flat TestScript list; all five report writers adapted additively; one TestReport per TestScript with an extension |
 | [0026](0026-testplan-and-fhir-versions.md) | *Proposed.* TestPlan only from FHIR R5 (R4 says so); plan and TestScripts may differ in version; R6 is a separate decision |
+| [0027](0027-server-lab-module.md) | Server lab: a test-only module with HAPI FHIR and the AT Core profiles (docker compose), experiments with expressions and paths through the real runner, a probe, and the communication log within reach |
 
 0021 is reserved by the [release plan](../wiki/release-plan.md). ADRs marked *proposed* are drafts of the
 [TestPlan plan](../wiki/testplan-plan.md); they become *accepted* when its task T0 has decided them.

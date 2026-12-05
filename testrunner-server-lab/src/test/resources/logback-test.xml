@@ -1,0 +1,32 @@
+<configuration>
+    <!-- the report of a lab run (LabResult) and of a Probe goes to the console; the engine itself only speaks up when
+         something is wrong -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%X{testScript:--}] %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- every request and response of the runner, in full, in order: target/lab-results/wire.log (the last run of the
+         JVM; the same bytes as the communication/ folders of a run, but all in one file to scroll through) -->
+    <appender name="WIRE" class="ch.qos.logback.core.FileAppender">
+        <file>target/lab-results/wire.log</file>
+        <append>false</append>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%X{testScript:--}] %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="at.hl7.testing.runner.communication" level="DEBUG" additivity="false">
+        <appender-ref ref="WIRE"/>
+    </logger>
+    <!-- the engine logs every failed assertion and TestScript result at ERROR; the report of a lab run (LabResult) has
+         the same, and the experiments that expect a failure would show ERROR lines in a green run. Set these two to
+         INFO to see the engine's own log of a run (per request and assertion, with request ids) -->
+    <logger name="at.hl7.testing.runner.core.engine.TestScriptExecution" level="OFF"/>
+    <logger name="at.hl7.testing.runner.core.engine.TestRunner" level="OFF"/>
+    <logger name="at.hl7.testing.runner" level="WARN"/>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

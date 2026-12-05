@@ -65,6 +65,7 @@ testrunner-validation-cli/              profile validation with validator_cli.ja
 testrunner-spring-boot-autoconfigure/   pre-defined Spring configuration (testrunner.* properties)
 testrunner-app/                         executable jar, Dockerfile, end-to-end ITs, architecture rules
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
+testrunner-server-lab/                  playground against HAPI FHIR with the AT Core profiles (src/test, docker-compose.yml)
 config/                                 development configurations
 docker-compose.yml                      the runner in a container next to HAPI FHIR
 action.yml                              the GitHub Action that runs the published image

@@ -1,0 +1,59 @@
+# The server of the lab (docs/wiki/server-lab.md): a HAPI FHIR JPA server (R4) with the HL7 AT Core profiles of
+# testdata/r4/Profiles installed, on http://localhost:8090/fhir.
+#
+#   docker compose -f testrunner-server-lab/docker-compose.yml up -d hapi     # first start ~30 s
+#   docker compose -f testrunner-server-lab/docker-compose.yml down -v        # stop, forget everything (new profiles)
+#
+# The lab tests start it themselves when it is not running (LabServer); the IDEA run configurations "Lab: HAPI up",
+# "down" and "reset" do the same from the IDE. The data is in memory and gone when the container is removed.
+name: testrunner-lab
+
+services:
+  # HAPI's image has no shell, so the IG package (package.json + the StructureDefinitions) is packed here and handed
+  # over in a volume. The profiles are installed by the server itself at start-up (hapi.fhir.implementationguides),
+  # which is the one way they get in: a REST PUT of the extension definitions is refused by the request validation
+  # below (their contexts name profile elements, "<profile>#Patient"), the package installer does not go through it.
+  at-core-package:
+    image: curlimages/curl:8.17.0
+    user: "0"
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        work=$$(mktemp -d)
+        mkdir "$$work/package"
+        cp /profiles/*.json "$$work/package/"
+        printf '%s' '{"name":"at.lab.core.r4","version":"0.0.1","fhirVersions":["4.0.1"],"type":"fhir.ig","canonical":"https://fhir.hl7.at/core/r4","dependencies":{}}' > "$$work/package/package.json"
+        tar czf /out/at-core.tgz -C "$$work" package
+        chmod 644 /out/at-core.tgz
+    volumes:
+      - ../testdata/r4/Profiles:/profiles:ro
+      - package:/out
+
+  hapi:
+    # the release HapiServerIT tests against; raise both together with hapi-fhir.version
+    image: hapiproject/hapi:v8.12.0-1
+    depends_on:
+      at-core-package:
+        condition: service_completed_successfully
+    ports:
+      - "${LAB_HAPI_PORT:-8090}:8080"
+    volumes:
+      - package:/lab-package:ro
+    environment:
+      hapi.fhir.fhir_version: R4
+      # lenient like HapiServerIT: fixtures reference resources that are not on the server and delete each other
+      hapi.fhir.enforce_referential_integrity_on_write: "false"
+      hapi.fhir.enforce_referential_integrity_on_delete: "false"
+      hapi.fhir.allow_multiple_delete: "true"
+      # an identical search within a minute is otherwise answered from HAPI's cache (response header x-cache: HIT), with
+      # the resources of the first one: an experiment that creates, searches and deletes would see stale Bundles
+      hapi.fhir.reuse_cached_search_results_millis: "-1"
+      # a resource that claims an AT Core profile (meta.profile) is validated against it when it is written: 422 and an
+      # OperationOutcome if it does not conform. A resource that claims none is accepted.
+      hapi.fhir.validation.requests_enabled: "true"
+      SPRING_APPLICATION_JSON: >-
+        {"hapi":{"fhir":{"implementationguides":{"atcore":{"name":"at.lab.core.r4","version":"0.0.1",
+        "packageUrl":"file:///lab-package/at-core.tgz","installMode":"STORE_AND_INSTALL"}}}}}
+
+volumes:
+  package: {}

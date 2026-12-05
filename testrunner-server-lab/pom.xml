@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>at.hl7.testing</groupId>
+        <artifactId>testrunner-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>testrunner-server-lab</artifactId>
+    <name>TestRunner :: Server lab</name>
+    <description>A playground and test bed against a real FHIR server: HAPI FHIR with the HL7 AT Core profiles
+        (docker-compose.yml), the runner's FHIRPath, JSONPath and XPath on real responses, and the communication log
+        of every exchange within reach. Test code only (src/test/java); nothing depends on this module. The tests
+        are integration tests (*IT) and are skipped when no lab server can be reached or started.</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- registers itself with ServiceLoader: TestScripts and FHIRPath of R4 -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-fhir-r4</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- SampleData: finds testdata/ -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-test-support</artifactId>
+            <type>test-jar</type>
+            <classifier>tests</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- logback-test.xml writes the wire log: every exchange with the server in one file -->
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <!-- a build that had to start the lab server removes it again; the IDE run configurations
+                             leave it running, which is what makes the next run fast -->
+                        <lab.stop-after-run>true</lab.stop-after-run>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

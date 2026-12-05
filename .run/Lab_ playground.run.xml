@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Lab: playground" type="JUnit" factoryName="JUnit" folderName="Lab">
+    <module name="testrunner-server-lab" />
+    <option name="MAIN_CLASS_NAME" value="at.hl7.testing.runner.lab.PlaygroundIT" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="class" />
+    <option name="WORKING_DIRECTORY" value="$MODULE_WORKING_DIR$" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

@@ -51,6 +51,12 @@ Offline (`-o`) works only once all dependencies and plugins are in the local rep
 | With the real HL7 validator (`RealValidatorIT`, both modes, ~1 min) | `VALIDATOR_JAR=/path/to/validator_cli.jar mvn -B verify` (get the version CI pins, `VALIDATOR_VERSION` in `.github/workflows/build.yml`: `curl -fsSL -o /tmp/validator_cli.jar https://github.com/hapifhir/org.hl7.fhir.core/releases/download/<version>/validator_cli.jar`; a `validator_cli.jar` in the repository root is git-ignored and the default of `docker-compose.yml`) |
 
 `RealValidatorIT` is skipped unless `VALIDATOR_JAR` is set; the skip in the summary is expected.
+
+The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI with
+the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
+-Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false`; without Docker its tests are
+skipped (check for `Skipped:` in the summary before claiming they ran), a Maven run removes the server it started. See
+`testrunner-testing` › *Server lab*.
 `HapiServerIT` (Testcontainers, HAPI FHIR R4 + R5 + a second R4) runs only where Docker is reachable, else its 4 tests are
 skipped. Only it: the "One IT only" command with `-Dit.test=HapiServerIT`.
 
