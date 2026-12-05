@@ -1,0 +1,66 @@
+# ADR-0033: FHIR version in the workbench – chosen and shown, a TestScript encoder per version, no round trip through the model
+
+**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+[ADR-0005](0005-fhir-version-mapping.md).
+
+## Context
+A FHIR version appears in five places the workbench touches: the **server** (`CapabilityStatement.fhirVersion`), the
+**TestScript** (R4 and R5 differ: operation codes, element names, `destination`), the **FHIRPath engine** (an engine per
+version; the lab found that the HAPI R4 engine rejects `ofType`), the **validator** (a server is started for one version,
+`-version`, [ADR-0011](0011-validator-server-mode.md)) and the **target of a generated TestScript**.
+
+Today the runner detects the version of each TestScript, or takes the one a suite pins (`fhir-version: AUTO|R4|R5`); version
+modules register through `ServiceLoader` ([ADR-0005](0005-fhir-version-mapping.md)); R6 is a new module. The runner can **read**
+TestScripts into the version-neutral model and **write** TestReports (`FhirVersionSupport.testReport`, by element name in
+`fhir-hapi`), but it cannot write a TestScript. And the model "holds the elements the runner executes, not a full copy of the
+resource": it has no `status`, no `description`, no `publisher` – elements a valid TestScript needs or a person wants to keep.
+
+## Decision
+* **The version is explicit state, never a silent guess.** A server profile has a `fhirVersion` (detected by *Check* from the
+  CapabilityStatement, 4.0.1 → R4, 5.0.0 → R5; may be set by hand). A suite keeps its `fhir-version` (`AUTO` or pinned). A draft
+  TestScript has a target version chosen when it is created: the suite's pinned version, else the selected server's, else the
+  newest available, and always shown. The choice offers exactly the versions that have a module on the class path
+  (`FhirVersionRegistry.versions()`); an R6 module makes R6 appear without a change to the workbench.
+* **A mismatch is shown, not blocked.** An R5 TestScript against an R4 server, or a validator for R4 asked about R5, gets a
+  visible warning; the engine's behaviour does not change.
+* **A TestScript encoder is a port next to the reader.** `FhirVersionSupport` gets
+  `writeTestScript(TestScript, AuthoringInfo)` returning a `Body` (JSON), a default method that throws
+  `UnsupportedOperationException` like `testReport` does. `fhir-hapi` implements it once, by element name through `FhirTerser`
+  as `TestReportEncoder` does, with the differences between versions in the existing `TestScriptDialect`s. `AuthoringInfo`
+  carries what the model lacks and a valid resource needs: `status`, `date`, `description`, `publisher`, and a default `url`
+  and `name` when the draft has none.
+* **The encoder is checked against the reader.** For every TestScript it writes, `read(write(T))` equals `T` – a test in
+  `R4SupportTest` and `R5SupportTest` over the sample TestScripts and over what each generator produces. What a version cannot
+  express is a `TestScriptFormatException` that names the element, not a silent drop.
+* **Editing never goes through the model.** The model is lossy, so reading a file into it and writing it back would delete what
+  the runner ignores. The file (JSON or XML text) is the artifact; the text editor edits text, and a later structured editor
+  ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)) edits the resource tree by element path. The encoder is for
+  **generation** only: a new TestScript from a draft.
+* **A draft is version-neutral until it is saved.** It lives as the model plus `AuthoringInfo`, so it can be **re-targeted** to
+  another version (re-encoded); a construct the other version lacks is reported. Once saved it is a file of one version.
+* **No conversion of existing TestScripts between versions** in v1: the versions differ in meaning, not only in names, and HAPI's
+  converters would be lossy in a place where a quiet loss is the thing the runner exists to prevent.
+* **The explorer evaluates with the version of the server profile** (or the one the author picks for a pasted body):
+  `FhirVersionRegistry.get(version).fhirPath()`. The UI shows **notes** next to an expression that a version's engine is known
+  to handle in a surprising way (`ofType(...)` in the HAPI R4 engine; JSONPath functions; a prefixed XPath). The notes are data
+  with a link to the test that pins them, taken from the [lab](0027-server-lab-module.md)'s findings; they are not a second
+  evaluator.
+* **The validator is chosen by version** ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)): a TestScript is
+  validated by a validator for its version, or reported as not validated.
+
+## Alternatives
+* *R4 only in the UI* – R5 TestScripts exist, and the version modules are the point of ADR-0005.
+* *Detect the version of a server and use it silently* – a server that reports a version it does not speak, or a TestScript the
+  author wants in another version, would be wrong with no way to see why.
+* *Write TestScripts from string templates (as the lab does)* – fine for tests, brittle for a UI that must produce every
+  construct of two versions.
+* *Round-trip existing TestScripts through the model to edit them as forms* – deletes what the runner ignores; rejected.
+* *Convert with HAPI's version converters* – lossy for TestScript, where R5 changed the meaning of elements.
+
+## Consequences
+* An additive change to `core.spi` and the first thing the version modules gain since the reader: the encoder, with its
+  round-trip tests, comes in phase P0 ([ADR-0028](0028-workbench-vision-and-scope.md)) and is usable without a UI.
+* Generating exposes gaps of the model (what an `Operation` or `Assertion` cannot say yet); each gap is fixed in the model and
+  both mappers, with the engine untouched.
+* The notes need an owner: when a HAPI release changes a quirk, the lab test fails and the note goes with it.
+* Open points: XML output (JSON first); whether `AuthoringInfo` should be part of the model one day.

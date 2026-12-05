@@ -1,0 +1,77 @@
+# ADR-0035: Validating TestScripts against a local validator – managed or attached, by version, never a silent pass
+
+**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+[ADR-0006](0006-validator-cli.md) and [ADR-0011](0011-validator-server-mode.md).
+
+## Context
+Before a run, the runner validates every TestScript against the base specification of its version
+(`validation.validate-test-scripts`, `TestRunner.validateTestScript`: `ProfileValidator.validate(ValidationRequest(original
+body, version, no profile, suite's profiles folder and IGs))`). The validators are **managed by the runner**: one process per
+validation, or a long-running server on a free port of `127.0.0.1` per FHIR version, profiles folder and IGs, started lazily
+and stopped with the application. A server is started for one version and one set of IGs (`-version`, `-ig`, `-tx` are
+arguments of the start), takes 5–7 s to start and about 1 GB.
+
+For authoring the workbench needs fast feedback while a person types, and before a generated draft enters a suite. And people
+often **already run a validator**: `validator_cli.jar server <port>` with their IGs loaded, kept warm for hours. Starting
+another one next to it costs memory and start-up time for nothing: 5–7 s with a warm package cache, minutes on a cold one.
+
+The rule that holds for all of it is the one of [ADR-0006](0006-validator-cli.md): a validation that did not happen is never a
+pass.
+
+## Decision
+* **What is validated**: the TestScript's text, against the base specification of its version, through the existing
+  `ProfileValidator` port with the request the runner builds. The workbench and a run therefore agree on what *valid* means. A
+  profile (for example a suite's TestScript profile) can be added later with the same port.
+* **Validator profiles in the workspace** ([ADR-0032](0032-workspace-and-server-configuration.md)), each for **one FHIR
+  version**:
+  * **Managed** – what exists: `PROCESS` or `SERVER` mode, started by the workbench from the configured jar, with the
+    jar, JVM arguments, terminology server and locale of `validation.*`. The workbench may start and stop it from the UI and
+    stops it at exit.
+  * **Attached** (new) – a validator server that is already running: `validation.mode: ATTACH` with
+    `validation.attach.url` (default only loopback; another host needs an explicit setting). The adapter
+    `ValidatorAttachedProfileValidator` in `validation-cli` speaks the protocol the managed server adapter speaks
+    (`POST /validateResource`) and **never starts or stops** the server. Version, IGs and terminology server were fixed when
+    the user started it, so the profile **declares the version**, and it is used only for TestScripts of that version.
+    For another version the answer is *not validated: no validator for R5*.
+  * A public validation service is **not supported**: it would send the author's content to a third party
+    ([ADR-0031](0031-workbench-security.md)). If it is ever added it is an explicit, labelled opt-in.
+* **Routing by version**: the workbench asks for the validator of the TestScript's version; with several profiles for one
+  version the author picks the preferred one. A router implements `ProfileValidator` over them, so the services and the runner
+  see one port.
+* **Four states, shown as such**: `valid`, `invalid` (with the issues), `not validated` (with the reason: no validator for this
+  version, unreachable, disabled, timed out) and `validating`. *Not validated* is never shown, counted or saved as *valid*, and
+  a failed or unreachable validator is never turned into a pass (`ValidatorUnavailableException`, as in
+  [ADR-0006](0006-validator-cli.md)). What saving allows is in [ADR-0034](0034-authoring-testscripts-add-edit-generate.md).
+* **A validator proves it validates.** *Check* on a validator profile sends two small TestScripts of its version: a valid one
+  that must come back valid, and one without a required element that must come back *invalid* – the negative control of
+  [ADR-0006](0006-validator-cli.md), for an attached validator the only way to know what it really is. Only then it is *ready*.
+* **Issues are placed**: severity, message, expression and, where the OperationOutcome has them, `line` and `col`
+  (`operationoutcome-issue-line`, `-col`), so the editor can mark the text.
+* **Timing**: validation of a draft starts when the author stops typing or saves, one request per validator at a time (a
+  server handles one at a time), the earlier one dropped when a newer text arrives, `validation.timeout` as the limit. The
+  first validation of a managed engine key runs alone as in [ADR-0006](0006-validator-cli.md) (`PackageCacheGate`).
+* **Runs**: `ATTACH` is a mode of the runner, not only of the workbench: `testrunner.validation.mode=attach` lets a CLI or CI run
+  use a validator service next to it instead of starting the jar in the same container. The configuration check
+  (`ProfileValidator.configurationProblems`) names `validation.attach.url` when it is missing or not reachable, exit code 2 as
+  for the jar.
+
+## Alternatives
+* *Managed validators only* – a second validator beside the one already running, about a gigabyte and its start-up time, and
+  the IGs the person already loaded are not used.
+* *Attach to a validator and trust that it validates* – a server on the wrong port, or one that answers `200` to anything, would
+  turn every TestScript valid. The negative control exists for that.
+* *The version per request on an attached server* – the validator server fixes it at start; asking it for another version would
+  give answers of the wrong version.
+* *HAPI's validator in the workbench process* – a second validator with other results than the HL7 one the runner uses
+  ([ADR-0006](0006-validator-cli.md)).
+* *validator.fhir.org* – not local, and the content leaves the machine.
+
+## Consequences
+* `ValidatorMode` gets `ATTACH`, `ValidationConfig` a `validation.attach` section, `ProfileValidators.create` a branch; the
+  configuration documentation, the validation skill and ADR-0006/0011 get an update note.
+* CI gains an option: a slim runner image and a validator container beside it, attached by URL.
+* The attach adapter is tested against `FakeValidator` in server mode (it already answers `POST /validateResource`) and, in the
+  [lab](0027-server-lab-module.md), against the real validator when `VALIDATOR_JAR` is set.
+* Open points: whether a running validator server reports its version and IGs (then *declared* becomes *checked*); how a
+  profile of a suite is validated on an attached server whose IGs the workbench does not know; how the UI starts a managed
+  server for a version that has none.

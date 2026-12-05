@@ -30,6 +30,15 @@ Format: context, decision, alternatives considered, consequences. Status of all:
 | [0025](0025-testplan-results-and-reports.md) | *Proposed.* A plan node next to the flat TestScript list; all five report writers adapted additively; one TestReport per TestScript with an extension |
 | [0026](0026-testplan-and-fhir-versions.md) | *Proposed.* TestPlan only from FHIR R5 (R4 says so); plan and TestScripts may differ in version; R6 is a separate decision |
 | [0027](0027-server-lab-module.md) | Server lab: a test-only module with HAPI FHIR and the AT Core profiles (docker compose), experiments with expressions and paths through the real runner, a probe, and the communication log within reach |
+| [0028](0028-workbench-vision-and-scope.md) | *Proposed.* Workbench: a local web UI to explore, author, validate and run – one engine, files as the truth, nothing silent, UI-free services; phases P0–P4; the lab stays the test bed |
+| [0029](0029-workbench-modules-and-layering.md) | *Proposed.* Workbench modules: `testrunner-workbench` (services, no Spring), `-web` (REST, events, security, exec jar), `-ui` (static, no build step); additive core changes; ArchUnit rules; the CLI and its images stay free of web dependencies |
+| [0030](0030-workbench-api-and-live-events.md) | *Proposed.* Workbench API: REST and JSON under `/api/v1`, an OpenAPI contract, server-sent events for runs (`RunListener` gets action-level events), one active run, the CLI's run folders as the history |
+| [0031](0031-workbench-security.md) | *Proposed.* Workbench security: loopback and a per-start token, `Host`/`Origin` checks, requests only to configured servers, credentials as references, files only below the workspace, untrusted content as text |
+| [0032](0032-workspace-and-server-configuration.md) | *Proposed.* Workspace and servers: a folder, one file the workbench owns, server profiles with a FHIR version, references instead of secrets, an effective configuration written with every run |
+| [0033](0033-fhir-version-and-testscript-encoder.md) | *Proposed.* FHIR version in the workbench: explicit and shown, a TestScript encoder per version (round trip with the reader), editing never through the lossy model, no conversion between versions |
+| [0034](0034-authoring-testscripts-add-edit-generate.md) | *Proposed.* Creating TestScripts: add, edit and generate through read, check and validate; generators as an SPI producing drafts; an assertion preview with the engine's own semantics |
+| [0035](0035-validating-testscripts-with-a-local-validator.md) | *Proposed.* Validating TestScripts with a local validator: managed or **attached** (`validation.mode=ATTACH`), one version per validator, four visible states, a negative control, never a silent pass |
 
-0021 is reserved by the [release plan](../wiki/release-plan.md). ADRs marked *proposed* are drafts of the
-[TestPlan plan](../wiki/testplan-plan.md); they become *accepted* when its task T0 has decided them.
+0021 is reserved by the [release plan](../wiki/release-plan.md). ADRs marked *proposed* are drafts: those of 0022–0026 for the
+[TestPlan plan](../wiki/testplan-plan.md), which become *accepted* when its task T0 has decided them; those of 0028–0035 for the
+workbench, with 0028 as the umbrella and its phases P0–P4 as the order of work.

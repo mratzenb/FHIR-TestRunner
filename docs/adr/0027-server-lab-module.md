@@ -78,3 +78,5 @@ Findings on the way that shaped the design:
 * The IDE needs the Maven project reloaded once to know the module; the run configurations are in `.run/`.
 * The lab is where an expression or path question about the runner gets answered first; behaviour found there that
   should change goes to the engine with a test of its own (the lab pins it meanwhile).
+* The [workbench](0028-workbench-vision-and-scope.md) (proposed) is the successor of `Probe` and `LabScript`: once its
+  services exist, the lab's tests call them and the lab stays the test bed against a real server.
