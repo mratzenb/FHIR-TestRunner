@@ -1,7 +1,8 @@
 # ADR-0035: Validating TestScripts against a local validator – managed or attached, by version, never a silent pass
 
-**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
-[ADR-0006](0006-validator-cli.md) and [ADR-0011](0011-validator-server-mode.md).
+**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+[ADR-0006](0006-validator-cli.md) and [ADR-0011](0011-validator-server-mode.md); works with the IGs of
+[ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md).
 
 ## Context
 Before a run, the runner validates every TestScript against the base specification of its version
@@ -20,31 +21,41 @@ pass.
 
 ## Decision
 * **What is validated**: the TestScript's text, against the base specification of its version, through the existing
-  `ProfileValidator` port with the request the runner builds. The workbench and a run therefore agree on what *valid* means. A
-  profile (for example a suite's TestScript profile) can be added later with the same port.
+  `ProfileValidator` port with the request the runner builds. The workbench and a run therefore agree on what *valid* means. The
+  same port, with the same request, validates **a fixture or a response against a profile**: the request then names the profile
+  and carries the **IGs of the suite** (`profilesDir`, `igs` – [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)),
+  as in a run. A profile for TestScripts themselves can be added later with the same port.
 * **Validator profiles in the workspace** ([ADR-0032](0032-workspace-and-server-configuration.md)), each for **one FHIR
-  version**:
+  version**. They hold **no IGs**: the IGs come from the suite a validation is for, as in the runner.
   * **Managed** – what exists: `PROCESS` or `SERVER` mode, started by the workbench from the configured jar, with the
     jar, JVM arguments, terminology server and locale of `validation.*`. The workbench may start and stop it from the UI and
-    stops it at exit.
+    stops it at exit. A managed server is bound to **one version × profiles folder × IGs**: adding an IG to a suite, or changing
+    its version, means another server (5–7 s, about 1 GB), which the UI announces before it starts.
   * **Attached** (new) – a validator server that is already running: `validation.mode: ATTACH` with
     `validation.attach.url` (default only loopback; another host needs an explicit setting). The adapter
     `ValidatorAttachedProfileValidator` in `validation-cli` speaks the protocol the managed server adapter speaks
     (`POST /validateResource`) and **never starts or stops** the server. Version, IGs and terminology server were fixed when
-    the user started it, so the profile **declares the version**, and it is used only for TestScripts of that version.
-    For another version the answer is *not validated: no validator for R5*.
+    the user started it, so the profile **declares the version and the IGs it was started with**
+    (`validation.attach.igs`, entries as in a suite's `igs`), and is used only for TestScripts of that version and for suites
+    **whose IGs it declares**. For another version the answer is *not validated: no validator for R5*; for a suite with an IG
+    the validator does not declare, *not validated: the attached validator does not declare IG x* – never a validation against
+    fewer definitions than the suite has. The declaration is trusted, so a profile the validator turns out not to know is an
+    `error` from the validator, never a pass.
   * A public validation service is **not supported**: it would send the author's content to a third party
     ([ADR-0031](0031-workbench-security.md)). If it is ever added it is an explicit, labelled opt-in.
-* **Routing by version**: the workbench asks for the validator of the TestScript's version; with several profiles for one
-  version the author picks the preferred one. A router implements `ProfileValidator` over them, so the services and the runner
-  see one port.
+* **Routing by version and IGs**: the workbench asks for the validator of the TestScript's version and, for a profile, of the suite's
+  IGs; with several profiles that fit, the author picks the preferred one; if none fits and a managed validator is enabled, it
+  is used. A router implements `ProfileValidator` over them, so the services and the runner see one port.
 * **Four states, shown as such**: `valid`, `invalid` (with the issues), `not validated` (with the reason: no validator for this
-  version, unreachable, disabled, timed out) and `validating`. *Not validated* is never shown, counted or saved as *valid*, and
+  version, **no validator that has the suite's IGs**, **a profile no IG of the suite defines**, unreachable, disabled, timed out) and
+  `validating`. *Not validated* is never shown, counted or saved as *valid*, and
   a failed or unreachable validator is never turned into a pass (`ValidatorUnavailableException`, as in
   [ADR-0006](0006-validator-cli.md)). What saving allows is in [ADR-0034](0034-authoring-testscripts-add-edit-generate.md).
 * **A validator proves it validates.** *Check* on a validator profile sends two small TestScripts of its version: a valid one
   that must come back valid, and one without a required element that must come back *invalid* – the negative control of
   [ADR-0006](0006-validator-cli.md), for an attached validator the only way to know what it really is. Only then it is *ready*.
+  That proves the base specification; what it proves for the **profiles of an IG** is not decided here (open point): until it is, a
+  profile validation is shown as *validated against IG x*, not as *proven*.
 * **Issues are placed**: severity, message, expression and, where the OperationOutcome has them, `line` and `col`
   (`operationoutcome-issue-line`, `-col`), so the editor can mark the text.
 * **Timing**: validation of a draft starts when the author stops typing or saves, one request per validator at a time (a
@@ -58,6 +69,8 @@ pass.
 ## Alternatives
 * *Managed validators only* – a second validator beside the one already running, about a gigabyte and its start-up time, and
   the IGs the person already loaded are not used.
+* *IGs as part of a validator profile* – the runner binds IGs to suites, not to a validator; a validator profile with IGs would
+  have to be one per suite and version, and two suites with two IG versions could not share a profile.
 * *Attach to a validator and trust that it validates* – a server on the wrong port, or one that answers `200` to anything, would
   turn every TestScript valid. The negative control exists for that.
 * *The version per request on an attached server* – the validator server fixes it at start; asking it for another version would
@@ -67,11 +80,14 @@ pass.
 * *validator.fhir.org* – not local, and the content leaves the machine.
 
 ## Consequences
-* `ValidatorMode` gets `ATTACH`, `ValidationConfig` a `validation.attach` section, `ProfileValidators.create` a branch; the
+* `ValidatorMode` gets `ATTACH`, `ValidationConfig` a `validation.attach` section (`url`, and the `igs` the validator was started
+  with), `ProfileValidators.create` a branch; the
   configuration documentation, the validation skill and ADR-0006/0011 get an update note.
 * CI gains an option: a slim runner image and a validator container beside it, attached by URL.
 * The attach adapter is tested against `FakeValidator` in server mode (it already answers `POST /validateResource`) and, in the
   [lab](0027-server-lab-module.md), against the real validator when `VALIDATOR_JAR` is set.
-* Open points: whether a running validator server reports its version and IGs (then *declared* becomes *checked*); how a
-  profile of a suite is validated on an attached server whose IGs the workbench does not know; how the UI starts a managed
-  server for a version that has none.
+* Open points: whether a running validator server reports its version and IGs (then *declared* becomes *checked*); how the UI starts a
+  managed server for a version that has none; releasing the managed server of an IG combination no suite uses any more (today a
+  server lives until the application ends, so changing IGs several times in one session keeps several servers –
+  [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)); a negative control for the profiles of an IG, for
+  example a resource of the profile's type that lacks an element the profile requires.

@@ -1,6 +1,7 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed** (2026-12-05). The umbrella of ADR-0029 to ADR-0035; builds on the [server lab](0027-server-lab-module.md).
+**Status: proposed** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+the [server lab](0027-server-lab-module.md).
 
 ## Context
 The runner is a batch tool: TestScripts are written by hand, run from a command line or a pipeline and read back from
@@ -15,12 +16,22 @@ reports. Three things are hard to do that a person wants to do interactively:
 Wanted: a UI that can run tests, add and generate TestScripts and configure the servers to test against; built in modules
 of its own; with the FHIR version configurable; and TestScripts validated against a validator running locally.
 
+Two things are certain to change, and the design must not stand in their way:
+* **The profiles under test.** The AT Core profiles are in the repository for testing the runner. More IGs and profiles will be
+  tested, **added by the tester at the time of testing**. The workbench must manage them – add, check, bind to a suite – and
+  must not know any of them ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)).
+* **Generation by another project.** A project of its own will generate TestScripts and plausible fixtures. Its API is not
+  known yet, so authoring needs a boundary it can be adapted to, and nothing that waits for it
+  ([ADR-0037](0037-external-generators.md)).
+
 ## Decision
 * **A workbench**: a local web application with four jobs, delivered in this order:
   1. **Explore** – send a request to a configured server, see the exchange, evaluate FHIRPath, JSONPath and XPath on the
      response as you type, and see what an assertion would decide.
-  2. **Configure** – servers (base URL, headers, OAuth2, FHIR version), suites, validators.
-  3. **Author** – add, edit and generate TestScripts; check and validate them before they enter a suite.
+  2. **Configure** – servers (base URL, headers, OAuth2, FHIR version), **IGs and profiles** and their binding to suites,
+     suites, validators.
+  3. **Author** – add, edit and generate TestScripts **and their fixtures** – by generators of this repository or of other
+     projects; check and validate them before they enter a suite.
   4. **Run** – select, run, watch, cancel; results, report and communication of every request.
 * **Principles**
   1. *One engine.* The workbench reimplements no rule. It calls `TestRunner`, the evaluators of the version modules and
@@ -34,31 +45,44 @@ of its own; with the FHIR version configurable; and TestScripts validated agains
   4. *A local tool.* One user, loopback only ([ADR-0031](0031-workbench-security.md)).
   5. *UI-free services.* The logic has no Spring and no HTTP, so it is testable without a browser and a CLI or an IDE
      plugin could use it.
+  6. *Nothing is built in for one IG.* The workbench ships no IG and no profile list. What is tested against is configuration
+     of the workspace, bound to suites, added when testing ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)).
+     AT Core is test data of the runner and the lab, and is treated like any other IG.
+  7. *Other projects plug in behind a port.* A generator from another project is reached through a contract and an adapter of
+     its own; its types never reach the services or the API ([ADR-0037](0037-external-generators.md)).
 * **Modules**: `testrunner-workbench` (the services), `testrunner-workbench-web` (REST, events, security, the executable
   jar) and `testrunner-workbench-ui` (static front end), plus additive changes to the core, the version modules and
-  `validation-cli` ([ADR-0029](0029-workbench-modules-and-layering.md)). The CLI application and its images stay as they are.
+  `validation-cli`, and **optional adapter modules**, one per external generator ([ADR-0029](0029-workbench-modules-and-layering.md)).
+  The CLI application and its images stay as they are.
 * **The decisions the workbench needs**: API and live events [ADR-0030](0030-workbench-api-and-live-events.md); security
   [ADR-0031](0031-workbench-security.md); workspace and server configuration [ADR-0032](0032-workspace-and-server-configuration.md);
   FHIR version and a TestScript encoder [ADR-0033](0033-fhir-version-and-testscript-encoder.md); creating TestScripts
   [ADR-0034](0034-authoring-testscripts-add-edit-generate.md); validation with a local validator
-  [ADR-0035](0035-validating-testscripts-with-a-local-validator.md).
+  [ADR-0035](0035-validating-testscripts-with-a-local-validator.md); IGs and profiles
+  [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md); external generators
+  [ADR-0037](0037-external-generators.md).
 * **Phases**, each releasable and each with tests and documentation before the next starts:
 
   | Phase | Delivers | Needs |
   |---|---|---|
-  | P0 Foundations | no UI: the core API additions, the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
-  | P1 Explore | the three modules; servers, requests, exchanges, live evaluation, assertion preview | P0 evaluation API |
-  | P2 Author | add, edit, check, validate; generate from an exchange | P0 encoder and attach mode |
-  | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md) | P1 |
+  | P0 Foundations | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
+  | P1 Explore | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
+  | P2 Author | add, edit, check, validate; **profile coverage**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
+  | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md); the effective configuration with the IGs of every run | P1 |
   | P4 More | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image | P2, P3 |
+  | when its API is known | the adapter of the **external generator** ([ADR-0037](0037-external-generators.md)); not on the critical path, possible from P2 on | P2 |
 
 * **The lab stays the test bed**: its compose file, AT Core profiles and pinned experiments. `Probe` and `LabScript` are
   test code with the jobs the workbench services get (explore, generate). When the services exist, the lab's tests call
   them instead – one implementation, and the lab becomes the workbench's regression suite against a real server. The lab's
-  findings seed the notes the UI shows next to an expression ([ADR-0033](0033-fhir-version-and-testscript-encoder.md)).
+  findings seed the notes the UI shows next to an expression ([ADR-0033](0033-fhir-version-and-testscript-encoder.md)). AT Core is
+  **the lab's IG, not the workbench's**: the lab installs it into its servers by compose, the workbench treats it as one IG among
+  others ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)).
 * **Non-goals**: a hosted service for several users; a test-management tool (plans are [ADR-0022](0022-testplan-model-and-scope.md)
-  and later); a general FHIR client; conversion of TestScripts between FHIR versions; a database; generating tests with a
-  language model (a later generator could, through the same draft, check and confirm steps, off by default).
+  and later); a general FHIR client; conversion of TestScripts between FHIR versions; a database; an IG authoring or publishing
+  tool, or a package registry browser; installing IGs into a server under test (the lab excepted); bundling or re-implementing
+  the external generator; generating tests with a language model (a later generator could, through the same draft, check and
+  confirm steps, off by default).
 
 ## Alternatives
 * *Grow the lab* – tests for developers; no authoring, no server configuration, no UI for anyone else.
@@ -78,3 +102,6 @@ of its own; with the FHIR version configurable; and TestScripts validated agains
 * What the UI needs from the engine – evaluation, action-level events, exchange lookup – becomes public API of the core: more
   surface to keep stable, each addition small and additive.
 * The lab's `Probe` and `LabScript` have a successor; the lab migrates onto it, and the documentation of the lab says so.
+* Two things the workbench stays open for, at a cost: a test of the workbench must run with an IG that is not AT Core, and the
+  generator contract is a public interface kept stable before its first user exists ([ADR-0037](0037-external-generators.md) marks
+  it provisional).

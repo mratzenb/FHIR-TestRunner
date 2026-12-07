@@ -1,6 +1,6 @@
 # ADR-0032: Workspace and server configuration – files, a section the workbench owns, references instead of secrets
 
-**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
+**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
 
 ## Context
 The UI must let a person configure the servers to test against, pick suites, choose a validator and run. The runner's
@@ -13,17 +13,44 @@ A UI that edits those files would rewrite them and lose the comments and the ord
 make a run reproducible only inside the UI. Servers also have things a run configuration has not: a name, the FHIR version, a
 note, the last check. And servers have secrets.
 
+The same holds for **IGs and profiles**: a suite carries `profiles-dir` and `igs`, but the runner has no name, note or check for
+them, and more IGs will be added by the tester at the time of testing
+([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)). They need a place in the workspace that is not code.
+
 ## Decision
 * **A workspace is a folder**, given at start (`--workspace=<dir>`, default the working directory). The suites are folders in
-  or outside it, stored as paths relative to the workspace where they are inside. The workspace is the only place the
-  workbench writes ([ADR-0031](0031-workbench-security.md)).
+  or outside it, stored as paths relative to the workspace where they are inside. The workspace is the place the workbench
+  writes – and, only by resolving packages as a run does, the package cache of the runner ([ADR-0031](0031-workbench-security.md)).
 * **The workbench owns one file, `<workspace>/.workbench/workbench.yml`**, and never rewrites a configuration file a person
-  wrote. It holds the server profiles, the validator profiles ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)),
-  the suites in use, the selection and the options of the last run, and what the UI remembers. It is plain YAML, meant to be
-  read and committed or ignored, as the team likes.
+  wrote. It holds the server profiles, the **IG entries and the IGs bound to each suite**
+  ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)), the validator profiles
+  ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)), the suites in use, the selection and the options of the last
+  run, and what the UI remembers (including the last options and seed of a generator,
+  [ADR-0037](0037-external-generators.md)). It is plain YAML, meant to be read and committed or ignored, as the team likes.
+  The part that matters for what is tested against looks like this (names illustrative):
+
+  ```yaml
+  igs:
+    - id: at-core-r4
+      name: AT Core R4
+      source: {package: "hl7.at.fhir.core.r4#2.0.0"}   # or {path: Profiles}, a folder or a file
+      fhirVersion: R4
+  suites:
+    - name: at-core-r4
+      path: testdata/r4
+      fhirVersion: R4
+      igs: [at-core-r4]            # ids of the entries above, in this order
+      server: local-hapi
+  ```
 * **A server profile** has: `id`, `name`, `baseUrl`, `headers`, `oauth2`, `fhirVersion` (detected by *Check*, may be set by
   hand; [ADR-0033](0033-fhir-version-and-testscript-encoder.md)), `note`. *Check* sends `GET [base]/metadata` and shows the
-  FHIR version, the software and the resource types, and warns when the version differs from the suites that use the server.
+  FHIR version, the software, the resource types and the profiles the server declares – set against the IGs of the suites that
+  use it, as information ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)) – and warns when the version
+  differs from the suites that use the server.
+* **An IG entry** has: `id`, `name`, `source` (a package id with its version, a folder or a file), `fhirVersion` (taken from a
+  package, declared for a folder or a file), `note`. *Check* resolves it as a run would. The entry is **not** tied to a server:
+  what a server enforces is the server's configuration. A suite lists the entries it uses; two suites may list the same IG, or two
+  versions of it.
 * **Credentials are references, not values.** A header value or a client secret is either a plain value for what is not secret
   (`Accept-Language`), an **environment variable reference** (`${FHIR_TOKEN}`, resolved when a run is built, as Spring does for
   the CLI configuration), or **asked for at the start of the run and kept in memory only**. Nothing secret is written to
@@ -31,18 +58,22 @@ note, the last check. And servers have secrets.
   `reporting.redact-headers` plus the OAuth2 secret.
 * **Every run writes the configuration it ran with**, as `run_<timestamp>/effective-config.yml`: the `testrunner.*` tree built
   from the profiles chosen (default `fhir-server`, suites with their own server, `fhir-servers` for several destinations,
-  `validation`, `reporting`), with references where the profile had references. Any run of the workbench can be repeated by
+  `validation`, `reporting`), with references where the profile had references. **The IGs of a suite become its `igs` and
+  `profiles-dir`, written with the version found** (`2.1.x` → `2.1.3`, a comment says what it was resolved from; for `#current`
+  the build date, [ADR-0018](0018-package-resolution.md)), so the file explains a run after the registry moved on. Any run of
+  the workbench can be repeated by
   `java -jar testrunner-app.jar --config=run_…/effective-config.yml` with the same environment variables. That file, not the
   UI, is the reproducible record.
-* **Importing is reading**: the workbench can read an existing runner configuration (`--config` file) and offer its servers
-  and suites as profiles; it does not write back to it. *Export* writes a new runner configuration from the profiles for a
-  person who wants to run the same from a pipeline.
+* **Importing is reading**: the workbench can read an existing runner configuration (`--config` file) and offer its servers,
+  suites and the `igs` and `profiles-dir` of each suite as profiles and IG entries; it does not write back to it. *Export* writes a
+  new runner configuration from the profiles for a person who wants to run the same from a pipeline.
 * **The configuration of a run is built at its start** from the profiles, as an immutable `RunConfiguration`
   ([ADR-0003](0003-configuration.md)); problems come from `RunConfiguration.problems()` and are shown before anything starts,
-  as exit code 2 is on the command line.
+  as exit code 2 is on the command line – including an IG that cannot be resolved.
 * **One configuration for what is global to the process** – the port, the token, the workspace, the location of
-  `validator_cli.jar` – comes from Spring Boot properties (`workbench.*`) like everything else at the edge
-  ([ADR-0002](0002-spring-boot-at-the-edge.md)).
+  `validator_cli.jar`, the package registry and cache, and the settings of each generator adapter (the path of a command, the URL
+  of a service; `workbench.generators.<id>.*`) – comes from Spring Boot properties (`workbench.*`) like everything else at the
+  edge ([ADR-0002](0002-spring-boot-at-the-edge.md)).
 
 ## Alternatives
 * *Edit the runner's YAML in place* – loses comments and ordering; a UI that rewrites a team's file is a UI the team stops
@@ -55,11 +86,16 @@ note, the last check. And servers have secrets.
 * *The browser's local storage* – not visible to the CLI, lost with the browser, and the wrong place for anything near a secret.
 * *Store secrets in the workspace, encrypted* – a key to manage and a false sense of safety; references to the environment or a
   secret store are what pipelines use already.
+* *IGs as a global setting of the workbench, or as a property of a server profile* – the runner binds IGs to suites; a global
+  list says nothing about which suite needs which version, and a server does not determine what a TestScript is validated against.
+* *Copy a package's StructureDefinitions into the workspace when an IG is added* – copies drift; the entry keeps the package id and
+  version, and the cache holds the verified package. A folder is possible as an entry, as the runner allows it.
 
 ## Consequences
 * Two kinds of configuration files: those people write (read by the workbench), and `workbench.yml` (written by it). The
   documentation says which is which.
-* A run started from the UI needs the environment variables its profiles name; the UI says which are missing before it starts.
+* A run started from the UI needs the environment variables its profiles name, and the IGs its suites name resolved; the UI says
+  which are missing, and which package it would download, before it starts.
 * `effective-config.yml` makes a run self-describing; it is also useful to the CLI alone, so it may be offered there later.
 * Open points: where to keep secrets entered "for this run" when a run is long (memory only, cleared at the end); whether
   `workbench.yml` should be git-ignored by default (`.workbench/` is in the workspace, a `.gitignore` entry is offered, not

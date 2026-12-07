@@ -1,7 +1,9 @@
 # ADR-0034: Creating TestScripts in the workbench – add, edit and generate, always through check and validation
 
-**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
-[ADR-0033](0033-fhir-version-and-testscript-encoder.md) and [ADR-0035](0035-validating-testscripts-with-a-local-validator.md).
+**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
+[ADR-0033](0033-fhir-version-and-testscript-encoder.md), [ADR-0035](0035-validating-testscripts-with-a-local-validator.md) and
+[ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md); the external generators are
+[ADR-0037](0037-external-generators.md).
 
 ## Context
 The author wants to **add** TestScripts they have, **edit** them, and **generate** new ones. The runner already knows what a
@@ -12,46 +14,68 @@ TestScript: …"), and the validation of the TestScript against the base specifi
 needs: **what an assertion would decide** on a real response, before it is written – `returned 2 values where one was
 expected`, `cannot be compared: only … has a day`, an expression that is an error in this engine.
 
+Two things come on top. The **profiles** a TestScript and its fixtures refer to are not fixed: IGs are added by the tester
+([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)), so authoring must find out whether a profile exists in the
+suite's IGs, not assume it. And **generators of other projects** will deliver TestScripts *and* fixtures, in forms and with an API
+that are not known yet ([ADR-0037](0037-external-generators.md)); the SPI below must not be shaped by the three generators of this
+repository alone.
+
 ## Decision
 * **A TestScript is a file** in a suite's `Test_Scripts/` (`TestScript-*.json|xml`, what `TestScriptDiscovery` finds). The
   workbench reads and writes only there, under the rules of [ADR-0031](0031-workbench-security.md).
-* **The same three checks for everything that enters a suite**, whether added, edited or generated, in this order, each shown
+* **The same checks for everything that enters a suite**, whether added, edited or generated, in this order, each shown
   with its messages and where they point:
   1. *read* – version detection and read warnings (`FhirVersionRegistry.detect`, the version module);
   2. *check* – `TestRunner.check` semantics, the messages that name the place (`Test 'read', action 2: …`);
   3. *validate* – the TestScript against its version's base specification by a validator
-     ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)).
+     ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md));
+  4. *profiles* – every profile the TestScript names (`TestScript.profile`, what `validateProfileId` refers to) is **defined by an IG
+     of the suite**, else the finding says so and where another IG of the workspace defines it
+     ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)); and every **fixture** is validated against the profile
+     it claims, with the suite's IGs, unless it is marked as meant to be invalid.
   A TestScript that fails *check* or *validate* cannot be added to the suite; it can be kept as a **draft**. A state of
-  *not validated* is allowed and marked in the list, never shown as valid.
-* **Add** is import: upload, paste, or point at a file of the workspace. The workbench shows the detected version, the three
-  checks and a preview of the file name and place, and writes only after the author confirms. A file that exists is never
+  *not validated* is allowed and marked in the list, never shown as valid. A profile no IG defines is shown as such – the run would
+  make it an `error` – and does not by itself keep the file out.
+* **Add** is import: upload, paste, or point at a file of the workspace. The workbench shows the detected version, the checks
+  and a preview of the file name and place, and writes only after the author confirms. A file that exists is never
   overwritten silently.
 * **Edit** is a text editor for the JSON or XML of the file, with a problems panel: parse errors, check messages and validator
   issues, the last placed by the `line` and `col` the validator's OperationOutcome carries (`operationoutcome-issue-line`,
   `-col`). Saving writes the text as it is. A **structured editor** for operations and assertions (forms, on the resource tree
   by element path, never through the model; [ADR-0033](0033-fhir-version-and-testscript-encoder.md)) is a later step (P4).
-* **Generate** uses **generators**, an SPI in `testrunner-workbench` found by `ServiceLoader` like the version modules:
-  an id, a label, what it needs (an exchange, a server, a resource type) and
-  `generate(request) → List<TestScriptDraft>`. A draft is the version-neutral `TestScript` model plus `AuthoringInfo`
-  ([ADR-0033](0033-fhir-version-and-testscript-encoder.md)); it is encoded for the chosen version on save. The generators of v1:
+* **Generate** uses **generators**, an SPI in `testrunner-workbench` found by `ServiceLoader` like the version modules: an id, a
+  label, what it accepts (targets, FHIR versions), the **options** it declares, whether it is deterministic and whether it works
+  locally, and `generate(request)`. The request carries the version, the **IGs of the suite**
+  ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)), a target (an exchange, a profile, a resource type, a
+  CapabilityStatement), the options and a seed. The answer is a **`GenerationResult`: a set of artifacts that belong together** –
+  TestScripts and the fixtures they refer to – returned through a handle with progress and cancel, as
+  [ADR-0037](0037-external-generators.md) decides. A draft is a **modelled** draft (the version-neutral `TestScript` model plus
+  `AuthoringInfo`, [ADR-0033](0033-fhir-version-and-testscript-encoder.md), encoded for the chosen version on save) or a **text**
+  draft (the artifact as an external generator wrote it, never through the model). The generators of this repository:
   1. **From an exchange** (P2): the request becomes an operation (method, resource type, parameters, `accept`, a body as a
      fixture written to `Example_Instances/<Type>-<id>.json`) and the response **suggests assertions** – the status, the
      content type, `resourceType`, the values of chosen elements, an id kept in a variable. Every suggestion is a check box;
      none is on by default beyond the status; each shows its **preview** (below).
   2. **From a CapabilityStatement** (P4): a smoke TestScript for each resource type and interaction the server declares, using
      the suite's Example Instances where a fixture is needed and saying what it skipped.
-  3. **From a profile** (later): an example created, `$validate`d and checked with `validateProfileId`.
+  3. **From a profile** (later): an example created from a profile **of an IG of the suite**, `$validate`d and checked with
+     `validateProfileId`. Whichever IGs the tester has added, it works the same; the external generator
+     ([ADR-0037](0037-external-generators.md)) may do this better, and nothing else depends on which of them is used.
   What a generator writes has a `description` that says it was generated, from what and when. There is no other hidden mark.
 * **Assertion preview** answers, for an exchange and an assertion (check, operator, expected value), what the runner would
   decide – pass, fail with the engine's message, or error – by the engine's own evaluation. The core gets a small public API for
   it (working name `AssertionPreview`) implemented by the classes the engine already uses (`AssertionEvaluator`, `Operators`,
   `Values`, `PathEvaluator`, the version's `FhirPathEvaluator`); the workbench does not copy a rule. The editor offers it too:
   select an assertion in the text, see its verdict on an exchange.
-* **Drafts** live in `<workspace>/.workbench/drafts/` as the model plus `AuthoringInfo` (JSON), so a reload loses nothing, and
-  are invisible to the runner. *Save to suite* runs encode, read, check, validate, and writes the file.
-* **A generator is deterministic**: the same input gives the same draft. A generator that uses a language model, if one is ever
-  added, is a generator like the others – off by default, its output a draft that goes through the same steps, and no server
-  data leaves the machine without an explicit setting ([ADR-0031](0031-workbench-security.md)).
+* **Drafts** live in `<workspace>/.workbench/drafts/` – a modelled draft as the model plus `AuthoringInfo` (JSON), a text draft as
+  its artifacts as they are, with the provenance and the request – so a reload loses nothing, and are invisible to the runner.
+  *Save to suite* runs encode (modelled drafts), read, check, validate, and writes the files: **the whole result at once**, after the
+  author has seen the list of files and the state of each.
+* **A generator may be non-deterministic; the saved file is the record.** A built-in generator is deterministic: the same input
+  gives the same draft. One of another project may use random data, so it declares it, takes a seed where it can, and the draft
+  keeps generator, version, options and seed. A generator that uses a language model, if one is ever added, is a generator like
+  the others – off by default, its output a draft that goes through the same steps, and no server data leaves the machine without
+  an explicit setting ([ADR-0031](0031-workbench-security.md)).
 
 ## Alternatives
 * *Forms only* – cannot hold what the form does not know; a TestScript is a FHIR resource people also write by hand.
@@ -61,12 +85,19 @@ expected`, `cannot be compared: only … has a day`, an expression that is an er
 * *Round trip through the model for editing* – deletes what the runner ignores ([ADR-0033](0033-fhir-version-and-testscript-encoder.md)).
 * *Block a TestScript that is not validated* – with no validator at hand the author could not work; the state is visible
   instead.
+* *An SPI shaped by the generators of this repository only* (a list of modelled drafts, returned at once) – the generator of another
+  project delivers whole TestScripts and fixtures, takes time and is not deterministic; the model would lose what the runner ignores
+  ([ADR-0037](0037-external-generators.md)).
+* *Block a TestScript whose profile no IG defines* – the author may be about to add the IG; the finding is shown and the run
+  reports the `error`.
 
 ## Consequences
 * The core gets the preview API ([ADR-0029](0029-workbench-modules-and-layering.md)): one place for the semantics of single
   values, typed comparison and incomparable dates, which the lab pins and the UI explains.
-* Generators are testable without a UI: input exchange, expected draft, encoded and read back.
+* Generators are testable without a UI: input exchange, expected draft, encoded and read back; for any generator the contract test
+  kit and the `FakeGenerator` of [ADR-0037](0037-external-generators.md).
 * `TestScriptChecks` messages are the text the author sees; improving them improves the CLI as well.
 * Open points: the shape of `AssertionPreview` (an assertion record of the model, or a smaller request); whether *check* of a
   draft needs the other files of the suite (fixtures are resolved from the suite's Example Instances); the naming of generated
-  files.
+  files; how a deliberately invalid fixture is marked in the file (an expectation in the draft only, or something the runner can
+  also read).

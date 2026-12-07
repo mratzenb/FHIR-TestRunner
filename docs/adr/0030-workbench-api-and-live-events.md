@@ -1,6 +1,6 @@
 # ADR-0030: Workbench API – REST and JSON, live events by server-sent events, one run at a time
 
-**Status: proposed** (2026-12-05). Part of the [workbench vision](0028-workbench-vision-and-scope.md); the contract between
+**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md); the contract between
 `testrunner-workbench-web` and `testrunner-workbench-ui` ([ADR-0029](0029-workbench-modules-and-layering.md)).
 
 ## Context
@@ -13,19 +13,24 @@ but its folders and the shared validators suggest one run at a time for one pers
 
 ## Decision
 * **REST and JSON under `/api/v1`**, resources named by what the author handles. Errors are problem details (RFC 9457) with a
-  stable `type` per kind (`validation`, `server-unreachable`, `path-outside-workspace`, `run-active`, …). The OpenAPI document
+  stable `type` per kind (`validation`, `server-unreachable`, `path-outside-workspace`, `run-active`, `ig-unresolvable`,
+  `generation-active`, `generator-failed`, …). The OpenAPI document
   `openapi.yaml` in the web module is the contract; a test checks that every mapped route is in it and the reverse.
 * **The resources (v1)**
 
   | Resource | Operations |
   |---|---|
-  | `/servers`, `/servers/{id}` | list, create, change, delete a server profile ([ADR-0032](0032-workspace-and-server-configuration.md)); `POST …/check` reads `GET [base]/metadata` and answers with the FHIR version, the software and the resource types |
+  | `/servers`, `/servers/{id}` | list, create, change, delete a server profile ([ADR-0032](0032-workspace-and-server-configuration.md)); `POST …/check` reads `GET [base]/metadata` and answers with the FHIR version, the software, the resource types and the profiles the server declares, set against the IGs of the suites that use it ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)) |
+  | `/igs`, `/igs/{id}` | list, create, change, delete an IG entry (package id and version, folder, file; [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)); `POST …/check` resolves it as a run would and answers with the resolved version, origin, checksum state, dependencies, FHIR version and problems; `GET …/profiles` the profiles it defines (canonical URL, name, type, kind, derivation) |
   | `/explore/requests` | `POST` sends a request (server id, method, a path **relative to the server's base**, headers, body, accept) and answers with the exchange |
-  | `/explore/exchanges/{id}` | the exchange: request, response, timing; `…/raw` the bytes as `request.http` and `response.http` |
+  | `/explore/exchanges/{id}` | the exchange: request, response, timing; `…/raw` the bytes as `request.http` and `response.http`; `POST …/validate` against the base specification or a profile picked from the IGs of a suite |
   | `/explore/evaluations` | `POST` an exchange (or a body), a kind (`fhirpath`, `jsonpath`, `xpath`), an expression and a version: the values with their types, or the reason it cannot be evaluated |
   | `/explore/assertion-previews` | `POST` an exchange and an assertion: what the runner would decide, with its message ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)) |
-  | `/suites`, `/suites/{s}/testscripts[/{file}]` | list; read and write a TestScript file; `…/check` and `…/validate` ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)) |
-  | `/generators`, `/drafts` | the generators and what they need; drafts and their `POST …/save` ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)) |
+  | `/suites`, `/suites/{s}/testscripts[/{file}]` | list; read and write a TestScript file; `…/check` (with profile coverage) and `…/validate` ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)) |
+  | `/suites/{s}/igs` | the IGs bound to the suite; `PUT` replaces the list; the resolved state of each |
+  | `/generators` | the generators of the workbench and of the adapters on the class path: id, label, what they accept (targets, FHIR versions), their **options** (name, type, default, allowed values), whether they are deterministic and whether they work locally ([ADR-0037](0037-external-generators.md)) |
+  | `/generations`, `/generations/{id}` | `POST` starts a generation (generator, suite, version, target, options, seed) and answers `202` with the id; `GET` the status and, when finished, the drafts; `…/events` server-sent events; `…/cancel` |
+  | `/drafts`, `/drafts/{id}` | drafts (modelled or text) with the artifacts they hold – TestScripts and fixtures – and the state of each check; `POST …/save` writes the whole result, after the author confirmed the list of files ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)) |
   | `/validators`, `/validators/{id}/check` | the validator profiles and their state |
   | `/runs`, `/runs/{id}` | `POST` starts (server, suites, selection, options) and answers `202` with the id; `GET` the status and, when finished, the result; the list is the run folders, whoever made them |
   | `/runs/{id}/events` | server-sent events |
@@ -36,13 +41,19 @@ but its folders and the shared validators suggest one run at a time for one pers
   the report model (`run`, `testScript`, `phase`, `action`, `requestId`) so one vocabulary runs from the engine to the screen.
 * **Live events are server-sent events**, one way, over plain HTTP, no extra library on either side, reconnecting by
   `Last-Event-ID`. Events of a run: `run-started`, `testscript-started`, `action-finished`, `testscript-finished`,
-  `run-finished`, `run-stopped`, each carrying the counters and the request id where there is one. `RunListener` gets
+  `run-finished`, `run-stopped`, each carrying the counters and the request id where there is one. Events of a generation:
+  `generation-started`, `generation-progress` (a message and, if the generator knows it, a fraction), `generation-finished`,
+  `generation-failed`, `generation-stopped`. `RunListener` gets
   **`testScriptStarted` and `actionFinished` as default no-op methods** (additive, so the listeners of the CLI and the
   auto-configuration are untouched); until then the UI shows progress per TestScript only. The engine calls listeners from
   the thread of the TestScript, possibly concurrently; the web module serializes them into the event stream.
 * **One active run.** A second `POST /runs` while one runs answers `409 run-active`. One `RunControl` per run; `cancel` is
   `RunControl.cancel(reason)`, which, as in [ADR-0013](0013-run-control.md), is checked between actions and never kills a
   thread. Reports are written whatever ends the run.
+* **One active generation**, separate from the run so that a long generation does not block a run: a second
+  `POST /generations` answers `409 generation-active`. A generation is the same kind of resource as a run – `202`, events, cancel –
+  because the generator behind it may be another project's code that takes minutes ([ADR-0037](0037-external-generators.md)). What a
+  generator returns is mapped to the API's records like everything else; **the types of a library never appear in the API**.
 * **Runs use the CLI's folders**: `<workspace>/runs/run_<timestamp>/` with `result.json`, `communication/`, `report.html` and
   the effective configuration ([ADR-0032](0032-workspace-and-server-configuration.md)); history is a listing of that folder,
   so a run made by the CLI shows up, and a run of the workbench can be opened without it. A public lookup `exchange(requestId)`
@@ -50,7 +61,9 @@ but its folders and the shared validators suggest one run at a time for one pers
 * **Responses are never trusted markup.** The API returns bodies as JSON strings; `/runs/{id}/report` is served with the CSP
   and `nosniff` headers of [ADR-0031](0031-workbench-security.md).
 * **Evaluation is bounded**: an evaluation runs on a bounded pool with a timeout and a limit on the size of its result; a
-  FHIRPath or regular expression that does not return is answered with a problem, not a hung request.
+  FHIRPath or regular expression that does not return is answered with a problem, not a hung request. So are a generation (a time
+  limit and limits on the number and size of artifacts) and the resolution of an IG (the connect and request timeouts of
+  `testrunner.http`, as in [ADR-0018](0018-package-resolution.md)).
 
 ## Alternatives
 * *WebSocket* – two-way, which nothing here needs; more to get right through proxies and in tests. Commands are plain
@@ -61,12 +74,15 @@ but its folders and the shared validators suggest one run at a time for one pers
 * *Several runs at once* – the validators, the package cache and the report folders are shared; one person rarely needs it.
   Reconsider with the first request.
 * *Polling the run folder instead of events* – `result.json` appears only at the end; there is nothing to poll during a run.
+* *A synchronous `POST /generators/{id}/generate`* – fine for a generator that builds a draft from an exchange in milliseconds,
+  wrong for one that may take minutes and be cancelled; one shape for both is simpler than two.
 
 ## Consequences
 * Two layers of records to keep in step (core results, API types); a mapper per resource and a test that a new core field is
   either mapped or consciously left out.
 * The `RunListener` extension is the one change to the engine that the API needs; it is also what a CLI progress display could
   use.
-* The OpenAPI document and the front end change together; the contract test is what keeps them honest.
+* The OpenAPI document and the front end change together; the contract test is what keeps them honest. The option schema a
+  generator declares is part of that contract, so a form for a library the front end has never seen needs no front-end change.
 * Open points: whether OpenAPI is written by hand or generated from the controllers (hand-written is the default here, to keep
   one more library out); paging of the run list; how long the event stream of a finished run is kept (the folder is the record).
