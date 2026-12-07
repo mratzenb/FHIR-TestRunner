@@ -41,8 +41,9 @@ Naming: unit tests `*Test` (surefire), integration tests `*IT` (failsafe). Test 
 
 Test-only module (`src/test/java`, package `at.hl7.testing.runner.lab`, nothing depends on it) for experiments against a
 **real** server: HAPI v8.12.0-1 by `docker compose` (`testrunner-server-lab/docker-compose.yml`, `http://localhost:8090/fhir`,
-not Testcontainers) with the 16 AT Core StructureDefinitions of `testdata/r4/Profiles` installed by the starter itself
-(`hapi.fhir.implementationguides`, package packed by a one-shot `curlimages/curl` container); `requests_enabled` validates a
+not Testcontainers). The AT Core StructureDefinitions of `testdata/r4/Profiles` are installed by the starter itself, 15 of the 16
+(the retired `at-core-ext-patient-religion` is skipped), from a package that a one-shot `curlimages/curl` container packs
+(`hapi.fhir.implementationguides`, service `at-core-package`; wiki: *How the AT Core profiles get into HAPI*); `requests_enabled` validates a
 resource that **claims** a profile (422 + OperationOutcome), one without a claim is accepted; HAPI's search cache is off.
 
 * `LabServer.connect()` (in `LabIT.@BeforeAll`): `-Dlab.fhir-base-url`/`LAB_FHIR_BASE_URL`, else the lab's server, started

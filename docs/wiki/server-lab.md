@@ -46,7 +46,7 @@ changes the port), data in memory.
 
 | What | How | Why |
 |---|---|---|
-| AT Core profiles | the 16 StructureDefinitions of `testdata/r4/Profiles` are packed into an IG package by a one-shot container and installed by HAPI at start (`hapi.fhir.implementationguides`) | one source for the profiles; the canonical URLs are those of the TestScripts (`https://fhir.hl7.at/core/r4/…`). A REST `PUT` of the extension profiles is refused by the request validation below, the installer is not |
+| AT Core profiles | the StructureDefinitions of `testdata/r4/Profiles` are packed into an IG package by the one-shot service `at-core-package` and installed by HAPI at start (`hapi.fhir.implementationguides`); 15 of the 16 are installed, [see below](#how-the-at-core-profiles-get-into-hapi-the-at-core-package-service) | one source for the profiles; the canonical URLs are those of the TestScripts (`https://fhir.hl7.at/core/r4/…`). A REST `PUT` of the extension profiles is refused by the request validation below, the installer is not |
 | Validation on write | `hapi.fhir.validation.requests_enabled` | a resource that **claims** a profile (`meta.profile`) is validated against it: `422` + OperationOutcome if it does not conform |
 | No profile claimed | accepted as it is | the server does not make `Patient` require AT Core (`AtCoreProfilesIT.aResourceThatClaimsNoProfileIsAcceptedWhatItContains`) |
 | Search cache off | `reuse_cached_search_results_millis: -1` | HAPI otherwise answers an identical search from its cache for a minute (response header `x-cache: HIT`), with the resources of the first one |
@@ -57,6 +57,105 @@ warnings in the OperationOutcome, not errors.
 
 To use **another server**, name it with `-Dlab.fhir-base-url=<base url>` (or `LAB_FHIR_BASE_URL`); it must know the AT
 Core Patient profile, else the tests are skipped saying so.
+
+## How the AT Core profiles get into HAPI: the `at-core-package` service
+
+The compose file has two services. `hapi` is the server. `at-core-package` is a **helper that runs for about a second**,
+builds one file and exits: an IG package (`at-core.tgz`) made from the loose JSON files of `testdata/r4/Profiles`. HAPI
+installs that package when it starts.
+
+**Why a helper at all.** HAPI's starter loads an implementation guide only from a *package* (an npm-style `.tgz` with a
+`package/package.json` and the resources below `package/`), by name and version from a registry, or from a `packageUrl`. The
+profiles of this repository are loose files, and HAPI's image is distroless: no shell, no `tar`. So a tiny image that has them
+(`curlimages/curl`, the one the root `docker-compose.yml` already uses) packs the files, and a volume hands the result over.
+
+```mermaid
+sequenceDiagram
+    participant C as docker compose up -d hapi
+    participant P as at-core-package<br/>(curlimages/curl, root)
+    participant V as volume "package"
+    participant H as hapi<br/>(HAPI v8.12.0-1, uid 65532)
+    C->>P: start it first (hapi depends on it)
+    P->>P: copy /profiles/*.json, write package.json
+    P->>V: tar czf /out/at-core.tgz
+    P-->>C: exit 0
+    C->>H: start (condition: service_completed_successfully)
+    H->>V: read file:///lab-package/at-core.tgz
+    H->>H: install the StructureDefinitions into its database
+    H-->>C: /fhir/metadata answers, the profiles are there
+```
+
+**Step by step**, with the lines of `testrunner-server-lab/docker-compose.yml`:
+
+| Step | What happens | Why it is written that way |
+|---|---|---|
+| `depends_on: at-core-package: condition: service_completed_successfully` | Compose starts the packer, waits until it has **exited with 0**, and only then starts `hapi`. If the packer fails, `hapi` does not start and the error is in the `docker compose up` output. | `hapi` must never start without its package: it would run without the profiles and every AT Core test would fail in a confusing way |
+| `volumes: ../testdata/r4/Profiles:/profiles:ro` | The repository's folder, relative to the compose file, is mounted into the packer **read-only**. | the profiles stay the one source; the packer cannot change them |
+| `volumes: package:/out` | A **named volume** is mounted where the packer writes. | the way to hand a file from one container to the next; it is removed by `down -v` |
+| `user: "0"` | The packer runs as root. | a new named volume is owned by root; the image's own user could not write to it |
+| `entrypoint: ["sh", "-ec"]` and the `command` script | `sh -e` runs the script and stops at the first failing command, so a failed `cp` or `tar` is a failed service, not a broken file. In the script `$$` is Compose's way of writing a literal `$`. | the exit code is what `service_completed_successfully` looks at |
+| `mktemp -d`, `mkdir package`, `cp /profiles/*.json package/` | A work folder gets a `package/` folder with a copy of every `*.json` of the profiles. | a package keeps its resources in a folder named `package` |
+| `printf … > package/package.json` | The manifest: `name` `at.lab.core.r4`, `version` `0.0.1`, `fhirVersions` `["4.0.1"]`, `type` `fhir.ig`, `canonical` `https://fhir.hl7.at/core/r4`, `dependencies` `{}`. | the name is made up, so the package can never be mistaken for the published `hl7.at.fhir.core.r4`; the empty dependencies mean **nothing is downloaded** |
+| `tar czf /out/at-core.tgz -C "$work" package` and `chmod 644` | The folder is packed into the volume (about 190 KB, 18 entries: the folder, 16 StructureDefinitions, `package.json`); the file is readable by everyone. | HAPI runs as user 65532 and has to read a file root wrote |
+| `hapi` → `volumes: package:/lab-package:ro` | The same volume, read-only, in the server's container. | HAPI only reads |
+| `hapi` → `SPRING_APPLICATION_JSON` | `{"hapi":{"fhir":{"implementationguides":{"atcore":{"name":"at.lab.core.r4","version":"0.0.1","packageUrl":"file:///lab-package/at-core.tgz","installMode":"STORE_AND_INSTALL"}}}}}` | the starter's own mechanism for IGs (`hapi.fhir.implementationguides.<key>`); a JSON value binds the nested map reliably, the dotted environment variable names were not tried; `STORE_AND_INSTALL` stores the package **and** writes its resources to the database |
+
+**What HAPI does at start** (lines of `docker compose logs hapi`):
+
+```
+PackageLoaderSvc        : Parsing package .tar.gz (192324 bytes) from file:///lab-package/at-core.tgz
+JpaPackageCache         : Indexing StructureDefinition Resource[package/StructureDefinition-at-core-patient.json] with URL: …|2.1.0 …
+PackageInstallerSvcImpl : Installing package: at.lab.core.r4#0.0.1
+PackageInstallerSvcImpl : Skipping installation of resource StructureDefinition/at-core-ext-patient-religion because of an invalid resource status retired. …
+PackageInstallerSvcImpl : -- Created 15 resources of type StructureDefinition
+```
+
+From then on the profiles are ordinary resources: `GET /fhir/StructureDefinition` lists them, validation on write uses them
+when a resource claims one, and the CapabilityStatement lists each under `rest.resource[].supportedProfile`. In the runs
+here they were there as soon as `/fhir/metadata` answered; `LabServer` waits for them anyway before it says *ready*.
+
+**Why the package installer and not a `PUT`.** The obvious way, `PUT /fhir/StructureDefinition/<id>` for each file, fails for
+the extension profiles: with request validation on, HAPI refuses them (the `context` of such an extension names a profile
+element, `<profile>#Patient`, which its validator calls "not valid"). The installer writes through HAPI's internal storage, not
+through the request validation, so it accepts them.
+
+**15 of 16.** `at-core-ext-patient-religion` has `status: retired`, and HAPI skips retired resources of a package
+(`validate_resource_status_for_package_upload`, default `true` in the starter's `application.yaml`; not tried here). The lab's
+own Example Instances (`testdata/r4`) do not use that profile. The Example Instances of the `samples` suite do; the lab does not
+run that suite, and what HAPI makes of them without the profile was not tried.
+
+**Looking at it**
+
+```sh
+f=testrunner-server-lab/docker-compose.yml
+docker compose -f $f logs at-core-package        # empty when all went well: the script prints nothing
+docker run --rm -v testrunner-lab_package:/out curlimages/curl:8.17.0 tar tzf /out/at-core.tgz   # what is in the package
+docker compose -f $f logs hapi | grep -E "Installing package|Skipping|Created"                   # what HAPI did with it
+curl -s 'http://localhost:8090/fhir/StructureDefinition?_elements=url&_count=50'                # what is stored
+```
+
+**Changing it**
+
+| You want to | Do |
+|---|---|
+| add or change a profile | edit `testdata/r4/Profiles`, then **Lab: HAPI reset**. Every `up` runs the packer again, but HAPI reads the package only when *it* starts, so a server that keeps running keeps the old profiles. |
+| keep a retired profile | set `hapi.fhir.validate_resource_status_for_package_upload: "false"` on `hapi` (not tried) |
+| load a second IG | pack it into the volume as a second file and add a second key next to `atcore` in `SPRING_APPLICATION_JSON` |
+
+**Why not download the published package.** HAPI can do that (`name` and `version` without a `packageUrl`, from the registry),
+but the published `hl7.at.fhir.core.r4` is **not the same set of profiles**, checked against the registry:
+
+| | published `hl7.at.fhir.core.r4` (only 2.0.0 exists) | `testdata/r4/Profiles` |
+|---|---|---|
+| canonical of the Patient profile | `http://hl7.at/fhir/HL7ATCoreProfiles/4.0.1/StructureDefinition/at-core-patient` | `https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient` |
+| version | 2.0.0 | 2.1.0 |
+| dependencies | `hl7.fhir.r4.core`, `hl7.terminology.r4` 6.2.0, `hl7.fhir.uv.extensions.r4` 5.1.0 | none |
+
+The Example Instances and TestScripts claim the `https://fhir.hl7.at/core/r4/…` profiles in `meta.profile`; a server that only
+knows the 2.0.0 URLs does not know them. A download would also need the network when the container starts
+([ADR-0027](../adr/0027-server-lab-module.md)). Once a release with the new canonicals is published, `name` and `version` are
+a one-line change; the dependencies would then bring HL7's terminology, which removes some of the *value set not found*
+warnings (not the Austrian ones from `termgit.elga.gv.at`).
 
 ## Writing an experiment
 
