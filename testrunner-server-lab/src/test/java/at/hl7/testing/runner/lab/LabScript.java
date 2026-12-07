@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.lab;
 
+import at.hl7.testing.runner.core.model.FhirVersion;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -9,12 +10,17 @@ import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * A compact way to write an R4 TestScript: the steps of an experiment as method calls, the result the same R4
- * TestScript JSON a hand-written file would be, run by the real runner ({@link Lab#run(LabScript)}). Which
- * assertion looks at which response, and so on, is decided by the runner, not by this class.
+ * A compact way to write a TestScript: the steps of an experiment as method calls, the result the same TestScript JSON a
+ * hand-written file would be, run by the real runner ({@link Lab#run(LabScript)}). Which assertion looks at which
+ * response, and so on, is decided by the runner, not by this class.
+ *
+ * <p>A script has no FHIR version until it is written ({@link #toJson(FhirVersion)}): R4 and R5 TestScripts are alike in
+ * everything this builder can say, apart from {@code assert.stopTestOnFail}, which R5 requires. {@link Lab#run} writes
+ * it as the version of its server, so one experiment runs on both.
  *
  * <pre>{@code
  * LabScript.named("patient-name")
@@ -72,7 +78,8 @@ public final class LabScript {
     // ---- fixtures ------------------------------------------------------------------------------------------
 
     /**
-     * A fixture from the Example Instances of the AT Core suite ({@code testdata/r4/Example_Instances}), created on the
+     * A fixture from the Example Instances of AT Core ({@code testdata/r4/Example_Instances} or the R5 folder, whichever
+     * the script runs on), created on the
      * server before the first action and deleted after the last; references between fixtures are rewritten to the ids
      * the server gives.
      *
@@ -336,6 +343,15 @@ public final class LabScript {
 
     /** The TestScript as R4 JSON. */
     public String toJson() {
+        return toJson(FhirVersion.R4);
+    }
+
+    /**
+     * The TestScript as JSON of the version.
+     *
+     * @throws IllegalArgumentException for a version other than R4 and R5
+     */
+    public String toJson(FhirVersion version) {
         ObjectNode result = JSON.createObjectNode();
         result.put("resourceType", "TestScript").put("id", name)
                 .put("url", "http://example.org/testrunner-lab/TestScript/" + name)
@@ -351,16 +367,38 @@ public final class LabScript {
         }
         ObjectNode test = result.putArray("test").addObject();
         test.put("id", "test").put("name", name);
-        test.set("action", actions);
+        test.set("action", actionsOf(version));
         return result.toPrettyString();
     }
 
-    /** Writes {@code Test_Scripts/TestScript-<name>.json} below {@code suiteDir}. */
-    Path writeTo(Path suiteDir) {
-        Path file = suiteDir.resolve("Test_Scripts").resolve("TestScript-" + name + ".json");
+    /** The actions as the version has them: R5 requires {@code assert.stopTestOnFail}, R4 has no such element. */
+    private ArrayNode actionsOf(FhirVersion version) {
+        return switch (version) {
+            case R4 -> actions;
+            case R5 -> {
+                ArrayNode r5 = actions.deepCopy();
+                r5.forEach(action -> {
+                    if (action.has("assert")) {
+                        ((ObjectNode) action.get("assert")).put("stopTestOnFail", false);
+                    }
+                });
+                yield r5;
+            }
+            default -> throw new IllegalArgumentException("The lab writes TestScripts for R4 and R5, not for " + version);
+        };
+    }
+
+    /**
+     * Writes {@code Test_Scripts/TestScript-<name>-<version>.json} below {@code suiteDir}. The version in the name of the
+     * file is the one the runner puts into its log lines (the key {@code testScript}), so the lines of an R4 and an R5
+     * run of the same experiment can be told apart in {@code wire.log}.
+     */
+    Path writeTo(Path suiteDir, FhirVersion version) {
+        Path file = suiteDir.resolve("Test_Scripts")
+                .resolve("TestScript-" + name + "-" + version.name().toLowerCase(Locale.ROOT) + ".json");
         try {
             Files.createDirectories(file.getParent());
-            Files.writeString(file, toJson());
+            Files.writeString(file, toJson(version));
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot write " + file, e);
         }

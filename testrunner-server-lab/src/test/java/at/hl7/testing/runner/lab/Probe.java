@@ -12,7 +12,6 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.model.HttpMethod;
 import at.hl7.testing.runner.core.spi.FhirPathEvaluator;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
-import at.hl7.testing.runner.testsupport.SampleData;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -21,9 +20,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -31,49 +32,50 @@ import java.util.stream.Stream;
 /**
  * Looks at the server directly: sends a request, and shows what a FHIRPath expression, a JSONPath or an XPath makes of
  * the response. For finding out <em>what an expression gives</em> before it goes into an assertion; the evaluators are
- * the runner's own ({@code FhirPathEvaluator} of the R4 module, {@code PathEvaluator}), so the answer is what an
- * assertion would compare.
+ * the runner's own ({@code FhirPathEvaluator} of the module of the FHIR version, {@code PathEvaluator}), so the answer is
+ * what an assertion would compare.
  *
  * <pre>{@code
- * try (Probe probe = Probe.connect()) {
+ * try (Probe probe = Probe.connect(FhirVersion.R5)) {                           // or Probe.connect() for R4
  *     Probe.Reply patient = probe.create("Patient/HL7ATCorePatientExample01");   // POST an Example Instance
  *     patient.fhirPath("Patient.name.given");                                      // prints and returns [Max]
  *     probe.get("Patient?_summary=count").path("$.total");
  * }
  * }</pre>
  *
- * <p>Every exchange is in {@code target/lab-results/probe/PROBE-nnnn_<METHOD>_<path>/}, written by the runner's
- * communication log ({@link Reply#folder()}). Resources made with {@link #create} are deleted on {@link #close()}.
+ * <p>Every exchange is in {@code target/lab-results/<r4|r5>/probe/exchanges/PROBE-nnnn_<METHOD>_<path>/}, written by the
+ * runner's communication log ({@link Reply#folder()}). Resources made with {@link #create} are deleted on
+ * {@link #close()}.
  */
 public final class Probe implements AutoCloseable {
 
     private static final String JSON = "application/fhir+json";
     private static final String XML = "application/fhir+xml";
     private static final Pattern RESOURCE_IN_LOCATION = Pattern.compile("/([A-Za-z]+/[A-Za-z0-9.-]+)(/_history/.*)?$");
-    private static boolean cleared;
+    private static final Set<FhirVersion> CLEARED = EnumSet.noneOf(FhirVersion.class);
 
     private final LabServer server;
     private final JdkHttpTransport transport = new JdkHttpTransport(HttpConfig.defaults());
-    private final FhirPathEvaluator fhirPath = FhirVersionRegistry.fromServiceLoader().get(FhirVersion.R4)
-            .orElseThrow().fhirPath();
-    private final Path runFolder = Lab.RESULTS.resolve("probe");
+    private final FhirPathEvaluator fhirPath;
+    private final Path runFolder;
     private final CommunicationLog communication;
     private final List<String> created = new ArrayList<>();
     private int requests;
 
     private Probe(LabServer server) {
         this.server = server;
-        clearOldExchanges();
+        this.fhirPath = FhirVersionRegistry.fromServiceLoader().get(server.version()).orElseThrow().fhirPath();
+        this.runFolder = Lab.results(server.version()).resolve("probe");
+        clearOldExchanges(server.version(), runFolder);
         this.communication = CommunicationLog.toFolder(runFolder, "exchanges", server.baseUrl().toString());
+        System.out.println("[lab] probe on " + server.version() + ": " + server.baseUrl());
     }
 
     /** The exchanges of an earlier JVM run would sit between the new ones with the same numbers. */
-    private static synchronized void clearOldExchanges() {
-        if (cleared) {
+    private static synchronized void clearOldExchanges(FhirVersion version, Path old) {
+        if (!CLEARED.add(version)) {
             return;
         }
-        cleared = true;
-        Path old = Lab.RESULTS.resolve("probe");
         if (Files.isDirectory(old)) {
             try (Stream<Path> files = Files.walk(old)) {
                 files.sorted(Comparator.reverseOrder()).forEach(file -> file.toFile().delete());
@@ -83,9 +85,28 @@ public final class Probe implements AutoCloseable {
         }
     }
 
-    /** A probe on the lab server; skips the calling test if there is no server ({@link LabServer#connect()}). */
+    /** A probe on the R4 lab server; skips the calling test if there is no server ({@link LabServer#connect()}). */
     public static Probe connect() {
-        return new Probe(LabServer.connect());
+        return connect(FhirVersion.R4);
+    }
+
+    /** A probe on the lab server of a version; skips the calling test if there is none ({@link LabServer#connect(FhirVersion)}). */
+    public static Probe connect(FhirVersion version) {
+        return new Probe(LabServer.connect(version));
+    }
+
+    public FhirVersion version() {
+        return server.version();
+    }
+
+    /** The lab server this probe talks to. */
+    LabServer server() {
+        return server;
+    }
+
+    /** The canonical URL of an AT Core profile of this version, e.g. {@code atCoreProfile("at-core-patient")}. */
+    public String atCoreProfile(String id) {
+        return server.atCoreProfile(id);
     }
 
     /** {@code GET [base]/<path>} asking for JSON. */
@@ -104,8 +125,8 @@ public final class Probe implements AutoCloseable {
     }
 
     /**
-     * Creates an Example Instance of AT Core ({@code testdata/r4/Example_Instances/<Type>-<id>.json}) on the server; the
-     * server gives it its own id. Deleted again by {@link #close()}.
+     * Creates an Example Instance of AT Core ({@code testdata/r4/Example_Instances/<Type>-<id>.json}, or the R5 folder) on
+     * the server; the server gives it its own id. Deleted again by {@link #close()}.
      *
      * @param example {@code <Type>/<id>}, e.g. {@code Patient/HL7ATCorePatientExample01}
      */
@@ -116,9 +137,9 @@ public final class Probe implements AutoCloseable {
         return reply;
     }
 
-    /** The JSON of an Example Instance of AT Core, e.g. {@code example("Patient/HL7ATCorePatientExample01")}. */
-    public static String example(String example) {
-        Path file = SampleData.r4().resolve("Example_Instances").resolve(example.replace('/', '-') + ".json");
+    /** The JSON of an Example Instance of AT Core of this version, e.g. {@code example("Patient/HL7ATCorePatientExample01")}. */
+    public String example(String example) {
+        Path file = server.exampleInstances().resolve(example.replace('/', '-') + ".json");
         try {
             return Files.readString(file);
         } catch (IOException e) {

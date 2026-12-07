@@ -1,30 +1,42 @@
 package at.hl7.testing.runner.lab;
 
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import at.hl7.testing.runner.core.model.FhirVersion;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.AfterParameterizedClassInvocation;
+import org.junit.jupiter.params.BeforeParameterizedClassInvocation;
+import org.junit.jupiter.params.Parameter;
 
 /**
  * The playground: change an expression, run the test, read what comes back. Nothing here asserts anything; the
  * {@link Probe} prints what the runner's own FHIRPath, JSONPath and XPath evaluators make of a real response from the
- * lab server, and the complete exchange is in {@code target/lab-results/probe/} (and in {@code wire.log}).
+ * lab server, and the complete exchange is in {@code target/lab-results/<r4|r5>/probe/} (and in {@code wire.log}).
+ *
+ * <p>It runs once per FHIR version ({@link EachVersion}), so the output of a method is there for R4 and for R5 and the
+ * two can be compared: each run starts with a line {@code [lab] probe on R5: …}. {@code -Dlab.versions=R5} runs one only.
  *
  * <p>Run one method from the editor's gutter, or the run configuration "Lab: playground". When an expression gives
  * what you want, make it an assertion (see {@link FhirPathOnResourcesIT}).
  */
+@EachVersion
 class PlaygroundIT {
 
     static Probe probe;
 
-    @BeforeAll
-    static void connect() {
-        probe = Probe.connect();
+    /** The version of this run; JUnit needs a consumer of the argument, the probe is connected from it. */
+    @Parameter
+    FhirVersion version;
+
+    @BeforeParameterizedClassInvocation
+    static void connect(FhirVersion version) {
+        probe = null;
+        probe = Probe.connect(version);
     }
 
-    @AfterAll
+    @AfterParameterizedClassInvocation
     static void cleanUp() {
         if (probe != null) {
             probe.close(); // deletes the resources made with create()
+            probe = null;
         }
     }
 
@@ -39,7 +51,7 @@ class PlaygroundIT {
         read.fhirPath("Patient.name.given.first()");
         read.fhirPath("Patient.birthDate");
         read.fhirPath("Patient.deceased");                          // a choice type: deceasedBoolean
-        read.tryFhirPath("Patient.deceased.ofType(boolean)");       // HAPI's R4 engine does not accept this ...
+        read.tryFhirPath("Patient.deceased.ofType(boolean)");       // the HAPI engines of R4 and R5 do not accept this ...
         read.tryFhirPath("Patient.deceased.ofType(FHIR.boolean)");  // ... nor this
         read.tryFhirPath("Patient.deceased is boolean");
         read.tryFhirPath("Patient.deceased.is(boolean)");
@@ -75,10 +87,9 @@ class PlaygroundIT {
         gender.tryFhirPath("Bundle.entry.resource.gender");
         gender.tryFhirPath("Bundle.entry.resource.gender.extension.url");
         gender.tryFhirPath("Bundle.entry.resource.gender.extension.value.code");
-        gender.tryFhirPath("Bundle.entry.resource.gender.extension.where(url = 'https://fhir.hl7.at/core/r4/"
-                + "StructureDefinition/at-core-ext-gender-administrativeGenderAddition').value.code");
-        gender.tryFhirPath("Bundle.entry.resource.gender.extension('https://fhir.hl7.at/core/r4/"
-                + "StructureDefinition/at-core-ext-gender-administrativeGenderAddition').value.code");
+        String genderAddition = probe.atCoreProfile("at-core-ext-gender-administrativeGenderAddition");
+        gender.tryFhirPath("Bundle.entry.resource.gender.extension.where(url = '" + genderAddition + "').value.code");
+        gender.tryFhirPath("Bundle.entry.resource.gender.extension('" + genderAddition + "').value.code");
         gender.tryFhirPath("Bundle.entry.resource.ofType(Patient).gender");
 
         probe.create("Patient/HL7ATCorePatientExample02-deceasedTime").fhirPath("Patient.id");
@@ -149,14 +160,16 @@ class PlaygroundIT {
 
     @Test
     void validateOperation() {
-        for (String example : new String[]{"Patient/HL7ATCorePatientExample03-deceasedBoolean",
-                "Patient/HL7ATCorePatientNonConformantTestExample"}) {
-            Probe.Reply outcome = probe.post("Patient/$validate", Probe.example(example));
-            System.out.println("$validate " + example + " -> " + outcome.status());
-            outcome.tryFhirPath("OperationOutcome.issue.severity");
-            outcome.tryFhirPath("OperationOutcome.issue.where(severity = 'error').diagnostics");
-            outcome.tryFhirPath("OperationOutcome.issue.where(severity = 'error').expression");
-        }
+        validate("an AT Core Example Instance", probe.example("Patient/HL7ATCorePatientExample03-deceasedBoolean"));
+        validate("two social security numbers", Examples.patientWithTwoSocialSecurityNumbers(probe.server(), true));
+    }
+
+    private static void validate(String what, String patient) {
+        Probe.Reply outcome = probe.post("Patient/$validate", patient);
+        System.out.println("$validate " + what + " -> " + outcome.status());
+        outcome.tryFhirPath("OperationOutcome.issue.severity");
+        outcome.tryFhirPath("OperationOutcome.issue.where(severity = 'error').diagnostics");
+        outcome.tryFhirPath("OperationOutcome.issue.where(severity = 'error').expression");
     }
 
     @Test
@@ -194,7 +207,8 @@ class PlaygroundIT {
 
     @Test
     void whatHapiAnswersToANonConformantPatient() {
-        Probe.Reply rejected = probe.create("Patient/HL7ATCorePatientNonConformantTestExample");
+        Probe.Reply rejected = probe.post("Patient",
+                Examples.patientWithTwoSocialSecurityNumbers(probe.server(), true));
         System.out.println("status " + rejected.status());
         rejected.fhirPath("OperationOutcome.issue.where(severity = 'error').diagnostics");
         rejected.fhirPath("OperationOutcome.issue.severity");

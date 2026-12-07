@@ -31,7 +31,7 @@ flowchart LR
 | understand why it is built this way | [Design insights](design-insights.md) |
 | add a feature or replace a part | [Extending the runner](extending.md) |
 | build, test and run it locally | [Build and test](build-and-test.md) |
-| try expressions and paths on the responses of a real HAPI server with the AT Core profiles | [Server lab](server-lab.md) |
+| try expressions and paths on the responses of a real HAPI server (R4 and R5) with the AT Core profiles | [Server lab](server-lab.md) |
 | run it in a GitHub or GitLab pipeline | [CI integration](ci-integration.md) |
 | look up a term | [Glossary](glossary.md) |
 | find out why a run looks wrong | [Troubleshooting](troubleshooting.md) |

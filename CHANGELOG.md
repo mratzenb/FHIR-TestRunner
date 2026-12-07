@@ -31,7 +31,13 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   console report, in the run's `communication/` folder and in `target/lab-results/wire.log`. IntelliJ run
   configurations are in `.run/` (*Lab: HAPI up/down/reset*, *all experiments*, *playground*, *mvn verify*). The tests are
   skipped when no server can be reached or started. It documents behaviour worth knowing, e.g. `ofType(...)` is rejected
-  by the HAPI R4 FHIRPath engine and JSONPath functions find nothing.
+  by the HAPI FHIRPath engines and JSONPath functions find nothing.
+* **Server lab on R5**: a second HAPI server (`hapi-r5`, port 8091) with the AT Core profiles of `testdata/r5/Profiles`; every
+  experiment and the playground run once per FHIR version (`-Dlab.versions=R4` or `R5` for one), the same `LabScript` is written as an
+  R4 or R5 TestScript, results are in `target/lab-results/<r4|r5>/`. A build removes only the servers it started. It pins what
+  differs between the versions: `Patient.text.div` has no value in R5, the paging link is `prev` (R4: `previous`), R5 lists the
+  specification's profiles as `supportedProfile` too, and `ofType(...)` is rejected in R5 as well. The lab's settings are new:
+  `lab.versions`, `lab.r5.fhir-base-url`, `LAB_HAPI_R5_PORT`. `LabServerMain` (the run configurations) takes versions: `up R5`.
 * Published container images (ADR-0020): `ghcr.io/mratzenb/fhir-testrunner:X.Y.Z` (the runner) and
   `…:X.Y.Z-validator` (the runner with the HL7 validator 7.0.2, checked against a SHA-256), for amd64 and arm64, built
   by `.github/workflows/image.yml` from a tag `vX.Y.Z`; `edge` follows `main`. A `testrunner` launcher is on the

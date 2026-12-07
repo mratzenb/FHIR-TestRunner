@@ -6,7 +6,8 @@
 ## Context
 A FHIR version appears in five places the workbench touches: the **server** (`CapabilityStatement.fhirVersion`), the
 **TestScript** (R4 and R5 differ: operation codes, element names, `destination`), the **FHIRPath engine** (an engine per
-version; the lab found that the HAPI R4 engine rejects `ofType`), the **validator** (a server is started for one version,
+version; the lab found that the HAPI engines of R4 and R5 reject `ofType`, and that R4 and R5 differ in what `Patient.text.div`
+gives), the **validator** (a server is started for one version,
 `-version`, [ADR-0011](0011-validator-server-mode.md)) and the **target of a generated TestScript**.
 
 Today the runner detects the version of each TestScript, or takes the one a suite pins (`fhir-version: AUTO|R4|R5`); version
@@ -42,7 +43,8 @@ resource": it has no `status`, no `description`, no `publisher` – elements a v
   converters would be lossy in a place where a quiet loss is the thing the runner exists to prevent.
 * **The explorer evaluates with the version of the server profile** (or the one the author picks for a pasted body):
   `FhirVersionRegistry.get(version).fhirPath()`. The UI shows **notes** next to an expression that a version's engine is known
-  to handle in a surprising way (`ofType(...)` in the HAPI R4 engine; JSONPath functions; a prefixed XPath). The notes are data
+  to handle in a surprising way (`ofType(...)` in the HAPI R4 and R5 engines; `Patient.text.div` in R5; JSONPath functions; a
+  prefixed XPath). The notes are data
   with a link to the test that pins them, taken from the [lab](0027-server-lab-module.md)'s findings; they are not a second
   evaluator.
 * **The validator is chosen by version** ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)): a TestScript is

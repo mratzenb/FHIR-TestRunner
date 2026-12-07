@@ -52,11 +52,11 @@ Offline (`-o`) works only once all dependencies and plugins are in the local rep
 
 `RealValidatorIT` is skipped unless `VALIDATOR_JAR` is set; the skip in the summary is expected.
 
-The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI with
-the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
--Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false`; without Docker its tests are
-skipped (check for `Skipped:` in the summary before claiming they ran), a Maven run removes the server it started. See
-`testrunner-testing` › *Server lab*.
+The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI servers
+(R4 and R5) with the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
+-Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false` (`-Dlab.versions=R4` for one version);
+without Docker its tests are skipped (check for `Skipped:` in the summary before claiming they ran), a Maven run removes the servers it
+started, not those that were already running. See `testrunner-testing` › *Server lab*.
 `HapiServerIT` (Testcontainers, HAPI FHIR R4 + R5 + a second R4) runs only where Docker is reachable, else its 4 tests are
 skipped. Only it: the "One IT only" command with `-Dit.test=HapiServerIT`.
 

@@ -7,7 +7,7 @@ The runner is a batch tool: TestScripts are written by hand, run from a command 
 reports. Three things are hard to do that a person wants to do interactively:
 
 * **See what a server answers and what an expression or path makes of it.** The [server lab](0027-server-lab-module.md)
-  showed how much that loop is worth: it found that the HAPI R4 engine rejects `ofType(...)`, and that a wrong JSONPath or
+  showed how much that loop is worth: it found that the HAPI engines of R4 and R5 reject `ofType(...)`, and that a wrong JSONPath or
   XPath finds nothing without an error. But the lab is test code, for developers of the runner.
 * **Write TestScripts** without knowing the R4 and R5 JSON by heart, and know before a run whether they are valid.
 * **Point the runner at servers**, run a selection of TestScripts and watch what happens.

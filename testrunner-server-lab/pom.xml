@@ -12,10 +12,11 @@
 
     <artifactId>testrunner-server-lab</artifactId>
     <name>TestRunner :: Server lab</name>
-    <description>A playground and test bed against a real FHIR server: HAPI FHIR with the HL7 AT Core profiles
-        (docker-compose.yml), the runner's FHIRPath, JSONPath and XPath on real responses, and the communication log
-        of every exchange within reach. Test code only (src/test/java); nothing depends on this module. The tests
-        are integration tests (*IT) and are skipped when no lab server can be reached or started.</description>
+    <description>A playground and test bed against a real FHIR server: HAPI FHIR R4 and R5 with the HL7 AT Core
+        profiles (docker-compose.yml), the runner's FHIRPath, JSONPath and XPath on real responses, and the
+        communication log of every exchange within reach. Test code only (src/test/java); nothing depends on this
+        module. The tests are integration tests (*IT) and are skipped, per FHIR version, when no lab server can be
+        reached or started.</description>
 
     <dependencies>
         <dependency>
@@ -27,6 +28,12 @@
             <!-- registers itself with ServiceLoader: TestScripts and FHIRPath of R4 -->
             <groupId>${project.groupId}</groupId>
             <artifactId>testrunner-fhir-r4</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- the same for R5 -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-fhir-r5</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>

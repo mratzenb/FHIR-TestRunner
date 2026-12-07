@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.lab;
 
+import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.lab.LabScript.Op;
 import org.junit.jupiter.api.Test;
 
@@ -45,8 +46,10 @@ class SearchBundlesIT extends LabIT {
                 .expression("Bundle.entry.resource.meta.tag.code", "SUBSETTED")).assertPassed();
     }
 
+    /** HAPI names the link to the page before {@code previous} in R4 and {@code prev} (the IANA relation) in R5. */
     @Test
     void followingThePagingLinks() {
+        String previous = lab.version() == FhirVersion.R5 ? "prev" : "previous";
         lab.run(LabScript.named("search-paging")
                 .fixture("mustermann", MUSTERMANN)
                 .fixture("bucher", BUCHER)
@@ -55,11 +58,11 @@ class SearchBundlesIT extends LabIT {
                 .expression("Bundle.entry.count()", "1")
                 .expression("Bundle.entry.resource.name.family", "Bucher")
                 .expression("Bundle.link.where(relation = 'next').exists()", "true")
-                .expression("Bundle.link.where(relation = 'previous').exists()", "false")
+                .expression("Bundle.link.where(relation = '" + previous + "').exists()", "false")
                 .variableFromPath("next", "$.link[?(@.relation=='next')].url", "first")
                 .fetch("${next}").as("second")
                 .expression("Bundle.entry.resource.name.family", "Mustermann")
-                .expression("Bundle.link.where(relation = 'previous').exists()", "true")
+                .expression("Bundle.link.where(relation = '" + previous + "').exists()", "true")
                 .expression("Bundle.link.where(relation = 'next').exists()", "false")).assertPassed();
     }
 }

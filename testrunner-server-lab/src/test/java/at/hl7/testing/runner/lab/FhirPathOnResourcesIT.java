@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.lab;
 
+import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.lab.LabScript.Op;
 import org.junit.jupiter.api.Test;
@@ -7,16 +8,19 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * FHIRPath ({@code expression}) on responses of the lab server. The data is an AT Core Example Instance
- * ({@code testdata/r4/Example_Instances}) that the TestScript creates on the server and reads back, so the expressions
- * run on what HAPI returns, not on the file. Where the runner or HAPI behaves in a way worth knowing, the test says so in
- * its name; copy one and change the expression to try your own.
+ * FHIRPath ({@code expression}) on responses of the lab server, on R4 and R5. The data is an AT Core Example Instance
+ * ({@code testdata/r4/Example_Instances} or {@code r5}) that the TestScript creates on the server and reads back, so the
+ * expressions run on what HAPI returns, not on the file. Where the runner or HAPI behaves in a way worth knowing, the test
+ * says so in its name; copy one and change the expression to try your own. What differs between the versions' FHIRPath
+ * engines is told apart by {@code lab.version()}.
  */
 class FhirPathOnResourcesIT extends LabIT {
 
-    private static final String SSN_SYSTEM = "urn:oid:1.2.40.0.10.1.4.3.1";
-    private static final String GENDER_ADDITION =
-            "https://fhir.hl7.at/core/r4/StructureDefinition/at-core-ext-gender-administrativeGenderAddition";
+    private static final String SSN_SYSTEM = Examples.SSN_SYSTEM;
+
+    private static String genderAddition() {
+        return lab.server().atCoreProfile("at-core-ext-gender-administrativeGenderAddition");
+    }
 
     @Test
     void valuesOfAResource() {
@@ -32,7 +36,7 @@ class FhirPathOnResourcesIT extends LabIT {
                 .expression("Patient.name.given.join(' ')", "Muster Andreas")
                 .expression("Patient.identifier.where(system = '" + SSN_SYSTEM + "').value", "1111241261")
                 .expression("Patient.identifier.type.coding.code", "SS")
-                .expression("Patient.meta.profile", "https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient")
+                .expression("Patient.meta.profile", lab.server().atCoreProfile("at-core-patient"))
                 .expression("Patient.deceased", "true")
                 .expression("Patient.name.prefix", Op.NOT_EMPTY)
                 .expression("Patient.photo", Op.EMPTY)).assertPassed();
@@ -60,10 +64,10 @@ class FhirPathOnResourcesIT extends LabIT {
                 .fixture("patient", "Patient/HL7ATCorePatientExample06-GenderExtension")
                 .read("patient")
                 .expression("Patient.gender", "other")
-                .expression("Patient.gender.extension.url", GENDER_ADDITION)
+                .expression("Patient.gender.extension.url", genderAddition())
                 .expression("Patient.gender.extension.value.code", "D")
-                .expression("Patient.gender.extension.where(url = '" + GENDER_ADDITION + "').value.display", "Divers")
-                .expression("Patient.gender.extension('" + GENDER_ADDITION + "').value.code", "D")).assertPassed();
+                .expression("Patient.gender.extension.where(url = '" + genderAddition() + "').value.display", "Divers")
+                .expression("Patient.gender.extension('" + genderAddition() + "').value.code", "D")).assertPassed();
     }
 
     @Test
@@ -106,21 +110,43 @@ class FhirPathOnResourcesIT extends LabIT {
                 .contains("returned 2 values where one was expected: [Muster, Andreas]");
     }
 
-    /** What the HAPI engine of R4 makes of {@code ofType}: it is rejected, {@code is} works. */
+    /**
+     * What the HAPI FHIRPath engines of R4 and R5 make of {@code ofType}: both reject it (with an error code of their own),
+     * {@code is} works.
+     */
     @Test
-    void ofTypeIsRejectedByTheHapiR4EngineButIsWorks() {
+    void ofTypeIsRejectedByTheHapiEnginesButIsWorks() {
         LabResult ofType = lab.run(LabScript.named("fhirpath-oftype")
                 .fixture("patient", "Patient/HL7ATCorePatientExample03-deceasedBoolean")
                 .read("patient")
                 .expression("Patient.deceased.ofType(boolean)", "true"));
         assertThat(ofType.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(ofType.assertion("ofType").message()).contains("HAPI-0255");
+        assertThat(ofType.assertion("ofType").message())
+                .contains("The type FHIR.boolean is not valid")
+                .contains(lab.version() == FhirVersion.R5 ? "HAPI-0198" : "HAPI-0255");
 
         lab.run(LabScript.named("fhirpath-is")
                 .fixture("patient", "Patient/HL7ATCorePatientExample03-deceasedBoolean")
                 .read("patient")
                 .expression("Patient.deceased is boolean", "true")
                 .expression("Patient.deceased.is(boolean)", "true")).assertPassed();
+    }
+
+    /** The narrative of a resource: its XHTML in R4, no value in R5 (an assertion on it sees {@code null}). */
+    @Test
+    void theNarrativeIsTextInR4ButHasNoValueInR5() {
+        LabResult result = lab.run(LabScript.named("fhirpath-narrative")
+                .fixture("patient", "Patient/HL7ATCorePatientExample03-deceasedBoolean")
+                .read("patient")
+                .expression("Patient.text.status", "generated")
+                .expression("Patient.text.div", Op.CONTAINS, "Generated Narrative"));
+
+        if (lab.version() == FhirVersion.R4) {
+            assertThat(result.outcome()).isEqualTo(Outcome.PASS);
+        } else {
+            assertThat(result.outcome()).isEqualTo(Outcome.FAIL);
+            assertThat(result.assertion("Patient.text.div").message()).contains("Expected 'null' to contain");
+        }
     }
 
     @Test

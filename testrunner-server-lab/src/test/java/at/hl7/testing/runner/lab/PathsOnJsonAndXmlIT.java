@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class PathsOnJsonAndXmlIT extends LabIT {
 
-    private static final String SSN_SYSTEM = "urn:oid:1.2.40.0.10.1.4.3.1";
+    private static final String SSN_SYSTEM = Examples.SSN_SYSTEM;
 
     @Test
     void jsonPathOnAJsonResponse() {

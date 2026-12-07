@@ -21,7 +21,7 @@ communication log of every HTTP exchange. Group `at.hl7.testing`, version `0.1.0
 | `testrunner-spring-boot-autoconfigure` | `autoconfigure` | `TestRunnerAutoConfiguration`, `ValidatorCliAutoConfiguration`, `RunLogFileListener` | core, Spring Boot |
 | `testrunner-app` | `app` | `TestRunnerApplication` (main, `--config`, `--novalidator`, `--check`, `--list`, `--testscript`, `--test`), `RunCommand` (run, check or list; exit code), `ValidatorCheck`; `EndToEndIT`, `RealValidatorIT`, `HapiServerIT`, `ShutdownIT`, `ArchitectureTest` | everything |
 | `testrunner-test-support` | `testsupport` | **test code only** (`src/test/java`, test-jar classifier `tests`): `InMemoryFhirServer`, `FakeValidator`/`FakeValidatorJar`, `FakePackageServer` (registry + CI builds), `SampleData` | Jackson, Jetty |
-| `testrunner-server-lab` | `lab` | **test code only** (`src/test/java`, nothing depends on it): `LabServer` (HAPI + AT Core by `docker compose`, port 8090), `LabScript`, `Lab`/`LabResult`, `Probe`, the `*IT` experiments; `.run/` has its IDEA run configurations | core, fhir-r4, test-support (test scope) |
+| `testrunner-server-lab` | `lab` | **test code only** (`src/test/java`, nothing depends on it): `LabServer` (HAPI R4 + R5 with AT Core by `docker compose`, ports 8090 / 8091), `LabScript` (no version of its own), `Lab`/`LabResult`, `Probe`, `LabIT`/`EachVersion` (every `*IT` once per version), the `*IT` experiments; `.run/` has its IDEA run configurations | core, fhir-r4, fhir-r5, test-support (test scope) |
 
 Other folders: `testrunner-app/Dockerfile` (+ `docker/testrunner` launcher) and root `docker-compose.yml` (container
 images with and without the HL7 validator, published to GHCR by `.github/workflows/image.yml`, ADR-0015 and ADR-0020; compose
@@ -80,7 +80,7 @@ and `ProfileValidators.create(ValidationConfig)`.
 | `testrunner.*` properties, `RunConfiguration`, Spring beans, library use | `testrunner-configuration` |
 | Run log, request ids, communication log, reports | `testrunner-logging-and-reports` |
 | Writing or fixing tests, test doubles, test data | `testrunner-testing` |
-| Trying expressions/paths on a real HAPI server with the AT Core profiles, the server lab | `testrunner-testing` (section *Server lab*), `docs/wiki/server-lab.md` |
+| Trying expressions/paths on a real HAPI server (R4 and R5) with the AT Core profiles, the server lab | `testrunner-testing` (section *Server lab*), `docs/wiki/server-lab.md` |
 
 ## Documentation (source of truth if a skill and the docs disagree)
 

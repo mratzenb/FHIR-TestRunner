@@ -31,7 +31,7 @@ flowchart BT
 | `testrunner-spring-boot-autoconfigure` | Binds `testrunner.*` and wires the runner as replaceable Spring beans. | 3 classes | [autoconfigure](testrunner-spring-boot-autoconfigure.md) |
 | `testrunner-app` | The executable jar, the end-to-end tests and the architecture rules. | 3 classes | [app](testrunner-app.md) |
 | `testrunner-test-support` | Test doubles: in-memory FHIR server, fake validator, sample data. | test code only | [test-support](testrunner-test-support.md) |
-| `testrunner-server-lab` | A playground against HAPI FHIR with the AT Core profiles: expressions and paths on real responses, the communication log within reach. | test code only | [server-lab](testrunner-server-lab.md) |
+| `testrunner-server-lab` | A playground against HAPI FHIR R4 and R5 with the AT Core profiles: expressions and paths on real responses, each experiment on both versions, the communication log within reach. | test code only | [server-lab](testrunner-server-lab.md) |
 
 ## Base packages
 
