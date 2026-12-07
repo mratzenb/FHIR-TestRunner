@@ -25,3 +25,16 @@
 ## Consequences
 * Upgrading Spring Boot or HAPI is a one-property change; BOM alignment keeps Jackson, SLF4J, JUnit consistent.
 * Build: `mvn verify` (tests + ITs), `mvn -DskipTests package` for the jar.
+
+## Update 2026-12 (proposed with [ADR-0029](0029-workbench-modules-and-layering.md)): an npm project in one module
+The workbench's front end (`testrunner-workbench-ui`) is an npm project built by Maven. The rules above hold for it, in these forms;
+they apply once that module exists and to no other module:
+* **The build stays `mvn verify`.** `frontend-maven-plugin` installs a Node version pinned in a property of the root POM, runs
+  `npm ci --ignore-scripts` and the module's build and tests, and writes into `META-INF/resources/`. The Node download root and the
+  npm registry are properties, for the Artifactory mirrors. The plugin's version is a property like every plugin's.
+* **Dependabot** gets an `npm` entry for `/testrunner-workbench-ui` on the committed lockfile, with groups; the plugin joins the group
+  `maven-plugins`. Major versions of Lit, CodeMirror and Vite are a decision of their own, like Spring Boot and HAPI. The Node
+  version is raised by hand.
+* **An SBOM per shipped artifact**: the one of the app as before, and one for the workbench's executable jar from two parts – the Java
+  libraries (`cyclonedx-maven-plugin`) and the production dependencies of the front end (`@cyclonedx/cyclonedx-npm --omit dev`).
+* Nothing else changes: no other module uses Node, and the CLI application and its images have no front-end build.

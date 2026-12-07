@@ -6,7 +6,7 @@
 The workbench needs logic (servers, requests, evaluation, authoring, runs), an HTTP edge and a front end. The rules of the
 build apply to it as to the rest: dependencies point towards the core ([ADR-0001](0001-hexagonal-modules.md)), Spring Boot lives
 at the edge ([ADR-0002](0002-spring-boot-at-the-edge.md)), the public API declares where null is allowed
-([ADR-0017](0017-nullness.md)), the build is Java and Maven only ([ADR-0010](0010-build.md)), and what ships carries its license
+([ADR-0017](0017-nullness.md)), the build is Maven ([ADR-0010](0010-build.md); the front end adds Node to one module, below), and what ships carries its license
 ([ADR-0020](0020-published-images.md)). `ArchitectureTest` checks the boundaries, but only for the classes on the class path of
 `testrunner-app`; the workbench modules are not on it.
 
@@ -17,12 +17,12 @@ Three new modules, each with one reason to change, and optional **adapter module
 |---|---|---|---|
 | `testrunner-workbench` | `workbench.{server,ig,explore,author,generate,validate,run,workspace}` | the use cases as services and immutable result types; the generator SPI; **no Spring, no HTTP** | core, `validation-cli` (the factory of validators); the version modules are found at run time, as everywhere |
 | `testrunner-workbench-web` | `workbench.web` | REST controllers, server-sent events, the security filter, error mapping, the auto-configuration of the workbench beans, `main` and the executable jar | workbench, `testrunner-spring-boot-autoconfigure` (the beans of the runner it can reuse), the version modules and the front end at run time |
-| `testrunner-workbench-ui` | – (resources) | the static front end under `META-INF/resources/`, which Spring Boot serves; **no Java** | nothing; its contract is the API of [ADR-0030](0030-workbench-api-and-live-events.md) |
+| `testrunner-workbench-ui` | – (an **npm project**: `package.json`, a committed `package-lock.json`, `src/`) | the front end – TypeScript, **Lit** web components and **CodeMirror 6**, bundled by Vite – built by Maven (`frontend-maven-plugin`) into `META-INF/resources/` of the module's jar, which Spring Boot serves; **no Java** | nothing; its contract is the API of [ADR-0030](0030-workbench-api-and-live-events.md) |
 | `testrunner-workbench-generator-<name>` (optional, one per library) | `workbench.generator.<name>` | the **adapter** of one external generator library ([ADR-0037](0037-external-generators.md)): implements the generator SPI, maps the library's types to artifacts; the only code that knows the library | `testrunner-workbench`, the library; **nothing depends on it**; found by `ServiceLoader`, put on the class path by a build profile of the web module |
 
 ```mermaid
 flowchart BT
-    ui["<b>testrunner-workbench-ui</b><br/>static HTML · CSS · JS"]
+    ui["<b>testrunner-workbench-ui</b><br/>npm project · TypeScript · Lit · CodeMirror 6"]
     web["<b>testrunner-workbench-web</b><br/>REST · events · security · main · exec jar"] --> wb["<b>testrunner-workbench</b><br/>use cases · no Spring · no HTTP"]
     wb --> core["testrunner-core"]
     wb --> val["testrunner-validation-cli"]
@@ -67,13 +67,38 @@ flowchart BT
     existing module depends on one.
   * The workbench names **no IG**: no canonical URL, package id or folder of AT Core in `workbench` or `workbench.web`
     ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)); a test of the services runs with an IG of its own.
-* **The front end has no build step**: plain HTML, CSS and ES modules, no Node or npm in the Maven build. It uses no library
-  in v1; if one is needed, that is an ADR (the build step it needs, and its license in the notices).
+* **The front end is an npm project inside the Maven build.** Stack: **TypeScript**, **Vite** (bundler and development server),
+  **Lit** (views as web components), **CodeMirror 6** (the editor for TestScripts and fixtures: JSON and XML, markers placed from
+  the `line` and `col` of the validator's issues, [ADR-0034](0034-authoring-testscripts-add-edit-generate.md)), **Vitest** and
+  ESLint. Lit because it is standard web components, small (no framework runtime to speak of), needs no template compilation and no
+  `eval` – which the CSP of [ADR-0031](0031-workbench-security.md) forbids – and the front end stays replaceable; CodeMirror because
+  it is modular, has the marker API the validator issues need and can run under a strict CSP. Three things must work, as for every
+  module of this build, and they are the acceptance of this decision:
+  1. **A full build.** `mvn verify` builds the front end: `frontend-maven-plugin` installs the Node version pinned in a property of
+     the root POM (as every version, [ADR-0010](0010-build.md)) into the module, runs `npm ci --ignore-scripts` (install scripts
+     are code from the network), then type check, lint, Vitest and `vite build`, with the output in
+     `target/classes/META-INF/resources/`. Nothing has to be installed beforehand and the CI job is unchanged. The download root
+     of Node and the npm registry are properties, for the mirrors of ADR-0010. A property skips the front-end steps for Java-only
+     work; the jar then has no UI, and the web module's tests that need it are skipped with the reason.
+  2. **Dependabot.** An `npm` entry for `/testrunner-workbench-ui`, weekly like the others, on the committed `package-lock.json`;
+     groups for Lit, for CodeMirror (`@codemirror/*`, `@lezer/*`) and for the build tools; a major version of Lit, CodeMirror or Vite
+     is a decision of its own, like Spring Boot and HAPI. `frontend-maven-plugin` joins the group `maven-plugins`. The pinned Node
+     version is the one thing Dependabot cannot raise; it is moved by hand, as Java 25 is.
+  3. **An SBOM per shipped artifact**, as today. The executable jar of the web module gets its own: the Java libraries from
+     `cyclonedx-maven-plugin` as for `testrunner-app` (`bom.json`), the front-end libraries from `@cyclonedx/cyclonedx-npm
+     --omit dev`, so only what the bundle ships (`bom-npm.json`, `pkg:npm` identifiers that vulnerability tools match). CI uploads
+     both with the SBOM of the app; merging them into one file is optional. The license notices follow the same split
+     ([ADR-0020](0020-published-images.md)).
+  Rules: Node and npm are used **only** in `testrunner-workbench-ui`; no other module, the CLI and the images have them. Production
+  dependencies are few on purpose – a new one is a note to this ADR (what, license, why not our own code); development dependencies
+  are free, and Dependabot's. The API's TypeScript types are generated from the OpenAPI document at build time, so a change of the
+  contract breaks the front end's compile, not its users ([ADR-0030](0030-workbench-api-and-live-events.md)).
 * **Tests**: the services with `StubVersionSupport`-style doubles and the in-memory server of `testrunner-test-support`; the
   web module with real HTTP on a random port against the same doubles; the real server through the
   [lab](0027-server-lab-module.md) (a lab test that uses the services). The IG service with `FakePackageServer` and a second,
   small IG of the tests' own; the generator contract with a `FakeGenerator` of `testrunner-test-support`
-  ([ADR-0037](0037-external-generators.md)). A headless-browser smoke test of the front end is a
+  ([ADR-0037](0037-external-generators.md)). The logic of the front end (API client, state, the mapping of validator issues to
+  editor markers) with Vitest, inside `verify` as part of the module's build. A headless-browser smoke test of the whole is a
   job of its own in CI, not part of `verify`.
 * The POM of the web module names `testrunner-core` and `testrunner-workbench` as direct dependencies, because
   `report-aggregate` covers only direct dependencies ([build skill](../../.claude/skills/testrunner-build-and-run/SKILL.md)).
@@ -89,8 +114,19 @@ flowchart BT
   pipelines where nobody needs it.
 * *The external generator inside `testrunner-workbench`* – its types (and maybe another HAPI version) would be in the services
   that must have none, and the workbench could not be built without a library nobody can see yet.
-* *A front-end framework with its own build from the start* – a Node toolchain in a Java build, a second dependency tree to
-  notice and patch. Deferred until the plain front end hurts.
+* *Plain HTML, CSS and ES modules, no build and no library* – the first draft of this ADR. Zero dependencies, but the editor, the
+  forms generated from the option schema of a generator, the typed API client, the fixture management and the live views would
+  grow into a framework of our own, with no type checking and no unit tests. Rejected once the scope of the UI was clear.
+* *WebJars instead of an npm project* – the libraries arrive as Maven dependencies and the build needs no Node, but the packages
+  are unbundled (an import map, which a strict CSP allows only by a hash of an inline script), there is no TypeScript or
+  front-end test setup, versions lag behind npm, and the SBOM and Dependabot see `pkg:maven` identifiers, which vulnerability tools
+  match to npm advisories poorly.
+* *React, Vue or Svelte* – more machinery than the screens need, and some need template compilation or `eval` for a CSP; Lit's web
+  components are the smallest thing that gives state, templates and encapsulation.
+* *Monaco instead of CodeMirror 6* – several megabytes, web workers and inline styles that fight a strict CSP, and its language
+  services (a JSON schema) have nothing to say about a TestScript that the validator does not.
+* *The npm project outside Maven, with the built files committed* – built files in git drift from the sources, and nothing would
+  prove in CI that they are current.
 
 ## Consequences
 * Twelve modules instead of nine; three entries in `dependencyManagement`, three in `<modules>`. Each external generator adds
@@ -100,3 +136,10 @@ flowchart BT
 * The core API grows in six small, additive steps; every one is tested in the core and by the workbench that uses it.
 * A change to the API of [ADR-0030](0030-workbench-api-and-live-events.md) touches the web module and the front end together;
   the OpenAPI document is the place where they meet.
+* **A Node toolchain in a Java build**, confined to one module: a second dependency tree (the lockfile, Dependabot, an SBOM and
+  notices of its own), a first build that needs the network for Node and the npm registry, and a build that takes longer by the
+  install and the bundle (cached in CI). The module that nothing else depends on takes the cost; the CLI and the images do not.
+* Open points: the **mirrors** – ADR-0010 builds through Artifactory for Maven, so an npm remote repository and a place for the Node
+  distribution have to exist, and the properties above name them; where **`openapi.yaml`** lives so that the web module's contract
+  test and the front end's type generation can both read it without a cycle between the two modules; how the front end is
+  developed (`vite` proxies `/api`, [ADR-0031](0031-workbench-security.md) says how without loosening the server).

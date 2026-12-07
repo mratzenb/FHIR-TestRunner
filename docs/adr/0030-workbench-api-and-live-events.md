@@ -82,7 +82,9 @@ but its folders and the shared validators suggest one run at a time for one pers
   either mapped or consciously left out.
 * The `RunListener` extension is the one change to the engine that the API needs; it is also what a CLI progress display could
   use.
-* The OpenAPI document and the front end change together; the contract test is what keeps them honest. The option schema a
+* The OpenAPI document and the front end change together; the contract test is what keeps them honest. The front end's TypeScript
+  types are generated from the document at build time ([ADR-0029](0029-workbench-modules-and-layering.md)), so a contract change
+  that the front end does not follow fails its compile. The option schema a
   generator declares is part of that contract, so a form for a library the front end has never seen needs no front-end change.
 * Open points: whether OpenAPI is written by hand or generated from the controllers (hand-written is the default here, to keep
   one more library out); paging of the run list; how long the event stream of a finished run is kept (the folder is the record).

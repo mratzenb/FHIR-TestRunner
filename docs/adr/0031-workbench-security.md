@@ -60,8 +60,19 @@ The runner already has the building blocks: header redaction in the communicatio
   as files to be written, never used as a path. One that works off the machine is off until it is turned on
   ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)).
 * **Untrusted content is text.** The front end puts bodies into the page as text, never as HTML, and shows XHTML as source.
-  The page has a strict CSP (`default-src 'self'`, no inline script, no `eval`). The HTML report is served with the CSP and
-  `X-Content-Type-Options: nosniff` of `HtmlReportWriter`, in a sandboxed frame.
+  The page has a strict CSP: `default-src 'self'`, `script-src 'self'` – the front end is a bundle of files with hashed names, so
+  no inline script, no import map and no `eval` – and `style-src 'self'` with a **per-response nonce**. The nonce is for CodeMirror,
+  which inserts `<style>` elements (`EditorView.cspNonce`); Lit uses constructable stylesheets and needs none. `index.html` is
+  therefore the one resource the web module does not serve as a static file: a small handler puts the nonce into the header and
+  into a `<meta>` the front end reads. If that proves impractical the fallback is `'unsafe-inline'` for `style-src` alone, never
+  for scripts, as a decision of its own. The HTML report is served with the CSP and `X-Content-Type-Options: nosniff` of
+  `HtmlReportWriter`, in a sandboxed frame.
+* **The front end is code from the network, and says so.** It is built from a committed lockfile with `npm ci --ignore-scripts`;
+  its production dependencies are few and named in [ADR-0029](0029-workbench-modules-and-layering.md); nothing is loaded at run
+  time from another origin (no CDN, which the CSP would refuse); Dependabot and the SBOM (`bom-npm.json`) cover its tree. The
+  development server (`vite`) proxies `/api` to the workbench and sets `Host` and `Origin` to the workbench's, so the checks
+  above stay as strict in development as in production and there is **no "development origin" setting** on the server; the cookie
+  of the printed link applies to the development port too, as cookies are not bound to a port.
 * **Processes and expressions are bounded.** The validator is started only from the configured jar with arguments built from
   configuration, never from request input. An evaluation has a time limit and a result limit
   ([ADR-0030](0030-workbench-api-and-live-events.md)); the pool that runs them is bounded.
@@ -83,5 +94,6 @@ The runner already has the building blocks: header redaction in the communicatio
 * Each rule has a test: the filter with wrong `Host`, `Origin` and token; a path with `..` and a symbolic link; a request to a
   server that is not configured; a redirect; a body that contains `<script>`; a secret in an API response; an IG with a URL as its
   source; an archive with an entry outside the package; a generator result whose file name is `../x.json`, that is too large, or
-  that contains a header of a server.
+  that contains a header of a server; the served `index.html` with a nonce that differs on every response, and a built front end
+  with no inline script.
 * Open points: whether the token should also be accepted as a bearer header for scripts; the lifetime of the cookie.

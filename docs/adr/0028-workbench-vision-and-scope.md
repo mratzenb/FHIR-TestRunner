@@ -51,7 +51,7 @@ Two things are certain to change, and the design must not stand in their way:
   7. *Other projects plug in behind a port.* A generator from another project is reached through a contract and an adapter of
      its own; its types never reach the services or the API ([ADR-0037](0037-external-generators.md)).
 * **Modules**: `testrunner-workbench` (the services), `testrunner-workbench-web` (REST, events, security, the executable
-  jar) and `testrunner-workbench-ui` (static front end), plus additive changes to the core, the version modules and
+  jar) and `testrunner-workbench-ui` (the front end: an npm project with TypeScript, Lit and CodeMirror 6, built by Maven), plus additive changes to the core, the version modules and
   `validation-cli`, and **optional adapter modules**, one per external generator ([ADR-0029](0029-workbench-modules-and-layering.md)).
   The CLI application and its images stay as they are.
 * **The decisions the workbench needs**: API and live events [ADR-0030](0030-workbench-api-and-live-events.md); security
@@ -97,7 +97,9 @@ Two things are certain to change, and the design must not stand in their way:
 ## Consequences
 * Three more modules and a second executable jar (an image later, [ADR-0020](0020-published-images.md) style). The CLI and its
   images get no web dependencies.
-* Front-end assets are shipped code: their licenses go into the notices of the jar ([ADR-0020](0020-published-images.md)).
+* Front-end assets are shipped code: their licenses go into the notices of the jar ([ADR-0020](0020-published-images.md)), and their
+  dependencies into an SBOM of the workbench jar and into Dependabot's reach, with a Node toolchain in the build of one module
+  ([ADR-0029](0029-workbench-modules-and-layering.md)).
 * A new security surface ([ADR-0031](0031-workbench-security.md)), the largest cost of the idea.
 * What the UI needs from the engine – evaluation, action-level events, exchange lookup – becomes public API of the core: more
   surface to keep stable, each addition small and additive.
