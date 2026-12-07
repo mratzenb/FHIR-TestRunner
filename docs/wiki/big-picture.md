@@ -58,9 +58,14 @@ flowchart BT
     auto -. optional .-> val
     app["testrunner-app"] --> auto & r4 & r5 & val
     ts["testrunner-test-support<br/>test scope only, used by all"]
+    lab["testrunner-server-lab<br/>test code only, nothing depends on it"] --> core & r4 & r5
 ```
 
 Details for each module: [Modules](modules/README.md).
+
+`testrunner-server-lab` is a leaf of test code, not part of the application: a playground and test bed against real
+HAPI FHIR servers for **R4 and R5**, each with the AT Core profiles of its version. It runs the real runner on both
+versions with the same experiments and pins where they differ. See [Server lab](server-lab.md).
 
 ## Three ideas that shape the code
 
