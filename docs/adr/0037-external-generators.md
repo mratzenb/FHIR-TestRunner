@@ -114,7 +114,9 @@ the core and the CLI free of anything the workbench adds, and a dependency tree 
 * The built-in generators ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)) stay small; "from a profile" may be superseded by the
   external generator, and nothing in the workbench depends on which of the two a person uses.
 * Fixtures become first-class in authoring: they are validated against the suite's IGs, so ADR-0036 is a prerequisite for the useful part of
-  this ADR.
+  this ADR – and the management of fixtures in general, which is the most important part of authoring after evaluation and still to be
+  designed ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2)), is where a
+  generator's fixtures land.
 * A new public contract to keep stable, deliberately marked provisional.
 * Open points: which binding the library allows; whether it needs the explorer's exchanges or reads a CapabilityStatement itself; how its
   fixtures relate to the examples an IG ships; the licence of the library and its place in the notices of the jar

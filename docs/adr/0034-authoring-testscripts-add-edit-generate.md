@@ -5,6 +5,11 @@
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md); the external generators are
 [ADR-0037](0037-external-generators.md).
 
+> **Important – do not forget when P2 starts: fixture management.** Next to evaluating assertions against a real response, the
+> management of **fixtures** is the most important part of writing TestScripts, and this ADR so far treats it only as a by-product of
+> generation. It needs its own design, **an ADR of its own before P2 is implemented**; what it has to cover is collected in
+> [Fixture management](#fixture-management-important-to-design-before-p2) at the end of this page.
+
 ## Context
 The author wants to **add** TestScripts they have, **edit** them, and **generate** new ones. The runner already knows what a
 TestScript needs to be runnable: the Load checks of `TestScriptChecks` (an assertion needs an operation before it, ids must
@@ -101,3 +106,43 @@ repository alone.
   draft needs the other files of the suite (fixtures are resolved from the suite's Example Instances); the naming of generated
   files; how a deliberately invalid fixture is marked in the file (an expectation in the draft only, or something the runner can
   also read).
+
+## Fixture management (important, to design before P2)
+**Why this is here.** A TestScript is only as good as the resources it sends and compares: the Example Instances. Writing a new
+TestScript is mostly choosing, creating, checking and wiring fixtures, and the runner has more rules around them than any other
+element ([fixtures](../wiki/fixtures.md), [ADR-0012](0012-reference-rewriting.md)). Add, edit and generate above deal with the
+TestScript file; none of them says how the author **manages the fixtures**. That is the gap this note keeps open. It is **not
+decided yet** – the list is what the design (its own ADR, with an API resource and a service, before P2 starts) has to answer, taken
+from what the runner does today:
+
+* **Where a fixture lives and what finds it.** An Example Instance (`Example_Instances/<Type>-<id>.json|xml`, one of the reference
+  spellings `ExampleInstanceResolver` accepts: `Patient/Example`, `Patient-Example.html`, an absolute URL) or a `contained`
+  resource (`#id`, in the format of the TestScript). Browse, create, import, edit and delete the fixtures of a suite, under the
+  file rules of [ADR-0031](0031-workbench-security.md); show for every `fixture.resource.reference` the file it resolves to, and the
+  `Load` error ("no file", "no contained resource") **before** a run.
+* **Who uses what.** For each fixture the TestScripts and the actions that use it (`sourceId`, `targetId`, `compareToSourceId`,
+  `minimumId`, `variable.sourceId`); fixtures nobody uses; references that point to a fixture that does not exist. Deleting,
+  renaming or changing the id of a fixture shows what breaks first.
+* **Lifecycle, said in the UI.** `autocreate` and `autodelete` per fixture and what they do (created before the setup, deleted
+  after the teardown, on **each** server of a TestScript with several, [ADR-0019](0019-several-servers.md)); the dependency order of
+  fixtures that reference each other, the warning about a fixture sent before the one it references, and the cycle that is a Setup
+  `error` – all found while writing, from the same rules as the runner (`TestScriptChecks`), not copied.
+* **What the runner does beyond the specification.** Reference rewriting (`execution.rewrite-references`) and placeholders in
+  fixture resources are conveniences of this runner. A fixture or TestScript that depends on them is shown as such, with the
+  portable alternatives (an id chosen by the author through `update`; a variable) and the way to test it (`rewrite-references=none`).
+* **Validity of a fixture.** Validated against the profile it claims, with the suite's IGs
+  ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md), [ADR-0035](0035-validating-testscripts-with-a-local-validator.md));
+  a fixture meant to be invalid (the negative example of the AT Core suite) is marked as meant, never "fixed" silently, and the mark
+  decides what the check reports (open point above).
+* **A fixture has a FHIR version.** R4 and R5 need a file each, and the workbench converts nothing
+  ([ADR-0033](0033-fhir-version-and-testscript-encoder.md); an experiment of the lab that uses a file of `testdata` needs it in both
+  `r4` and `r5`). A
+  fixture of another version than its TestScript is a finding.
+* **Where fixtures come from.** From an exchange (the body of a request or response, with a visible decision about what server-assigned
+  content – `id`, `meta.versionId`, `lastUpdated` – is dropped), from a generator ([ADR-0037](0037-external-generators.md); the
+  fixtures of a result arrive as managed fixtures, with provenance), from an IG's examples, by hand. One list, one set of checks.
+* **The result of a run feeds back.** A fixture that a server rejected on `autocreate` (`Setup` `error`, the request id and status) is
+  one click from the fixture and the exchange that failed.
+
+When this is designed, the decision goes into its own ADR; the phase table of
+[ADR-0028](0028-workbench-vision-and-scope.md) already names it as part of P2.
