@@ -18,3 +18,9 @@ validator_cli.jar
 node_modules/
 /testrunner-workbench-ui/node/
 /testrunner-workbench-ui/src/api/schema.d.ts
+
+# The workbench's demo workspace is this repository (workbench-demo/, docs/wiki/workbench.md): .workbench/workbench.yml is
+# versioned, what the workbench writes while it runs is not
+/runs/
+/.workbench/explore/
+/.workbench/drafts/

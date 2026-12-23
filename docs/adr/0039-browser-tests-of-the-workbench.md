@@ -99,3 +99,10 @@ going and is cancelled** (the second Start is off, *stopping* says that the runn
   The frame is shown to have *loaded* by its URL (a frame the policy refused is `chrome-error://`), and its text is read through the API.
 * A cancel test needs a server that does not answer: `InMemoryFhirServer.beforeAnswer` blocks on a latch the test releases (no sleeps).
 
+## Update 2026-12: the same harness makes the screenshots of the documentation
+`WorkbenchDocsIT` is not a test of the product: it drives the workbench as the page [*The workbench – a tour*](../wiki/workbench.md) tells a person to, against a workbench that is **already running** with HAPI R4 and R5 (AT Core installed) and the real
+HL7 validator, and writes a PNG per step to `docs/wiki/images/workbench/`. It is skipped unless `WORKBENCH_DOCS_LINK` is set, so no build runs it; `workbench-demo/screenshots.sh` prepares everything – fresh HAPI servers, a copy of
+the demo workspace at a neutral path, the workbench – and runs it. *Why here:* a picture of a page that no longer exists is a documentation bug that nobody notices; a step that no longer works **fails**, and a changed screen
+shows in the diff of the pictures. *What it costs:* a real stack and about three minutes, which is why it is run on request, like the other browser tests. *What it also does:* it proves that the demo of the workshop – the
+AT Core TestScripts against HAPI with the real validator – works from a clean start.
+

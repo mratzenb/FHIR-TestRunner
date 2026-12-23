@@ -27,6 +27,11 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **A workbench demo with HAPI FHIR R4 and R5 and the AT Core profiles, and a guided tour with screenshots** ([docs/wiki/workbench.md](docs/wiki/workbench.md)): `.workbench/workbench.yml` (servers `hapi-r4` and `hapi-r5` of the
+  [server lab](docs/wiki/server-lab.md), the suites `at-core-r4`, `at-core-r5` and an empty `workshop-r4`, the published AT Core 2.0.0 packages as IG entries), `workbench-demo/demo.sh` (starts HAPI and the workbench, `check` says what is missing), the page with 22
+  screenshots and the script of a 75-minute workshop, `workbench-demo/screenshots.sh` and `WorkbenchDocsIT` that make the pictures again from a clean start, and the command line configurations
+  [`config/lab.yml`](config/lab.yml) and [`config/lab-negative-control.yml`](config/lab-negative-control.yml) for the same servers.
+  * The effective configuration of a run whose suites go to different servers no longer has an empty top-level `fhir-server`.
 * **The workbench, phase P3: Run** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the package `workbench.run` of
   `testrunner-workbench` was planned from the start – and the CLI and its images change in nothing):
   * **Run, check and cancel from the browser**: the runner's own `TestRunner.run` or `check` with a `RunControl`, one run at a time (`409 run-active`), live

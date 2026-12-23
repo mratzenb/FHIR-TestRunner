@@ -33,7 +33,7 @@ images with and without the HL7 validator, published to GHCR by `.github/workflo
 adds HAPI FHIR), root `action.yml` (GitHub Action), `ci/` (GitLab template, `smoke-test-image.sh`; wiki page
 `docs/wiki/ci-integration.md`), `LICENSE` (Mozilla Public License 2.0; also in every jar and the images, with `THIRD-PARTY-NOTICES.txt`, see
 `testrunner-build-and-run`),
-`config/` dev configurations (`dev-r4.yml`, `dev-r5.yml`, `dev-all.yml`, `negative-control.yml`),
+`config/` dev configurations (`dev-r4.yml`, `dev-r5.yml`, `dev-all.yml`, `negative-control.yml`; `lab.yml` and `lab-negative-control.yml` for the lab's HAPI servers on 8090/8091), `workbench-demo/` (the workshop demo of the workbench: `demo.sh`, `screenshots.sh`, the empty suite `workshop-r4`; see `testrunner-workbench`),
 `testdata/{r4,r5,samples}/{Test_Scripts,Example_Instances,Profiles}` (PoC data), `docs/` (architecture, ADRs).
 
 ## Ports (in core) and their implementations

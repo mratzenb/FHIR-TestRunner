@@ -1,0 +1,19 @@
+# The negative control against the lab's HAPI R4 server (docs/wiki/server-lab.md): a Patient that violates AT Core
+# cardinality. This run is EXPECTED TO FAIL – HAPI answers 422 and the validator rejects the answer. If it passes, profile
+# validation is not running (docs/validation.md).
+#
+#   docker compose -f testrunner-server-lab/docker-compose.yml up -d hapi
+#   java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=config/lab-negative-control.yml
+testrunner:
+  fhir-server:
+    base-url: http://localhost:8090/fhir
+  suites:
+    - name: negative-control
+      fhir-version: R4
+      base-dir: testdata/r4
+      include: ["TestScript-testscript-patient-create-negative-at-core.json"]
+  validation:
+    validator-jar: ${VALIDATOR_JAR:validator_cli.jar}
+    mode: server
+  reporting:
+    output-dir: target/testrunner-results

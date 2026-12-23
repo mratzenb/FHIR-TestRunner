@@ -68,6 +68,9 @@ into the suites' folders after they pass the checks of a run and the validator, 
 [workbench modules](docs/wiki/modules/testrunner-workbench-web.md), [security](docs/adr/0031-workbench-security.md).
 `-Dfrontend.skip=true` skips the front end for Java-only work (the jar then has no UI).
 
+**A guided tour with screenshots – and a demo you can run in a workshop** – is [docs/wiki/workbench.md](docs/wiki/workbench.md): HAPI FHIR R4 and R5 with the AT Core profiles
+(`workbench-demo/demo.sh hapi`), the repository as the workspace, and the AT Core TestScripts to explore, validate, generate and run.
+
 Results go to `target/testrunner-results/run_<timestamp>/` (`junit.xml`, `summary.txt`, `result.json`, a FHIR
 `TestReport` per TestScript in `testreports/`, `report.html` to read in a browser, `testrunner.log`, `communication/`).
 Exit code: 0 passed, 1 failed/errors, 2 invalid configuration, 3 everything skipped (nothing tested;

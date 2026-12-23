@@ -1,0 +1,34 @@
+# The AT Core TestScripts of this repository, R4 and R5, against the HAPI servers of the lab
+# (docs/wiki/server-lab.md): HAPI FHIR with the AT Core profiles installed, one server per FHIR version.
+#
+#   docker compose -f testrunner-server-lab/docker-compose.yml up -d hapi hapi-r5      # R4 :8090, R5 :8091
+#   java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=config/lab.yml
+#   java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=config/lab-negative-control.yml   # must FAIL
+#
+# This is what the workbench's demo workspace runs (docs/wiki/workbench.md): the same suites, servers and selection.
+# Both servers validate a resource that claims an AT Core profile when it is written, and the HL7 validator checks the
+# responses against the profiles of each suite's Profiles/ folder.
+testrunner:
+  fhir-server:
+    base-url: http://localhost:8090/fhir                  # R4
+  suites:
+    - name: at-core-r4
+      fhir-version: R4
+      base-dir: testdata/r4
+      # the negative control has a configuration of its own (config/lab-negative-control.yml): it is expected to FAIL
+      include:
+        - TestScript-testscript-patient-create-at-core.json
+        - TestScript-testscript-patient-update-at-core.json
+    - name: at-core-r5
+      fhir-version: R5
+      base-dir: testdata/r5
+      fhir-server:
+        base-url: http://localhost:8091/fhir              # R5
+  execution:
+    parallelism: 2
+  validation:
+    validator-jar: ${VALIDATOR_JAR:validator_cli.jar}
+    mode: server               # one validator server per FHIR version and list of IGs; --testrunner.validation.mode=process for one process each
+  reporting:
+    output-dir: target/testrunner-results
+    formats: [junit, summary, json, testreport, html]

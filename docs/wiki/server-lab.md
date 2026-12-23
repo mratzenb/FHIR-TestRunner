@@ -20,6 +20,9 @@ flowchart LR
     prof5["testdata/r5/Profiles"] -. installed by HAPI .-> hapi5
 ```
 
+The same two servers are what the **workbench demo** runs against: [the workbench – a tour](workbench.md) (`workbench-demo/demo.sh hapi` starts them; a command line
+configuration for them is [`config/lab.yml`](../../config/lab.yml)).
+
 ## Quick start (IntelliJ IDEA)
 
 1. **Reload the Maven project** once (Maven tool window › Reload All Maven Projects) so the new module is known. The

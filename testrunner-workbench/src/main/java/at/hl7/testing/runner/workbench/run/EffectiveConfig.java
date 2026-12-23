@@ -48,8 +48,10 @@ final class EffectiveConfig {
             root.put("#" + comments.incrementAndGet(), new Yaml.Comment(note));
         }
         Map<String, Object> testrunner = new LinkedHashMap<>();
-        if (!check) {
-            testrunner.put("fhir-server", server(shown.fhirServer()));
+        Map<String, Object> runServer = server(shown.fhirServer());
+        // no server for the whole run – the suites of a run that go to different servers have one each – is no entry at all
+        if (!check && !runServer.isEmpty()) {
+            testrunner.put("fhir-server", runServer);
         }
         testrunner.put("suites", suites(shown, check, igNotes, comments));
         testrunner.put("http", http(shown));

@@ -364,6 +364,26 @@ class RunsTest {
         assertThat(workspace.resolve("runs").resolve(view.id()).resolve("testreports")).doesNotExist();
     }
 
+    @Test
+    void suitesOnDifferentServersHaveOneEachAndTheRunHasNoServerOfItsOwn() {
+        try (InMemoryFhirServer other = InMemoryFhirServer.start("4.0.1")) {
+            fixture.workbench.servers().create(new ServerProfile("other", "Other", other.baseUrl(), Map.of(), null, "R4", null,
+                    null));
+            fixture.workbench.suites().create(new Suite("s2", "s2", "R4", List.of(), "other", null));
+            Samples.write(fixture.workbench.workspace().root().resolve("s2").resolve("Test_Scripts"), "TestScript-c.json",
+                    Samples.containedTestScript("c"));
+
+            RunPreview preview = runs.preview(StartRun.of("s1", "s2"));
+
+            assertThat(preview.problems()).isEmpty();
+            assertThat(preview.suites()).extracting(PlannedSuite::server).containsExactly("local", "other");
+            assertThat(preview.effectiveConfig()).doesNotContain("fhir-server: {}").contains(
+                    "      fhir-server:\n        base-url: \"" + server.baseUrl() + "\"",
+                    "      fhir-server:\n        base-url: \"" + other.baseUrl() + "\"");
+            assertThat(preview.effectiveConfig().lines().filter(l -> l.startsWith("  fhir-server"))).isEmpty();
+        }
+    }
+
     // ---- one at a time, cancel
 
     @Test

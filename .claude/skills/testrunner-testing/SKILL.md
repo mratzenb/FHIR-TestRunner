@@ -64,6 +64,8 @@ selector on an outer component also matches the editor beside it – scope (`wb-
 `<script>` or `onclick` instead; a test that provokes a violation calls `takeViolations()`; a sandboxed `<iframe>` (the report) refuses the harness's init script: acknowledge exactly that with `takeViolations()` and never use a locator inside it (see `RunsIT`); the opt-in is an `ExecutionCondition` in the base class's extension – `@EnabledIf` on an abstract base class is *not* seen by its subclasses (the tests silently ran without the flag); names are `RunningWorkbench.unique(...)`. The fake validator says valid to everything without its marker, so the negative control
 of an attached fake is *NOT READY* – that is what `ValidatorsIT` asserts.
 
+`WorkbenchDocsIT` (same module) is **not a product test**: it makes the screenshots of `docs/wiki/workbench.md` against a workbench that is already running (`WORKBENCH_DOCS_LINK`, `WORKBENCH_DOCS_OUT`; skipped otherwise) – run it with `workbench-demo/screenshots.sh`; its steps are independent tests but the later ones need what earlier ones made (the bound IG, the generated TestScript), so run the class whole on a fresh workspace copy. Playwright's own assertion timeout is separate from the context's: the class sets `PlaywrightAssertions.setDefaultAssertionTimeout` because a real validator starts on first use.
+
 ## Server lab (`testrunner-server-lab`, ADR-0027, `docs/wiki/server-lab.md`)
 
 Test-only module (`src/test/java`, package `at.hl7.testing.runner.lab`, nothing depends on it) for experiments against **real**

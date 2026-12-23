@@ -46,6 +46,8 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 | [`dev-r5.yml`](../../config/dev-r5.yml) | AT Core R5 |
 | [`dev-all.yml`](../../config/dev-all.yml) | all samples, parallel, R4 server on 8080 and R5 server on 8081 |
 | [`negative-control.yml`](../../config/negative-control.yml) | the negative control – **must fail** |
+| [`lab.yml`](../../config/lab.yml) | AT Core R4 and R5 create and update against the **lab's** HAPI servers (R4 on 8090, R5 on 8091, AT Core installed; [server lab](server-lab.md)) |
+| [`lab-negative-control.yml`](../../config/lab-negative-control.yml) | the negative control against the lab's R4 server – **must fail** |
 
 Results land in `target/testrunner-results/run_<timestamp>/`.
 
