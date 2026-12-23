@@ -213,6 +213,17 @@ images change in nothing, and nothing in the core had to change either: a run is
   mapping (P4); several runs at once (still one, [0030](0030-workbench-api-and-live-events.md)); the selection and options of the last run in `workbench.yml`; importing and
   exporting a runner configuration; paging of the history (the newest 200 folders are listed, older ones stay on disk); the events of a run of an earlier start (the
   folder is the record). **The lab still calls `Probe` and `LabScript`.**
+* **Known limits of what was built:**
+  * *The effective configuration names one validator.* The workbench routes per request (attached validators of the version, then the managed one), which one `RunConfiguration` cannot say: the file describes the managed
+    validator, else the first attached one, and a comment lists the others. The CLI repeats the run with that one validator.
+  * *The page refreshes by asking.* While a run is followed, each `testscript-started` and `testscript-finished` event is followed by one `GET /runs/{id}` to refresh the rows and phases – the events carry the counters, not
+    the whole TestScript. Cheap for one person's runs; a richer event would remove it.
+  * *Typed secrets travel with the preview too*, so that the preview can say `ready`; they stay in the form when a start is refused (`409`, a problem) and are cleared after a start that was accepted. They are never in an address, a log, a
+    file or an answer.
+  * *The preview says nothing about the validator for a `check`* – a check validates only the TestScripts, and only if the form asks for it.
+  * *The cancel is the runner's*: it is checked between actions ([ADR-0013](0013-run-control.md)), so the state is `stopping` until the running request has finished and the teardown has run.
+  * *The front-end bundle is about 500 kB* and Vite warns; splitting it (CodeMirror loaded when an editor opens) is a later change, not a correctness one.
+  * *The `browser` job of CI has still not run on GitHub* ([ADR-0039](0039-browser-tests-of-the-workbench.md)); `RunsIT` ran on macOS with the installed Chrome, three times in a row without a failure.
 * **Found on the way, fixed because it is tightly coupled:** a run needed a validator of the runner's kind that routes as authoring does (`Validators.forRun`); the
   security filter answered every response with `frame-ancestors 'none'`, which would have made the report unframeable, so the one report route has its own policy
   ([0031](0031-workbench-security.md)); `OpenApiContractTest` could not see the record of a server-sent event, so it names `RunEvent` once.

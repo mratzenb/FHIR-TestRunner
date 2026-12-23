@@ -51,6 +51,8 @@ production – there is no "development origin" setting.
 
 The page *Runs* (`wb-runs`, `wb-run-start`, `wb-run-detail`, `lib/runs`): the form (suites, server, run or check, selection globs, limits) with a **preview** of what would run and what keeps it from starting; the live view follows the events by `EventSource` and polls where there is none; Cancel; the result as TestScripts → phases → actions, every request id a button that shows the exchange as text; the report in an `<iframe sandbox>` with no `allow-*`; the effective configuration and the log; the history.
 
+What the page does not do yet is listed in [ADR-0028](../../adr/0028-workbench-vision-and-scope.md#update-2026-12-p3-run-is-implemented) (*Left for later* and *Known limits*): the form starts empty (the last selection is not remembered), the history shows the newest 200 runs, and a run of an earlier start has no live view – its folder is read.
+
 The rules from [ADR-0031](../../adr/0031-workbench-security.md) that the front end keeps: **a body is text** (`textContent` and
 CodeMirror documents, never `innerHTML`); styles are constructable stylesheets, plus CodeMirror's `<style>` elements, which get the
 nonce from `<meta name="csp-nonce">` (`EditorView.cspNonce`); nothing is loaded from another origin; no inline `style`; a secret is
