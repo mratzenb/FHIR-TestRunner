@@ -80,7 +80,7 @@ public final class HtmlReportWriter implements ReportWriter {
     }
 
     static String html(RunResult result, Path runDirectory) {
-        Map<String, String> exchanges = ExchangeFolders.of(runDirectory);
+        Map<String, String> exchanges = RunExchanges.of(runDirectory).folders();
         StringBuilder html = new StringBuilder(16_384);
         html.append("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n")
                 .append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n")

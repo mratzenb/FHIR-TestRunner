@@ -91,3 +91,27 @@ pass.
   server lives until the application ends, so changing IGs several times in one session keeps several servers –
   [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)); a negative control for the profiles of an IG, for
   example a resource of the profile's type that lacks an element the profile requires.
+
+## Update 2026-12: attach mode (P0)
+`validation.mode=attach` exists; the workbench's validator profiles of P1 use the same adapter.
+
+* **Configuration** (`ValidationConfig.attach`, `AttachConfig`): `validation.attach.url`, `validation.attach.fhir-version` (the version
+  the server was started with, which the ADR left unnamed), `validation.attach.igs` and `validation.attach.allow-remote` (default
+  `false`: only a loopback host – `localhost`, `127.0.0.1`, `[::1]` – is accepted, because TestScripts, fixtures and responses are
+  sent to it). No `validator-jar` is needed.
+* **`ValidatorAttachedProfileValidator`** (`validation-cli`) speaks the protocol of the managed server through `ValidatorHttp`, shared
+  with `ValidatorServer`, and never starts, stops or restarts anything; closing it closes only its HTTP client.
+* **Routing is a refusal, not a fallback**: another FHIR version, or an IG of the suite that is not declared, throws
+  `ValidatorUnavailableException` – the assertion is an `error` that says *Not validated: …* – without sending anything. The suite's
+  profiles folder counts as an IG (by its absolute path, if it is a folder, as for a validator the runner starts); IGs compare as
+  package ids as written, folders and files as absolute normalised paths; a server that declares more than the suite needs is used.
+  For a package suite the runner passes the package and its resolved dependencies, so all of them have to be declared.
+* **Before the run**: `configurationProblems()` names `testrunner.validation.attach.url` when it is missing, not http(s), on another
+  machine without `allow-remote`, or when nothing accepts a connection there (2 s), and names `attach.fhir-version` when it is
+  missing – exit code 2 as for the jar. `ProfileValidators.problems` (the start-up warning) says the same.
+* **Not in P0**: the negative control of a validator profile (*Check* in the workbench) and the router over several validators; they
+  belong to the workbench's `Validators` service (P1/P2).
+* **Tests**: `ValidatorAttachedProfileValidatorTest` against the new `FakeValidatorServer` of `testrunner-test-support` (a server that
+  is already running, which the adapter must not stop); `EndToEndIT` runs the negative control through the application, once with the
+  profiles folder declared (it fails as it must) and once without (an `error`, nothing validated). Against the real validator:
+  not run yet (`RealValidatorIT` covers the managed modes).

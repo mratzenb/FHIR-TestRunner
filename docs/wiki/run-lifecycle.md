@@ -52,7 +52,7 @@ sequenceDiagram
   knows its properties; with validation off, the validator is `DISABLED` and reports none. A check asks only if it
   validates the TestScripts.
 
-Then suites with a `package-id` are resolved by `PackageSuites`. It finds the package in the FHIR package cache,
+Then suites with a `package-id` are resolved by `PackageSuites`, with the `PackageResolver` of the `ig` package. It finds the package in the FHIR package cache,
 or downloads it – a release from the registry, verified against the registry's checksum; `#current` from the CI
 build server. The suite then points to the unpacked folder. If the run validates, the packages it depends on are
 resolved the same way, transitively, and become the suite's IGs with the version found
@@ -72,7 +72,9 @@ Any problem stops the run before anything is sent: `ConfigurationException`, exi
 | `requestCounter` | an `AtomicInteger` → request ids `REQ-0001`, `REQ-0002`, … |
 
 `RunListener.runStarted` is called with a `RunInfo`: the run id, start, configuration and run folder, without the
-counter and the tokens. The `RunLogFileListener` attaches the `testrunner.log` file appender now.
+counter and the tokens. The `RunLogFileListener` attaches the `testrunner.log` file appender now. While the TestScripts run, the
+listeners also hear `testScriptStarted` (before a TestScript is loaded) and `actionFinished` (after each operation or assertion,
+with its result and request id), then `testScriptFinished`; all three come from the thread of the TestScript.
 
 ## 3. Discovery
 

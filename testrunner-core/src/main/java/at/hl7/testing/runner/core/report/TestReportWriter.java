@@ -65,7 +65,7 @@ public final class TestReportWriter implements ReportWriter {
     public Path write(@Nonnull RunResult result, @Nonnull Path runDirectory) throws IOException {
         Path folder = runDirectory.resolve(FOLDER);
         Files.createDirectories(folder);
-        Map<String, String> exchanges = ExchangeFolders.of(runDirectory);
+        Map<String, String> exchanges = RunExchanges.of(runDirectory).folders();
         for (TestScriptResult testScript : result.testScripts()) {
             Optional<FhirVersionSupport> support = Optional.ofNullable(testScript.fhirVersion()).flatMap(versions::get);
             if (support.isEmpty()) {

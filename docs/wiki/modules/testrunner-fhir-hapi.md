@@ -5,7 +5,7 @@
 Everything HAPI-based that is the **same for every FHIR version**. A version module only adds its `FhirContext` and
 its dialect. This module does the rest.
 
-**Dependencies:** core, `hapi-fhir-base`, `ucum`, `hapi-fhir-caching-caffeine`. **Not** `hapi-fhir-structures-r4`
+**Dependencies:** core, `hapi-fhir-base`, Jackson, `ucum`, `hapi-fhir-caching-caffeine`. **Not** `hapi-fhir-structures-r4`
 or `-r5` – the build forbids the version-specific packages here (`ArchitectureTest`).
 
 ## What it does
@@ -21,7 +21,7 @@ flowchart LR
 
 | Class | Job |
 |---|---|
-| `HapiFhirVersionSupport` | Abstract base of every version module. Implements the `FhirVersionSupport` port: check, read, FHIRPath, TestReport. |
+| `HapiFhirVersionSupport` | Abstract base of every version module. Implements the `FhirVersionSupport` port: check, read, write a TestScript, FHIRPath, TestReport. |
 | `CollectingErrorHandler` | Collects parser problems instead of failing on the first. Wrong types → *errors*. Unknown elements → *warnings*. |
 | `ElementView` | Reads a HAPI model by element name (`children("fixture")`, `string("url")`). An element that does not exist in a version reads as absent. |
 | `TestScriptMapper` | **One** mapper for all versions. Turns an `ElementView` into the core model. |
@@ -30,6 +30,7 @@ flowchart LR
 | `HapiFhirPathEvaluator` | FHIRPath with the HAPI engine of the right version. |
 | `ModelOnlyValidationSupport` | Lets FHIRPath run on the model alone, without loading the whole specification. |
 | `TestReportEncoder` | Writes a FHIR `TestReport` by element name, for any version. |
+| `TestScriptEncoder` | Writes a `TestScript` by element name, for any version: the inverse of `TestScriptMapper`, for generation ([ADR-0033](../../adr/0033-fhir-version-and-testscript-encoder.md)). |
 
 ## The key trick: reading by name
 
@@ -50,6 +51,24 @@ Type-only differences are absorbed in one code path:
 | `assert.response` | `bad`, `unprocessable`, … | `badRequest`, `unprocessableContent`, … | `ResponseCodes` table |
 
 The full comparison and the reasoning: [fhir-versions.md](../../fhir-versions.md).
+
+## Writing a TestScript
+
+`FhirVersionSupport.writeTestScript(TestScript, AuthoringInfo)` turns a modelled TestScript into JSON of the module's version,
+for **generation**. The model holds what the runner executes, not the whole resource, so a file that is read into it and written
+back would lose what the runner ignores: a TestScript that is edited is edited as text. `AuthoringInfo` brings what a valid
+resource needs besides the model – `status`, `date`, `description`, `publisher` and a default `url` and `name`.
+
+* The same differences as when reading are absorbed: `profile` as a `Reference` (R4) or a `canonical` whose id is written as
+  `_profile` (HAPI writes the id of a primitive only if it has an extension, so the encoder completes the JSON), `resource` as a
+  `code` or a `uri`. `TestScriptDialect` adds `hasStopTestOnFail()` (R5 on) and `requiresUrl()` (R4).
+* **What a version cannot express is an error that names the element**, never a silent drop: `stopTestOnFail` in R4, a code the
+  version's enumeration lacks (`badRequest` in R4, `manualEval` in R4), an assertion in a teardown, a fixture that needs a contained
+  resource the model does not hold, a missing `url` (R4) or `name`.
+* Elements the specification requires and the runner ignores get their natural value (`encodeRequestUrl`, `warningOnly`,
+  `capability.required`/`validated`). The `fhirVersion` of the model is not checked: writing it with another module re-targets it.
+* **Round trip:** for every sample TestScript of R4 and of R5, `read(write(t))` equals `t` (`R4SupportTest`, `R5SupportTest`), and
+  a TestScript with every check, operation, fixture, variable, capability and destination does too.
 
 ## Version detection
 

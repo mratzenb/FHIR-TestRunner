@@ -91,9 +91,10 @@ the transport is sent but **not** in `communication/`. For a header that should 
 ## React to run events
 
 Implement `RunListener` (all methods have defaults) and declare it as a bean. Each method gets a `RunInfo`: run id,
-start, configuration and run folder – values only, the state of the run stays in the engine. `testScriptFinished`
-may be called from several threads at once; `runFinished` is called exactly once, also after an exception or on
-Ctrl-C. A listener that throws is logged and does not stop the run. A listener that prints each result as soon as
+start, configuration and run folder – values only, the state of the run stays in the engine. `testScriptStarted`,
+`actionFinished` (each operation or assertion, with its result and request id) and `testScriptFinished` are called on the
+thread of the TestScript, so with parallel TestScripts from several threads at once – in order for one TestScript: started, its
+actions, finished; `runFinished` is called exactly once, also after an exception or on Ctrl-C. A listener that throws is logged and does not stop the run. A listener that prints each result as soon as
 it is known:
 
 ```java

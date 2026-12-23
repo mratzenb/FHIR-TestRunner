@@ -15,7 +15,6 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URI;
-import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -67,13 +66,7 @@ final class ValidatorServer {
      * @throws ValidatorUnavailableException if the server is running but could not validate this resource
      */
     ValidationResult validate(ValidationRequest request) {
-        URI endpoint = endpoint(start(), request.profile());
-        HttpRequest httpRequest = HttpRequest.newBuilder(endpoint)
-                .timeout(config.timeout())
-                .header("Content-Type", request.resource().format().fhirMimeType())
-                .header("Accept", "application/fhir+json")
-                .POST(HttpRequest.BodyPublishers.ofString(request.resource().text(), StandardCharsets.UTF_8))
-                .build();
+        HttpRequest httpRequest = ValidatorHttp.request(start(), request, config.timeout());
         long started = System.nanoTime();
         HttpResponse<String> response;
         try {
@@ -90,11 +83,7 @@ final class ValidatorServer {
         }
         log.debug("Validator server {} answered HTTP {} in {} ms", this, response.statusCode(),
                 TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
-        if (response.statusCode() != 200) {
-            throw new ValidatorUnavailableException("The validator server " + this + " could not validate the resource"
-                    + " (HTTP " + response.statusCode() + "): " + describe(response.body()));
-        }
-        return OperationOutcomeReader.read(response.body());
+        return ValidatorHttp.result(response, "validator server " + this);
     }
 
     /** Starts the server unless it is running; waits until it accepts connections. */
@@ -270,23 +259,6 @@ final class ValidatorServer {
     private boolean outputContains(String text) {
         synchronized (output) {
             return output.stream().anyMatch(line -> line.contains(text));
-        }
-    }
-
-    private static URI endpoint(URI base, String profile) {
-        String path = "/validateResource";
-        if (profile != null) {
-            path += "?profile=" + URLEncoder.encode(profile, StandardCharsets.UTF_8);
-        }
-        return base.resolve(path);
-    }
-
-    private static String describe(String body) {
-        try {
-            String issues = ValidationResult.describe(OperationOutcomeReader.read(body).issues());
-            return issues.isEmpty() ? body : issues;
-        } catch (ValidatorUnavailableException e) {
-            return body.length() > 500 ? body.substring(0, 500) + "..." : body;
         }
     }
 

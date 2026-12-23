@@ -6,12 +6,15 @@ import at.hl7.testing.runner.core.http.HttpTransport;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.model.TestDefinition;
 import at.hl7.testing.runner.core.model.TestScript;
+import at.hl7.testing.runner.core.report.ActionFinished;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.report.ReportWriter;
 import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
+import at.hl7.testing.runner.core.report.TestScriptStarted;
+import at.hl7.testing.runner.core.ig.PackageException;
 import at.hl7.testing.runner.core.source.LoadedTestScript;
 import at.hl7.testing.runner.core.source.PackageSuites;
 import at.hl7.testing.runner.core.source.TestScriptDiscovery;
@@ -245,7 +248,7 @@ public final class TestRunner {
             try (PackageSuites resolver = packages.apply(configuration)) {
                 configuration = configuration.withSuites(resolver.resolve(configuration.suites(), dependencies));
                 problems.addAll(configuration.unsupportedVersions(versions.versions())); // versions of the packages
-            } catch (PackageSuites.PackageException e) {
+            } catch (PackageException e) {
                 problems.add(e.getMessage());
             }
         }
@@ -406,6 +409,8 @@ public final class TestRunner {
         MDC.put(MDC_TEST_SCRIPT, label);
         try {
             log.info("===== TestScript {}/{}: {}", index, total, source.file());
+            TestScriptStarted startedEvent = new TestScriptStarted(index, total, source.suite().name(), source.file());
+            notify(listener -> listener.testScriptStarted(run.info(), startedEvent));
             TestScriptResult result;
             try {
                 LoadedTestScript complete = new TestScriptLoader(versions).load(source);
@@ -526,8 +531,10 @@ public final class TestRunner {
         Deadline deadline = new Deadline(control, clock, testScriptTimeout == null ? null : started.plus(testScriptTimeout),
                 "the TestScript timeout of " + (testScriptTimeout == null ? "" : RunControl.describe(testScriptTimeout))
                         + " has passed");
+        ActionObserver observer = (phase, phaseName, action) -> notify(listener ->
+                listener.actionFinished(run.info(), new ActionFinished(index, phase, phaseName, action)));
         ExecutionEnvironment environment = executions.create(run, label, suite, servers, capabilities, builtIn,
-                warnings, deadline);
+                warnings, deadline, observer);
         List<PhaseResult> phases = new TestScriptExecution(loaded, environment).run();
         return result(index, loaded, servers.bases(), started, phases);
     }

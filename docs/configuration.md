@@ -88,7 +88,8 @@ testrunner:
     enabled: true                          # false: validateProfileId becomes a warning, nothing is validated
     mode: server                           # server: long-running validator servers (default), see validation.md
                                            # process: one validator process per validation
-    validator-jar: validator_cli.jar       # REQUIRED when enabled; path to the HL7 Validator CLI
+                                           # attach: a validator server that is already running, see validation.md
+    validator-jar: validator_cli.jar       # REQUIRED when enabled, except in mode attach; the HL7 Validator CLI
     java-executable:                       # default: the java running the runner
     jvm-arguments: []                      # for the validator JVM, e.g. [-Xmx2g]
     terminology-server: n/a                # value of -tx; n/a = no terminology checks
@@ -100,6 +101,15 @@ testrunner:
       startup-timeout: 5m                  # until a server must accept connections
       fallback-to-process: true            # server failed to start or died: use process mode for its validations;
                                            # false: report those validations as errors
+    attach:                                # only for mode: attach – the runner never starts or stops that server
+      url: http://localhost:8082           # REQUIRED: base URL of `validator_cli.jar server <port> ...`; checked
+                                           # before the run starts (exit code 2 if nothing answers)
+      fhir-version: R4                     # REQUIRED: the FHIR version it was started with (-version); the validator
+                                           # is used only for TestScripts of this version
+      igs: []                              # the IGs it was started with (-ig), as in suites[n].igs; the validator is
+                                           # used only for suites whose igs and profiles folder are all among them
+      allow-remote: false                  # true: url may name another machine – the resources that are validated
+                                           # (TestScripts, fixtures, server responses) are sent there
 
   reporting:
     output-dir: testrunner-results         # every run gets output-dir/run_<timestamp>/
@@ -368,7 +378,7 @@ Relaxed binding applies: `base-dir`, `baseDir` and `BASEDIR` are the same; durat
 | `validation.fhirVersion` | not needed: the version comes from each TestScript (or `suites[n].fhir-version`) |
 | `<path>/validator_cli.jar` (fixed) | `testrunner.validation.validator-jar` (any path) |
 | `--novalidator` | `--novalidator` or `testrunner.validation.enabled=false` |
-| (validator started per assertion) | `testrunner.validation.mode=process`; `server` (default) keeps it running |
+| (validator started per assertion) | `testrunner.validation.mode=process`; `server` (default) keeps it running; `attach` uses one that already runs |
 | `logging.consoleLevel` | `logging.level.at.hl7.testing.runner` (Spring Boot logging) |
 | `logging.fileLevel` | `testrunner.reporting.log-file-level` |
 | `logging.communicationLogs` | `testrunner.reporting.communication-log` |
@@ -396,6 +406,44 @@ try {
 
 `TestRunners.create` discovers the FHIR version modules on the classpath with `ServiceLoader`;
 `ProfileValidators.create` picks the adapter for `validation.mode`.
+
+### Building blocks for tools on top of the runner
+
+A tool that explores servers, writes TestScripts or follows a run – the planned workbench,
+[ADR-0028](adr/0028-workbench-vision-and-scope.md) – calls the engine instead of copying a rule. These parts of the core
+API are there for it, and for the [server lab](wiki/server-lab.md); the version modules are found as for a run.
+
+```java
+FhirVersionSupport r4 = FhirVersionRegistry.fromServiceLoader().get(FhirVersion.R4).orElseThrow();
+
+// what an expression or path makes of a body, as an assertion would: typed values, or the reason it cannot
+Evaluation found = new ExpressionEvaluator(r4.fhirPath())
+        .evaluate(EvaluationKind.FHIRPATH, Body.json(patientJson), "Patient.name.family");
+found.values();                         // [EvaluatedValue[type=string, text=Bucher]]  – or found.error()
+
+// what the runner would decide about an assertion on an exchange: pass, fail with the engine's message, or error
+AssertionPreview.Verdict verdict = AssertionPreview.of(FhirVersion.R4, r4.fhirPath())
+        .preview(assertion, AssertionPreview.Subject.of(exchange));   // verdict.outcome(), verdict.message()
+
+// a modelled TestScript as JSON of that version (generation; a TestScript that is edited is edited as text)
+Body json = r4.writeTestScript(testScript, AuthoringInfo.draft().withDescription("Generated from REQ-0001"));
+
+// what an IG is, as a run would load it: version found, origin, checksum, dependencies, profiles, problems
+try (ImplementationGuides guides = new ImplementationGuides(configuration.packages(), configuration.http())) {
+    IgDescription ig = guides.describe("example.ig#2.1.x");        // or a folder, or a file
+    ig.version(); ig.origin(); ig.checksum(); ig.dependencies(); ig.profiles(); ig.problems();
+}
+
+// follow a run, and find the bytes behind a request id
+runner = new TestRunner(versions, transport, validator, writers, List.of(new RunListener() {
+    @Override public void actionFinished(RunInfo run, ActionFinished action) { /* action.action().requestId() */ }
+}), Clock.systemDefaultZone());
+Optional<RunExchanges.Exchange> exchange = RunExchanges.of(result.runDirectory()).find("REQ-0007");
+```
+
+`RunListener.testScriptStarted` and `actionFinished` are called on the thread of the TestScript, so with parallel TestScripts
+from several threads at once; a listener that throws is logged and ignored. Resolving an IG **downloads** a package that is
+not in the cache, into the cache that the validator and the IG Publisher share, exactly as a run does.
 
 ## Extending the pre-defined Spring configuration
 

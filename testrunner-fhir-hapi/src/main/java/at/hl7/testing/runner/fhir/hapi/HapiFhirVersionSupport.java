@@ -2,6 +2,8 @@ package at.hl7.testing.runner.fhir.hapi;
 
 import at.hl7.testing.runner.core.model.Body;
 import at.hl7.testing.runner.core.model.FhirVersion;
+import at.hl7.testing.runner.core.model.TestScript;
+import at.hl7.testing.runner.core.spi.AuthoringInfo;
 import at.hl7.testing.runner.core.spi.FhirPathEvaluator;
 import at.hl7.testing.runner.core.spi.FhirVersionSupport;
 import at.hl7.testing.runner.core.spi.ReadCheck;
@@ -19,8 +21,8 @@ import java.util.List;
 
 /**
  * {@link FhirVersionSupport} on top of HAPI FHIR. A version module only supplies its {@link FhirContext} and its
- * {@link TestScriptDialect}; parsing, the mapping to the model, FHIRPath and writing TestReports are the same for all
- * versions.
+ * {@link TestScriptDialect}; parsing, the mapping to the model, writing TestScripts and TestReports and FHIRPath are the
+ * same for all versions.
  *
  * <p>The context must be one of its own ({@code FhirContext.forR4()}, not {@code forR4Cached()}): it is given a
  * {@link ModelOnlyValidationSupport}, which must not leak into contexts shared with other code.
@@ -33,6 +35,7 @@ public abstract class HapiFhirVersionSupport implements FhirVersionSupport {
     private final TestScriptMapper mapper;
     private final HapiFhirPathEvaluator fhirPath;
     private final TestReportEncoder testReports;
+    private final TestScriptEncoder testScripts;
 
     protected HapiFhirVersionSupport(@Nonnull FhirVersion version, @Nonnull FhirContext context,
                                      @Nonnull TestScriptDialect dialect) {
@@ -42,6 +45,7 @@ public abstract class HapiFhirVersionSupport implements FhirVersionSupport {
         this.mapper = new TestScriptMapper(version, dialect);
         this.fhirPath = new HapiFhirPathEvaluator(context);
         this.testReports = new TestReportEncoder(context);
+        this.testScripts = new TestScriptEncoder(version, context, dialect);
     }
 
     @Override
@@ -71,6 +75,12 @@ public abstract class HapiFhirVersionSupport implements FhirVersionSupport {
     @Nonnull
     public FhirPathEvaluator fhirPath() {
         return fhirPath;
+    }
+
+    @Override
+    @Nonnull
+    public Body writeTestScript(@Nonnull TestScript testScript, @Nonnull AuthoringInfo info) {
+        return testScripts.encode(testScript, info);
     }
 
     @Override

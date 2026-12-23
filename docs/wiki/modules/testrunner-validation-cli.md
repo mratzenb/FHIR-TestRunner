@@ -8,14 +8,15 @@ port of the core.
 **Dependencies:** core only. The validator is an external jar (~200 MB). It is started as a separate Java process,
 never loaded into the runner's JVM.
 
-## Two modes
+## Three modes
 
-| | `process` | `server` (default) |
-|---|---|---|
-| Class | `ValidatorCliProfileValidator` | `ValidatorServerProfileValidator` + `ValidatorServer` |
-| How | one `java -jar validator_cli.jar …` per validation | one long-running `validator_cli.jar server <port>`, `POST /validateResource` per validation |
-| Cost | 5–15 s per validation | 5–7 s once, then 0.1–0.5 s per validation |
-| Isolation | nothing shared | one JVM per server key |
+| | `process` | `server` (default) | `attach` |
+|---|---|---|---|
+| Class | `ValidatorCliProfileValidator` | `ValidatorServerProfileValidator` + `ValidatorServer` | `ValidatorAttachedProfileValidator` |
+| How | one `java -jar validator_cli.jar …` per validation | one long-running `validator_cli.jar server <port>`, `POST /validateResource` per validation | the same protocol, to a server that **somebody else started** |
+| Cost | 5–15 s per validation | 5–7 s once, then 0.1–0.5 s per validation | 0.1–0.5 s; nothing is started |
+| Isolation | nothing shared | one JVM per server key | the validator is not the runner's: never started, stopped or restarted |
+| Needs | the jar | the jar | `attach.url`, `attach.fhir-version`, `attach.igs` – no jar |
 
 `ProfileValidators.create(validationConfig)` picks the class by `testrunner.validation.mode`.
 
@@ -23,15 +24,28 @@ never loaded into the runner's JVM.
 
 | Class | Job |
 |---|---|
-| `ProfileValidators` | Factory: `DISABLED`, process or server, by configuration. Also `problems()` for start-up checks. |
+| `ProfileValidators` | Factory: `DISABLED`, process, server or attached, by configuration. Also `problems()` for start-up checks. |
 | `ValidatorCliProfileValidator` | Process mode. Writes the resource to a temp folder, runs the validator, reads the result from `-output`. |
 | `ValidatorServerProfileValidator` | Server mode. Keeps one `ValidatorServer` per key. Falls back to process mode when a server fails. `AutoCloseable`. |
 | `ValidatorServer` | One validator server process: start on a free port on `127.0.0.1`, wait until ready, validate, stop. |
+| `ValidatorAttachedProfileValidator` | Attach mode. Declared version and IGs decide whether the validator may be used (else *not validated*, `ValidatorUnavailableException`); never starts or stops anything; `configurationProblems` names `attach.url` when nothing answers. `AutoCloseable` only for its HTTP client. |
+| `ValidatorHttp` | The protocol of `validator_cli.jar server` – the request and the reading of the answer – shared by `ValidatorServer` and the attached validator. |
 | `ValidatorArguments` | Builds the arguments shared by both modes: `-version`, `-tx`, `-locale`, `-ig …`, extra arguments. Also the problems: `configurationProblems` (no `validator-jar`, the run does not start) and `problems` (jar or java missing, each validation is an error). |
 | `OperationOutcomeReader` | Reads the validator's OperationOutcome into a `ValidationResult`. |
 | `ProcessRunner` | Runs a process with a timeout; replaceable in tests. |
 | `PackageCacheGate` | Lets the first validation of each `EngineKey` run alone, so validators do not install the same packages into an empty `~/.fhir/packages` at once. Used by both modes. |
 | `EngineKey` | FHIR version × profiles folder × IGs: what a server is bound to and what the gate warms up once. |
+
+## Attach mode in detail
+
+The validator is already running – `validator_cli.jar server 8082 -version 4.0 -ig hl7.at.fhir.core.r4#2.0.0` – and a server cannot
+be asked what it was started with, so `testrunner.validation.attach` **declares** it: `fhir-version` and `igs`. A validation is
+sent only if the request's FHIR version is the declared one and every IG of its suite – the profiles folder by absolute path, then
+the `igs` – is declared; otherwise `ValidatorUnavailableException` says what is missing, which the engine records as an
+`error`: never a validation against fewer definitions than the suite has, never a pass. There is no fallback and no restart: if
+the server is gone, the validation is an `error` naming the URL. Tests: `ValidatorAttachedProfileValidatorTest` against
+`FakeValidatorServer`. Rules and configuration: [validation.md](../../validation.md#attach-mode),
+[ADR-0035](../../adr/0035-validating-testscripts-with-a-local-validator.md).
 
 ## Server mode in detail
 

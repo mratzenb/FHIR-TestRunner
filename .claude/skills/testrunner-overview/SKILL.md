@@ -14,13 +14,13 @@ communication log of every HTTP exchange. Group `at.hl7.testing`, version `0.1.0
 
 | Module | Package | Holds | Depends on |
 |---|---|---|---|
-| `testrunner-core` | `core.{model,engine,http,report,source,spi,config,content}` | version-neutral model, engine, HTTP client + communication log, reports, config records, **ports** | SLF4J, Jackson, Jayway JsonPath – **no Spring, no HAPI** |
-| `testrunner-fhir-hapi` | `fhir.hapi` | generic `TestScriptMapper`, `ElementView`, `HapiFhirPathEvaluator`, `TestReportEncoder`, `TestScriptDialect`, `HapiFhirVersionSupport` | core, `hapi-fhir-base` |
+| `testrunner-core` | `core.{model,engine,http,report,source,spi,config,content,evaluate,ig}` | version-neutral model, engine, HTTP client + communication log, reports, config records, **ports**; for tools on top of the runner (ADR-0028 P0): `evaluate` (an expression on a body), `engine.AssertionPreview` (what an assertion decides on an exchange), `report.RunExchanges` (a run's exchanges by request id), `ig` (resolve and describe IGs) | SLF4J, Jackson, Jayway JsonPath – **no Spring, no HAPI** |
+| `testrunner-fhir-hapi` | `fhir.hapi` | generic `TestScriptMapper`, `ElementView`, `HapiFhirPathEvaluator`, `TestReportEncoder`, `TestScriptEncoder`, `TestScriptDialect`, `HapiFhirVersionSupport` | core, `hapi-fhir-base`, Jackson |
 | `testrunner-fhir-r4`, `-r5` | `fhir.r4`, `fhir.r5` | `R4Support`/`R5Support` + `R4Dialect`/`R5Dialect`, `META-INF/services` registration | fhir-hapi, `hapi-fhir-structures-rX` |
-| `testrunner-validation-cli` | `validation.cli` | `ValidatorCliProfileValidator` (process), `ValidatorServerProfileValidator` + `ValidatorServer` (server), `PackageCacheGate` + `EngineKey` (first validation per configuration runs alone), `ProfileValidators` factory | core |
+| `testrunner-validation-cli` | `validation.cli` | `ValidatorCliProfileValidator` (process), `ValidatorServerProfileValidator` + `ValidatorServer` (server), `ValidatorAttachedProfileValidator` (attach: a validator that already runs, never started or stopped) + `ValidatorHttp` (the shared protocol), `PackageCacheGate` + `EngineKey` (first validation per configuration runs alone), `ProfileValidators` factory | core |
 | `testrunner-spring-boot-autoconfigure` | `autoconfigure` | `TestRunnerAutoConfiguration`, `ValidatorCliAutoConfiguration`, `RunLogFileListener` | core, Spring Boot |
 | `testrunner-app` | `app` | `TestRunnerApplication` (main, `--config`, `--novalidator`, `--check`, `--list`, `--testscript`, `--test`), `RunCommand` (run, check or list; exit code), `ValidatorCheck`; `EndToEndIT`, `RealValidatorIT`, `HapiServerIT`, `ShutdownIT`, `ArchitectureTest` | everything |
-| `testrunner-test-support` | `testsupport` | **test code only** (`src/test/java`, test-jar classifier `tests`): `InMemoryFhirServer`, `FakeValidator`/`FakeValidatorJar`, `FakePackageServer` (registry + CI builds), `SampleData` | Jackson, Jetty |
+| `testrunner-test-support` | `testsupport` | **test code only** (`src/test/java`, test-jar classifier `tests`): `InMemoryFhirServer`, `FakeValidator`/`FakeValidatorJar`/`FakeValidatorServer` (a validator that is already running), `FakePackageServer` (registry + CI builds), `SampleData` | Jackson, Jetty |
 | `testrunner-server-lab` | `lab` | **test code only** (`src/test/java`, nothing depends on it): `LabServer` (HAPI R4 + R5 with AT Core by `docker compose`, ports 8090 / 8091), `LabScript` (no version of its own), `Lab`/`LabResult`, `Probe`, `LabIT`/`EachVersion` (every `*IT` once per version), the `*IT` experiments; `.run/` has its IDEA run configurations | core, fhir-r4, fhir-r5, test-support (test scope) |
 
 Other folders: `testrunner-app/Dockerfile` (+ `docker/testrunner` launcher) and root `docker-compose.yml` (container
@@ -35,11 +35,11 @@ adds HAPI FHIR), root `action.yml` (GitHub Action), `ci/` (GitLab template, `smo
 
 | Port | Purpose | Implementations |
 |---|---|---|
-| `spi.FhirVersionSupport` | read TestScripts of one version, FHIRPath for it, write its TestReports | `R4Support`, `R5Support` via `ServiceLoader` |
-| `spi.ProfileValidator` | `validateProfileId` + check of each TestScript | `ValidatorCliProfileValidator`, `ValidatorServerProfileValidator`, `ProfileValidator.DISABLED` |
+| `spi.FhirVersionSupport` | read TestScripts of one version, write a TestScript (`writeTestScript`, with `AuthoringInfo`), FHIRPath for it, write its TestReports | `R4Support`, `R5Support` via `ServiceLoader` |
+| `spi.ProfileValidator` | `validateProfileId` + check of each TestScript | `ValidatorCliProfileValidator`, `ValidatorServerProfileValidator`, `ValidatorAttachedProfileValidator`, `ProfileValidator.DISABLED` |
 | `http.HttpTransport` | send one request (functional interface) | `JdkHttpTransport` |
 | `report.ReportWriter` | one report format, selected by `format()` | `JUnitXmlReportWriter` (`junit`), `SummaryReportWriter` (`summary`), `JsonReportWriter` (`json`), `TestReportWriter` (`testreport`), `HtmlReportWriter` (`html`) |
-| `engine.RunListener` | run / TestScript events, with a read-only `RunInfo` (not `RunContext`) | `RunLogFileListener` |
+| `engine.RunListener` | run / TestScript / action events (`testScriptStarted`, `actionFinished`, …), with a read-only `RunInfo` (not `RunContext`) | `RunLogFileListener` |
 
 Entry points: `TestRunner.run(RunConfiguration)` or `run(RunConfiguration, RunControl)` (stoppable, ADR-0013);
 `TestRunner.check(…)` loads and checks without sending, `TestRunner.list(…)` says what would run, `RunConfiguration.select`
@@ -51,8 +51,8 @@ and `ProfileValidators.create(ValidationConfig)`.
 * `ArchitectureTest` (ArchUnit, app module): core uses no Spring/HAPI/Logback/adapter packages; `fhir.r4` and
   `fhir.r5` do not know each other; `fhir.hapi` uses no `org.hl7.fhir.r4..`/`r5..`; `fhir..` and `validation..` use
   no Spring; core packages are cycle-free; **other modules use only the core API** (`CORE_API_PACKAGES`: `model`,
-  `config`, `spi`, `report`; `CORE_API_TYPES`: `TestRunner` (incl. nested `TestRunner.Listed`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`,
-  `ConfigurationException`, `HttpTransport`, `JdkHttpTransport`, `FhirRequest`, `FhirResponse`, `HttpHeaders`) –
+  `config`, `spi`, `report`, `evaluate`, `ig`; `CORE_API_TYPES`: `TestRunner` (incl. nested `TestRunner.Listed`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`,
+  `AssertionPreview`, `ConfigurationException`, `HttpTransport`, `JdkHttpTransport`, `Exchange`, `FhirRequest`, `FhirResponse`, `HttpHeaders`) –
   using anything else from outside means adding it to that list on purpose; nobody outside `engine` uses `RunContext`. Spring is therefore only in `autoconfigure` and `app`.
 * Nullness (ADR-0017): every reference-typed parameter, return value and record component of the public API (the
   core API above + every public type of the other modules) has `jakarta.annotation.Nonnull` or `Nullable`
@@ -85,5 +85,5 @@ and `ProfileValidators.create(ValidationConfig)`.
 ## Documentation (source of truth if a skill and the docs disagree)
 
 `README.md`, `CHANGELOG.md` (changes of results/API); `docs/architecture.md`, `fhir-versions.md`, `configuration.md`,
-`logging.md`, `validation.md`; `docs/adr/0001`–`0019` (index in `docs/adr/README.md`). When code changes a documented behaviour, update the
+`logging.md`, `validation.md`; `docs/adr/0001`–`0037` (index in `docs/adr/README.md`; 0028–0037 are the workbench, **P0 – the foundations, no UI – is implemented**, see the update notes of 0028, 0030, 0033, 0035, 0036). When code changes a documented behaviour, update the
 doc, the ADR and the matching skill together.

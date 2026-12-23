@@ -123,6 +123,12 @@ The results go the other way the same way: the core describes a FHIR TestReport 
 difference so far is a type difference – `TestReport.testScript` is a `Reference` in R4 and a `canonical` in R5 –
 handled in one `if`.
 
+A modelled TestScript can be written the same way: `FhirVersionSupport.writeTestScript(TestScript, AuthoringInfo)`, one
+`TestScriptEncoder` for all versions, by element name, with the differences of the reader absorbed (`profile` as `Reference` or
+`canonical`, `resource` as `code` or `uri`) and `TestScriptDialect.hasStopTestOnFail()` / `requiresUrl()` for the two elements
+that differ in meaning. It is for generation – the model is lossy, so a TestScript that is edited is edited as text – and what a
+version cannot express is an error naming the element ([ADR-0033](adr/0033-fhir-version-and-testscript-encoder.md)).
+
 ### Version detection
 
 A suite either pins its version (`fhir-version: R4`) or uses `AUTO` (default). With `AUTO`, every available

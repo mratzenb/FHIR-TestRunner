@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.autoconfigure;
 
+import at.hl7.testing.runner.core.config.AttachConfig;
 import at.hl7.testing.runner.core.config.OAuth2Config;
 import at.hl7.testing.runner.core.config.ReferenceRewriting;
 import at.hl7.testing.runner.core.config.RunConfiguration;
@@ -158,6 +159,38 @@ class TestRunnerAutoConfigurationTest {
             RunConfiguration config = context.getBean(RunConfiguration.class);
             assertThat(config.validation().mode()).isEqualTo(ValidatorMode.SERVER);
             assertThat(config.validation().server().fallbackToProcess()).isTrue();
+        });
+    }
+
+    @Test
+    void attachModeIsBoundAndNeedsNoJar() {
+        contexts.withPropertyValues("testrunner.validation.mode=attach",
+                        "testrunner.validation.validator-jar=",
+                        "testrunner.validation.attach.url=http://localhost:8082",
+                        "testrunner.validation.attach.fhir-version=R4",
+                        "testrunner.validation.attach.igs=hl7.at.fhir.core.r4#2.1.0,/ig/Profiles",
+                        "testrunner.validation.attach.allow-remote=false")
+                .run(context -> {
+                    AttachConfig attach = context.getBean(RunConfiguration.class).validation().attach();
+                    assertThat(context.getBean(RunConfiguration.class).validation().mode())
+                            .isEqualTo(ValidatorMode.ATTACH);
+                    assertThat(attach.url()).isEqualTo(java.net.URI.create("http://localhost:8082"));
+                    assertThat(attach.version()).contains(at.hl7.testing.runner.core.model.FhirVersion.R4);
+                    assertThat(attach.igs()).containsExactly("hl7.at.fhir.core.r4#2.1.0", "/ig/Profiles");
+                    assertThat(attach.allowRemote()).isFalse();
+                    assertThat(context.getBean(ProfileValidator.class).getClass().getSimpleName())
+                            .isEqualTo("ValidatorAttachedProfileValidator");
+                });
+    }
+
+    @Test
+    void theAttachSettingsAreEmptyByDefault() {
+        contexts.run(context -> {
+            AttachConfig attach = context.getBean(RunConfiguration.class).validation().attach();
+            assertThat(attach.url()).isNull();
+            assertThat(attach.fhirVersion()).isNull();
+            assertThat(attach.igs()).isEmpty();
+            assertThat(attach.allowRemote()).isFalse();
         });
     }
 

@@ -74,7 +74,7 @@ class ValidatorServerProfileValidatorTest {
         List<String> jvm = new ArrayList<>(List.of("-DFAKE_VALIDATOR_LOG=" + calls));
         jvm.addAll(List.of(jvmArguments));
         return new ValidationConfig(true, ValidatorMode.SERVER, validatorJar, null, jvm, null, null,
-                Duration.ofSeconds(30), true, null, new ServerModeConfig(Duration.ofSeconds(30), fallback));
+                Duration.ofSeconds(30), true, null, new ServerModeConfig(Duration.ofSeconds(30), fallback), null);
     }
 
     ValidationRequest request(String json, FhirVersion version, Path profiles) {
@@ -163,7 +163,7 @@ class ValidatorServerProfileValidatorTest {
     void hangingServerIsEndedAndItsValidationsFallBack() throws Exception {
         ValidationConfig config = config(true, jar);
         validator = new ValidatorServerProfileValidator(new ValidationConfig(true, ValidatorMode.SERVER, jar, null,
-                config.jvmArguments(), null, null, Duration.ofSeconds(2), true, null, config.server()));
+                config.jvmArguments(), null, null, Duration.ofSeconds(2), true, null, config.server(), null));
         validator.validate(request(VALID, FhirVersion.R4, profilesR4));
 
         String hang = "{\"resourceType\":\"Patient\",\"x\":\"" + FakeValidatorJar.HANG_MARKER + "\"}";

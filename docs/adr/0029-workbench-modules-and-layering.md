@@ -51,6 +51,10 @@ flowchart BT
   | `ValidatorMode.ATTACH` and an adapter for a validator that is already running | core `config`, `validation-cli` | [0035](0035-validating-testscripts-with-a-local-validator.md) |
   | an IG API: resolve an IG (package, folder, file) as a run does and describe it – version, dependencies, origin, checksum state, the profiles it defines; the logic of `PackageSuites` made public in a package of its own, not copied | core, a package added to the core API | [0036](0036-implementation-guides-and-profiles-in-the-workbench.md) |
 
+  *Implemented in P0 (2026-12):* all six additive changes above exist; the evaluation API is `core.evaluate` (the expression) and
+  `engine.AssertionPreview` (the assertion, which needs the engine's package-private evaluator), the IG API is `core.ig`. Both
+  packages and `AssertionPreview` are in the core API list of `ArchitectureTest`.
+
 * **Rules, checked by ArchUnit in `testrunner-workbench-web`** (it sees every workbench class; `ArchitectureTest` of the app
   keeps checking the rest):
   * `workbench` (the services) uses no Spring, no servlet or HTTP-server API, and no HAPI or `org.hl7.fhir` class; it uses the

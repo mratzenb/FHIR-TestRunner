@@ -61,7 +61,7 @@ pom.xml                                 parent: modules, BOMs, version propertie
 testrunner-core/                        engine, version-neutral model, HTTP, reports, ports – no Spring, no HAPI
 testrunner-fhir-hapi/                   generic TestScript mapping and FHIRPath on HAPI FHIR
 testrunner-fhir-r4/  testrunner-fhir-r5/   one FHIR version each (FhirContext + dialect)
-testrunner-validation-cli/              profile validation with validator_cli.jar (process or server mode)
+testrunner-validation-cli/              profile validation with validator_cli.jar (process, server or attach mode)
 testrunner-spring-boot-autoconfigure/   pre-defined Spring configuration (testrunner.* properties)
 testrunner-app/                         executable jar, Dockerfile, end-to-end ITs, architecture rules
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
@@ -83,7 +83,7 @@ docs/                                   architecture, decisions, configuration, 
 * [FHIR versions](docs/fhir-versions.md) – how R4/R5 are mapped without duplication, and how to add R6
 * [Configuration](docs/configuration.md) – all properties, PoC mapping, library use, extending the Spring configuration
 * [Logging](docs/logging.md) – run log, request ids, communication log
-* [Validation](docs/validation.md) – validator setup, process and server mode, silent-pass protection, the negative control
+* [Validation](docs/validation.md) – validator setup, process, server and attach mode, silent-pass protection, the negative control
 * [Decisions (ADRs)](docs/adr/README.md)
 * [Changes](CHANGELOG.md) – what changes results of existing TestScripts or the API
 

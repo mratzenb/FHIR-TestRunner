@@ -67,6 +67,16 @@ public final class ElementView {
         return children(name).stream().findFirst();
     }
 
+    /**
+     * The logical id of this resource, without the resource type HAPI puts in front of it ({@code xyz}, not
+     * {@code TestScript/xyz}); {@code null} if it has none or this is no resource.
+     */
+    @Nullable
+    public String resourceId() {
+        return element instanceof IBaseResource resource && resource.getIdElement().hasIdPart()
+                ? resource.getIdElement().getIdPart() : null;
+    }
+
     /** The value of a primitive child as text, {@code null} if absent. */
     @Nullable
     public String string(@Nonnull String name) {

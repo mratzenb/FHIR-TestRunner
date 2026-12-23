@@ -30,4 +30,20 @@ public interface TestScriptDialect {
     default boolean stopTestOnFailDefault() {
         return false;
     }
+
+    /**
+     * Whether {@code assert.stopTestOnFail} exists. It is an element of R5 on, so an R4 TestScript cannot say that an
+     * assertion stops the test, and writing one that does is an error.
+     */
+    default boolean hasStopTestOnFail() {
+        return false;
+    }
+
+    /**
+     * Whether {@code TestScript.url} is required. It is 1..1 in R4 and 0..1 from R5 on, where a TestScript may be
+     * identified by its id alone.
+     */
+    default boolean requiresUrl() {
+        return false;
+    }
 }

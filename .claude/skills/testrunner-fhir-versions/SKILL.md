@@ -29,6 +29,24 @@ A version module = `XxSupport extends HapiFhirVersionSupport` (`super(FhirVersio
 XxDialect())`) + `META-INF/services/at.hl7.testing.runner.core.spi.FhirVersionSupport`. Use `FhirContext.forXx()`,
 **not** `forXxCached()`: the context gets a `ModelOnlyValidationSupport` that must not leak into shared contexts.
 
+## Writing a TestScript (`FhirVersionSupport.writeTestScript(TestScript, AuthoringInfo)`, ADR-0033)
+
+`fhir.hapi.TestScriptEncoder` – the inverse of the mapper, by element name through `FhirTerser`, JSON only, once for all versions;
+`AuthoringInfo` (`core.spi`: `status`, `date`, `description`, `publisher`, default `url`/`name` used only where the model has none;
+`draft()`, `withX`) brings what a valid resource needs and the model lacks. **For generation only**: the model is lossy, a TestScript
+that is edited is edited as text. `read(write(t))` equals `t` for every sample (`R4SupportTest`/`R5SupportTest`
+`aWrittenTestScriptReadsBackAsTheModelItWasWrittenFrom`, plus one with everything).
+
+* Absorbed like the mapper: `profile` as `Reference` (R4) / `canonical` (R5) – **the id of a primitive is written by completing the
+  JSON with `_profile`** (HAPI drops it without an extension; Jackson, `withElementIds`), `resource` as `code`/`uri`, `operation.type`
+  with the one `testscript-operation-codes` system, `destination.profile` system.
+* Dialect additions: `hasStopTestOnFail()` (R5: written always, `true` in R4 = error), `requiresUrl()` (R4).
+* Errors that name the element (`TestScriptFormatException`), never a silent drop: a code the version's enumeration lacks (HAPI throws
+  at `setElement`; `unsupported(...)` wraps it), an assertion in the teardown, a contained fixture (`#id`), no `url` (R4)/`name`.
+* The model's `fhirVersion` is not checked – writing with another module re-targets. `TestScript.id` is the logical id
+  (`ElementView.resourceId()`), not HAPI's `TestScript/<id>`.
+* Always-written required elements: `encodeRequestUrl`, `warningOnly`, `capability.required`/`validated`, `fixture.autocreate`/`autodelete`.
+
 ## Version detection (`spi.FhirVersionRegistry.detect`)
 
 Suite `fhir-version: AUTO` (default) ⇒ every available version parses the file strictly with
@@ -44,6 +62,8 @@ R5-only `stopTestOnFail`) ⇒ **R4** with warning "unknown element 'stopTestOnFa
 
 ## FHIRPath
 
+`evaluate.ExpressionEvaluator(support.fhirPath())` shows what the engine of a version makes of an expression (typed values or the
+reason, e.g. `ofType` is rejected by both HAPI engines: `theEngineOfTheVersionRejectsOfType…` in the R4 and R5 tests).
 `HapiFhirPathEvaluator` uses the HAPI engine of the TestScript's version (JSON and XML). Compatibility rewrite:
 step `.resourceType` is evaluated as `.type().name` (the PoC's fhirpathpy returned the JSON property; samples rely on
 it). Results: primitives typed – `Boolean`, `Number`, and `date`/`dateTime`/`instant`/`time` as

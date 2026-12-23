@@ -75,3 +75,22 @@ resource": it has no `status`, no `description`, no `publisher` – elements a v
   execute, and what it ignores is shown as a read warning.
 * The notes need an owner: when a HAPI release changes a quirk, the lab test fails and the note goes with it.
 * Open points: XML output (JSON first); whether `AuthoringInfo` should be part of the model one day.
+
+## Update 2026-12: the encoder (P0)
+`FhirVersionSupport.writeTestScript(TestScript, AuthoringInfo)` exists, implemented once in `fhir-hapi` (`TestScriptEncoder`) for R4
+and R5, JSON only. As decided, with these details:
+
+* `AuthoringInfo(status, date, description, publisher, url, name)` is in `core.spi`; `url` and `name` are defaults used only where the
+  model has none. `TestScript.name` is required in both versions and `TestScript.url` in R4 (`TestScriptDialect.requiresUrl()`); a
+  TestScript that lacks them without a default is a `TestScriptFormatException`.
+* `TestScriptDialect` gets `hasStopTestOnFail()` (R5): `stopTestOnFail` is written always in R5, and writing one that is `true` in R4
+  is an error that names the assertion. Other errors the same way: a code the version's enumeration lacks (`response: badRequest`,
+  `operator: manualEval` in R4), an assertion in the teardown, a fixture that refers to a contained resource (`#id`) – the model does
+  not hold contained resources, so it would be a dangling reference.
+* The model's `fhirVersion` is not checked: writing a model of one version with the module of another **re-targets** it, which is
+  what a modelled draft is for. Constructs that the target lacks are the errors above.
+* HAPI writes the id of a primitive element only if it also has an extension, which `TestScript.profile` has in R5 (`_profile[n].id`,
+  what `validateProfileId` refers to); the encoder completes the JSON with `_profile`. Without it the round trip lost every profile id.
+* The test is `read(write(t)) == t` for every sample TestScript of R4 (`testdata/r4`, `samples`, `several-servers`) and of R5, and for
+  a TestScript built with every check, operation, fixture, variable, capability and destination (`R4SupportTest`, `R5SupportTest`).
+* Found and fixed: the model's `TestScript.id` was HAPI's `TestScript/<id>`; it is the logical id now.

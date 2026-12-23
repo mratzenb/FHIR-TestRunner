@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.app;
 
 import at.hl7.testing.runner.core.config.RunConfiguration;
+import at.hl7.testing.runner.core.engine.ConfigurationException;
 import at.hl7.testing.runner.core.engine.TestRunner;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
@@ -9,6 +10,7 @@ import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
 import at.hl7.testing.runner.testsupport.FakePackageServer;
 import at.hl7.testing.runner.testsupport.FakeValidatorJar;
+import at.hl7.testing.runner.testsupport.FakeValidatorServer;
 import at.hl7.testing.runner.testsupport.InMemoryFhirServer;
 import at.hl7.testing.runner.testsupport.SampleData;
 import org.junit.jupiter.api.AfterEach;
@@ -281,6 +283,80 @@ class EndToEndIT {
         assertThat(negative.outcome()).isEqualTo(Outcome.FAIL);
         assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
                 .contains("Not conformant to https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient");
+    }
+
+    /**
+     * The negative control with a validator that is already running (attach mode, ADR-0035): the run only talks to it.
+     * The suite's profiles folder is an IG of its own, so the server has to declare it.
+     */
+    @Test
+    void negativeControlFailsWithAnAttachedValidator() throws Exception {
+        r4Server = InMemoryFhirServer.start("4.0.1");
+        Path suite = markedNegativeControlSuite();
+        try (FakeValidatorServer validator = FakeValidatorServer.start(Files.createDirectories(dir.resolve("validator")),
+                "-version", "4.0", "-ig", suite.resolve("Profiles").toString())) {
+
+            RunResult run = run("testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
+                    "testrunner.validation.mode=attach",
+                    "testrunner.validation.attach.url=" + validator.url(),
+                    "testrunner.validation.attach.fhir-version=R4",
+                    "testrunner.validation.attach.igs[0]=" + suite.resolve("Profiles"),
+                    "testrunner.validation.validate-test-scripts=false",
+                    "testrunner.suites[0].base-dir=" + suite,
+                    "testrunner.suites[0].include=TestScript-testscript-patient-create-negative-at-core.json");
+
+            TestScriptResult negative = run.testScripts().getFirst();
+            assertThat(negative.outcome()).isEqualTo(Outcome.FAIL);
+            assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
+                    .contains("Not conformant to https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient");
+            assertThat(validator.validations()).as("the validator that was running validated").isNotEmpty();
+            assertThat(validator.isRunning()).as("and keeps running").isTrue();
+        }
+    }
+
+    @Test
+    void anAttachedValidatorThatLacksTheSuitesProfilesIsNotValidatedNeverAPass() throws Exception {
+        r4Server = InMemoryFhirServer.start("4.0.1");
+        Path suite = markedNegativeControlSuite();
+        try (FakeValidatorServer validator = FakeValidatorServer.start(Files.createDirectories(dir.resolve("validator")),
+                "-version", "4.0")) {
+
+            RunResult run = run("testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
+                    "testrunner.validation.mode=attach",
+                    "testrunner.validation.attach.url=" + validator.url(),
+                    "testrunner.validation.attach.fhir-version=R4",
+                    "testrunner.validation.validate-test-scripts=false",
+                    "testrunner.suites[0].base-dir=" + suite,
+                    "testrunner.suites[0].include=TestScript-testscript-patient-create-negative-at-core.json");
+
+            TestScriptResult negative = run.testScripts().getFirst();
+            assertThat(negative.outcome()).isEqualTo(Outcome.ERROR);
+            assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
+                    .contains("Not validated", "does not declare the IG " + suite.resolve("Profiles").toAbsolutePath());
+            assertThat(validator.validations()).isEmpty();
+        }
+    }
+
+    @Test
+    void anAttachedValidatorThatIsNotThereStopsTheRunBeforeItStarts() {
+        r4Server = InMemoryFhirServer.start("4.0.1");
+
+        assertThatThrownBy(() -> run("testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
+                "testrunner.validation.mode=attach",
+                "testrunner.validation.attach.url=http://127.0.0.1:1",
+                "testrunner.validation.attach.fhir-version=R4",
+                "testrunner.suites[0].base-dir=" + SampleData.r4()))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("testrunner.validation.attach.url http://127.0.0.1:1");
+    }
+
+    /** The AT Core R4 suite with a marker in the negative example, which the fake validator reports as an error. */
+    private Path markedNegativeControlSuite() throws Exception {
+        Path suite = copy(SampleData.r4(), dir.resolve("negative"));
+        Path patient = suite.resolve("Example_Instances/Patient-HL7ATCorePatientNonConformantTestExample.json");
+        Files.writeString(patient, Files.readString(patient).replace("\"active\"",
+                "\"_marker\" : {\"id\": \"" + FakeValidatorJar.INVALID_MARKER + "\"},\n  \"active\""));
+        return suite;
     }
 
     @Test

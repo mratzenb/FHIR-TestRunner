@@ -110,3 +110,28 @@ generated TestScript or fixture claims a profile.
   several IG changes in one session keep several servers); importing a `.tgz` that is not in a registry (as a folder of the workspace,
   or into the cache); indexing XML StructureDefinitions of a folder; a negative control per IG
   ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)).
+
+## Update 2026-12: the IG API (P0)
+`core.ig` exists. `ImplementationGuides.describe(source[, baseDir])` answers with an `IgDescription`; it never throws for a problem of
+the IG.
+
+* **One implementation of resolving.** The logic of `PackageSuites` – the cache, the registry, `2.1.x`, `#current[$branch]`, `#dev`,
+  the checksum, the unpacking, the dependencies – moved into `PackageResolver`, which `PackageSuites` (the suites of a run) and
+  `ImplementationGuides` both use. `PackageSuites` keeps what is about suites; a run resolves exactly as before (its tests did not
+  change, but for the names of the moved types). `PackageException` is `ig.PackageException` now.
+* **What it says**: the source as written, its kind (package, folder, file, unknown), the version asked for and the one found, whether it
+  *moves* (`2.1.x`, `current`, `dev`), the **origin** (`CACHE`: it was there; `REGISTRY` or `CI_BUILD`: downloaded now), the
+  **checksum state** (`VERIFIED`; `ABSENT`: downloaded, but the registry lists none or it is a CI build; `NOT_CHECKED`: from the cache),
+  the build date, the FHIR versions, the dependencies – transitively, each `RESOLVED` with its own origin and checksum, `UNRESOLVABLE` with
+  the problem naming the package that needs it, or `LEFT_TO_VALIDATOR` (an npm alias, a range) – and the profiles.
+* **Profiles** are the IG's own StructureDefinitions: `url`, `id`, `name`, `type`, `kind`, `derivation`, `version`, `file`. From
+  `.index.json` where the package has one (the IG Publisher's index has no `name`; the definition is read for it, only its top-level
+  scalars), else from the files, JSON only. What looks like a StructureDefinition and cannot be read – XML, broken JSON, no canonical URL –
+  is in `notIndexed` with the reason. A folder is read to a depth of four; a file is one definition.
+* **Problems of one IG**: not found, a dependency that cannot be resolved, no FHIR version, no StructureDefinition at all.
+  `ImplementationGuides.suiteProblems(igs, version)` adds the ones of IGs together: an IG that cannot be used, one for another FHIR version
+  than the suite's pin, and a canonical URL that two IGs define.
+* **Resolving downloads** into the shared package cache, as a run does with validation on; nothing else is written. A path that exists
+  wins over a package id; URLs are not a source (as decided).
+* **Nothing about an IG is built in**: the tests use two IGs of their own (`example.ig`, `other.ig`), and a test scans the `ig` package
+  for AT Core names. Open as decided: indexing XML, a negative control per IG, profile coverage (P2).

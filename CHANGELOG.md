@@ -22,8 +22,45 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   passes now where it failed before. Compare the text with `path` instead, or with
   `expression: "Observation.value.value.toString()"`.
 
+* `TestScript.id` of the model is the logical id (`testscript-patient-create`), not `TestScript/testscript-patient-create`
+  as read from a file before. It only names a TestScript in reports that have no name and no title.
+
 ### Added
 
+* **Foundations for a workbench** (phase P0 of [ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no UI, all additive,
+  every piece tested, the [server lab](docs/wiki/server-lab.md) can use them):
+  * **Validator attach mode** (`testrunner.validation.mode=attach`, [ADR-0035](docs/adr/0035-validating-testscripts-with-a-local-validator.md)):
+    use a validator server that already runs (`validator_cli.jar server <port>`) – a slim runner image next to a validator
+    container, or the validator a person keeps warm. The runner never starts, stops or restarts it, so no jar is needed. The
+    server fixed its FHIR version and IGs at start, so `validation.attach.fhir-version` and `validation.attach.igs` declare
+    them: it is used only for TestScripts of that version and suites whose IGs (and profiles folder) it declares, else the
+    assertion is an `error` that says what is missing – never a validation against fewer definitions than the suite has.
+    `validation.attach.url` is checked before the run starts (not reachable ⇒ exit code 2); a host other than this machine
+    needs `validation.attach.allow-remote=true`, because the resources that are validated are sent to it
+    ([configuration](docs/configuration.md#validation), [validation](docs/validation.md#attach-mode)).
+  * **`RunListener`** gets `testScriptStarted` and `actionFinished` (default no-ops, so existing listeners are untouched),
+    called on the thread of the TestScript, in order: started, each action, finished
+    ([ADR-0030](docs/adr/0030-workbench-api-and-live-events.md)).
+  * **`RunExchanges`** (core `report`): the exchanges of a run folder by request id – the request and response as written to
+    the communication log, the bodies that are no text. `HtmlReportWriter` and `TestReportWriter` use it; it replaces the
+    package-private `ExchangeFolders`.
+  * **Evaluation API** (core `evaluate` and `engine.AssertionPreview`): `ExpressionEvaluator` evaluates FHIRPath, JSONPath or XPath
+    on a body as an assertion does and answers with the typed values or the reason it cannot (a body of the wrong format is
+    said, not silently empty); `AssertionPreview` says what the runner would decide about an assertion on an exchange – pass,
+    fail with the engine's message, or error – by the engine's own evaluation, with `warningOnly`, the checks before sending and
+    the rule "validation off ⇒ pass with a warning" decided by the same code as a run (`AssertionDecision`).
+  * **TestScript encoder** (`FhirVersionSupport.writeTestScript(TestScript, AuthoringInfo)`, implemented once in `fhir-hapi`
+    for R4 and R5, [ADR-0033](docs/adr/0033-fhir-version-and-testscript-encoder.md)): writes a modelled TestScript as JSON;
+    for every sample TestScript `read(write(t))` equals `t`. What a version cannot express is a `TestScriptFormatException` that
+    names the element (`stopTestOnFail` in R4, a code its enumeration lacks, an assertion in the teardown, a contained fixture).
+    For generation only: a TestScript that is edited is edited as text.
+  * **IG API** (core `ig`, [ADR-0036](docs/adr/0036-implementation-guides-and-profiles-in-the-workbench.md)):
+    `ImplementationGuides.describe(source)` resolves a package id with version, a folder or a file as a run does and describes
+    it – the version found, where it came from (cache, registry, CI build), the checksum state (verified, absent, not checked),
+    the dependencies each with how it resolved, the FHIR versions and the profiles it defines (from `.index.json`, else the
+    files; what cannot be read is listed, never dropped). `suiteProblems` finds an IG that cannot be used, one for another FHIR
+    version and a canonical URL two IGs define. The resolution moved out of `source.PackageSuites` into `ig.PackageResolver`,
+    which both use; a run resolves as before.
 * **Server lab** (`testrunner-server-lab`, ADR-0027, [guide](docs/wiki/server-lab.md)): a test-only module to try
   FHIRPath, JSONPath and XPath on the responses of a real HAPI FHIR server that has the AT Core profiles of
   `testdata/r4/Profiles` installed (`docker-compose.yml`, port 8090). Experiments are written with a compact

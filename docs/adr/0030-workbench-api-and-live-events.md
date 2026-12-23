@@ -54,10 +54,16 @@ but its folders and the shared validators suggest one run at a time for one pers
   `POST /generations` answers `409 generation-active`. A generation is the same kind of resource as a run – `202`, events, cancel –
   because the generator behind it may be another project's code that takes minutes ([ADR-0037](0037-external-generators.md)). What a
   generator returns is mapped to the API's records like everything else; **the types of a library never appear in the API**.
-* **Runs use the CLI's folders**: `<workspace>/runs/run_<timestamp>/` with `result.json`, `communication/`, `report.html` and
+* *Implemented in P0 (2026-12):* `RunListener.testScriptStarted(RunInfo, TestScriptStarted)` and
+  `actionFinished(RunInfo, ActionFinished)` – default no-ops, called on the thread of the TestScript in the order started, each
+  action, finished; `testScriptFinished` is also called for a TestScript that was not started, `testScriptStarted` is not. They
+  carry the index and the result of the action (with its request id); problems outside an action (a fixture that could not be
+  created) are in the TestScript's result only. **Runs use the CLI's folders**: `<workspace>/runs/run_<timestamp>/` with `result.json`, `communication/`, `report.html` and
   the effective configuration ([ADR-0032](0032-workspace-and-server-configuration.md)); history is a listing of that folder,
   so a run made by the CLI shows up, and a run of the workbench can be opened without it. A public lookup `exchange(requestId)`
-  in the core `report` package replaces the package-private `ExchangeFolders`, so the workbench and `HtmlReportWriter` share it.
+  in the core `report` package replaces the package-private `ExchangeFolders`, so the workbench and `HtmlReportWriter` share it
+  (implemented in P0: `RunExchanges.of(runFolder).find("REQ-0007")`, which reads nothing until asked and finds only ids of the
+  form `REQ-<digits>`).
 * **Responses are never trusted markup.** The API returns bodies as JSON strings; `/runs/{id}/report` is served with the CSP
   and `nosniff` headers of [ADR-0031](0031-workbench-security.md).
 * **Evaluation is bounded**: an evaluation runs on a bounded pool with a timeout and a limit on the size of its result; a

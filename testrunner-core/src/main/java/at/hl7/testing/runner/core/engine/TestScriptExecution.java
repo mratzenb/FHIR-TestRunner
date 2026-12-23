@@ -15,7 +15,6 @@ import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.source.LoadedTestScript;
-import at.hl7.testing.runner.core.spi.ValidatorUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -61,6 +60,7 @@ final class TestScriptExecution {
     private final FixtureManager fixtures;
     private final CapabilityCheck capabilities;
     private final Deadline deadline;
+    private final ActionObserver observer;
 
     /**
      * @param environment what the execution gets from its run, built by {@link ExecutionFactory}
@@ -79,6 +79,7 @@ final class TestScriptExecution {
         state.onServer(servers.first().index());
         this.warnings = environment.warnings();
         this.deadline = environment.deadline();
+        this.observer = environment.actions();
         state.resolveFixturesWith(fixtures::resolve);
     }
 
@@ -243,7 +244,7 @@ final class TestScriptExecution {
             requestId = exchange.requestId();
             state.exchanged(exchange, operation.requestId(), operation.responseId());
             fixtures.sentByOperation(operation, exchange);
-            phase.action(new ActionResult(ActionResult.OPERATION, described, Outcome.PASS, null, requestId, false));
+            record(phase, new ActionResult(ActionResult.OPERATION, described, Outcome.PASS, null, requestId, false));
             return true;
         } catch (TestScriptException | FhirHttpClient.ExchangeFailedException e) {
             if (e instanceof FhirHttpClient.ExchangeFailedException failed) {
@@ -251,7 +252,7 @@ final class TestScriptExecution {
             }
             String message = "Operation " + described + " could not be executed: " + e.getMessage();
             log.error("{}", message);
-            phase.action(new ActionResult(ActionResult.OPERATION, described, Outcome.ERROR, message, requestId, false));
+            record(phase, new ActionResult(ActionResult.OPERATION, described, Outcome.ERROR, message, requestId, false));
             return false;
         }
     }
@@ -263,43 +264,27 @@ final class TestScriptExecution {
             log.debug("Assert description: {}", template.description());
         }
         String requestId = state.lastResponse().map(Source::requestId).orElse(null);
-        try {
-            Assertion assertion = template.withValues(variables::resolve);
-            AssertionEvaluator.Evaluation evaluation = assertions.evaluate(assertion);
-            requestId = evaluation.source().requestId();
-            log.info("Assert passed: {}{}", described, reference(requestId));
-            phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.PASS, evaluation.warning(), requestId,
-                    evaluation.warning() != null));
-            return true;
-        } catch (AssertionFailure e) {
-            return failed(template, described, e.getMessage(), requestId, phase);
-        } catch (AssertionEvaluator.ValidationSkipped e) {
-            log.warn("Assert not checked: {} - {}", described, e.getMessage());
-            phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.PASS, e.getMessage(), requestId, true));
-            return true;
-        } catch (TestScriptException | ValidatorUnavailableException e) {
-            String message = "Assert " + described + " could not be evaluated: " + e.getMessage();
-            log.error("{}{}", message, reference(requestId));
-            phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.ERROR, message, requestId, false));
-            return false;
+        AssertionDecision decision = AssertionDecision.decide(described, template, requestId,
+                () -> assertions.evaluate(template.withValues(variables::resolve)));
+        String checked = decision.result().requestId();
+        String reason = decision.reason();
+        switch (decision.kind()) {
+            case PASSED -> log.info("Assert passed: {}{}", described, reference(checked));
+            case NOT_CHECKED -> log.warn("Assert not checked: {} - {}", described, reason);
+            case WARNING_ONLY -> log.warn("Assert failed (warningOnly): {}{} - {}", described, reference(checked), reason);
+            case FAILED_AND_STOPS -> log.error("Assert failed (stopTestOnFail): {}{} - {}", described,
+                    reference(checked), reason);
+            case FAILED -> log.error("{}", decision.result().message());
+            case ERROR -> log.error("{}{}", decision.result().message(), reference(checked));
         }
+        record(phase, decision.result());
+        return decision.goesOn();
     }
 
-    private boolean failed(Assertion assertion, String described, String reason, String requestId, PhaseRecorder phase) {
-        String message = "Assert failed: " + described + reference(requestId) + " - " + reason;
-        if (assertion.warningOnly()) {
-            log.warn("Assert failed (warningOnly): {}{} - {}", described, reference(requestId), reason);
-            phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.PASS, message, requestId, true));
-            return true;
-        }
-        if (assertion.stopTestOnFail()) {
-            log.error("Assert failed (stopTestOnFail): {}{} - {}", described, reference(requestId), reason);
-            phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.FAIL, message, requestId, false));
-            return false;
-        }
-        log.error("{}", message);
-        phase.action(new ActionResult(ActionResult.ASSERT, described, Outcome.FAIL, message, requestId, false));
-        return true;
+    /** Records the result of an action in its phase and tells the observer. */
+    private void record(PhaseRecorder phase, ActionResult result) {
+        phase.action(result);
+        observer.finished(phase.kind(), phase.name(), result);
     }
 
     private static String describe(Operation operation) {

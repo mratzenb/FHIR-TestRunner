@@ -79,7 +79,7 @@ the cache. `package-id: hl7.at.fhir.core.r4#current` tests the CI build of an IG
 version, profiles folder and IGs – in practice one per suite and FHIR version. Suites with the same folder and IGs
 share a server.
 
-## Process mode and server mode
+## Process mode, server mode and attach mode
 
 | | `mode: process` | `mode: server` (default) |
 |---|---|---|
@@ -121,6 +121,43 @@ so a shorter timeout (e.g. `validation.timeout: 1m`) surfaces it sooner. The ser
 `127.0.0.1` only, the server's console output goes to the log at DEBUG (`[validator server R4] ...`), and they
 are stopped when the application ends (`POST /stop`, then process termination; a shutdown hook covers crashes of
 the runner).
+
+### Attach mode
+
+`mode: attach` uses a validator server that **is already running** – `validator_cli.jar server <port> -version 4.0 -ig …`,
+started by a person or a container next to the runner (a slim runner image, [CI integration](wiki/ci-integration.md)).
+It speaks the protocol of server mode (`POST /validateResource`) and **never starts, stops or restarts** the server: no
+jar, no process, no fallback.
+
+```yaml
+testrunner:
+  validation:
+    mode: attach
+    attach:
+      url: http://localhost:8082
+      fhir-version: R4                         # what the server was started with (-version)
+      igs: [hl7.at.fhir.core.r4#2.0.0]         # what it was started with (-ig), as in suites[n].igs
+```
+
+A running server cannot be asked for its version and IGs, so the configuration **declares** them, and the validator is used
+only for what it declares:
+
+| A validation for … | Result |
+|---|---|
+| a TestScript or resource of another FHIR version | `error`: *Not validated: the validator at … is for FHIR R4, there is no validator for FHIR R5* |
+| a suite with an IG (or a profiles folder, by its absolute path) the declaration lacks | `error`: *Not validated: the validator at … does not declare the IG …* – never a validation against fewer definitions than the suite has |
+| a profile the server does not know | the server answers HTTP 500: `error`, as in server mode |
+| a server that is gone or does not answer within `validation.timeout` | `error` naming the URL; the server is not touched |
+| a suite whose IGs the server declares, and the version | validated, as in server mode |
+
+An IG is declared as the suite writes it: a package id with version as written (`hl7.at.fhir.core.r4#2.0.0`; for a package suite
+every IG the runner passes, i.e. the package and its resolved dependencies), a folder or file by its path (compared as absolute
+paths). The declaration is trusted: a profile the validator turns out not to know is an `error` from the validator, never a pass.
+
+The URL is checked before the run starts, like the jar: if nothing answers there, the run does not start (exit code 2) and the
+message names `testrunner.validation.attach.url`. Only a host on this machine is accepted unless
+`attach.allow-remote: true`, because the TestScripts, fixtures and responses that are validated are sent to it.
+`validation.timeout` limits a validation; the server handles one request at a time, so parallel TestScripts queue.
 
 ### Validator processes and the package cache
 
@@ -190,6 +227,10 @@ It is still a cardinality rule, not a terminology rule (terminology is off by de
   simulate a broken validator). This tests process handling, arguments and `-output` parsing without the 200 MB jar.
   The jar contains only a manifest; it runs the test class `FakeValidator` of `testrunner-test-support` from the
   test class path ([ADR-0009](adr/0009-testing.md)).
+* `ValidatorAttachedProfileValidatorTest` runs the fake validator as a server that somebody else started
+  (`FakeValidatorServer` of `testrunner-test-support`): validation, never stopping it (not even when closed), another FHIR
+  version and a missing IG as *not validated*, a gone or hanging server, the checks of the configuration.
+  `EndToEndIT.negativeControlFailsWithAnAttachedValidator` runs the negative control through the Spring application.
 * `ValidatorServerProfileValidatorTest` runs the fake validator as a server process: one server per version and
   folder, shared by parallel validations, crash and start-up failures with and without fallback, start-up timeout,
   stop on close. `EndToEndIT.serverModeValidatesWithOneServerAndStopsItWithTheApplication` does the same through the

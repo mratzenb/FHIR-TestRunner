@@ -27,9 +27,11 @@ flowchart BT
     content --> model
     spi --> model
     http --> config & model
-    source --> config & model & spi
+    ig --> config
+    evaluate --> content & model & spi
+    source --> config & ig & model & spi
     report --> config & model & spi
-    engine --> config & content & http & model & report & source & spi
+    engine --> config & content & http & ig & model & report & source & spi
 ```
 
 | Package | Holds | Key classes |
@@ -39,9 +41,11 @@ flowchart BT
 | `spi` | Ports to the FHIR version modules and the validator | `FhirVersionSupport`, `FhirVersionRegistry`, `FhirPathEvaluator`, `ProfileValidator`, `ValidationRequest`/`Result`, `TestReportContent` |
 | `content` | Version-independent work on JSON/XML resources | `ResourceContent` (type, id, references), `FhirElement` (`minimumId` comparison), `PathEvaluator` (JSONPath/XPath) |
 | `http` | The HTTP layer, OAuth2 tokens and the communication log | `FhirHttpClient`, `HttpTransport` (port), `JdkHttpTransport`, `AccessTokens`, `CommunicationLog`, `FhirRequest`/`FhirResponse`/`Exchange` |
-| `source` | Finding and loading TestScripts; FHIR packages (cache, registry, CI builds, checksums) | `TestScriptDiscovery`, `TestScriptLoader`, `ExampleInstanceResolver`, `PackageSuites`, `PackageRef` |
-| `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunInfo`, `RunContext`, `RunScheduler`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
-| `report` | Results and report writers | `Outcome`, `ActionResult`, `PhaseResult`, `TestScriptResult`, `RunResult`, `ReportWriter` (port) and its four implementations |
+| `source` | Finding and loading TestScripts; suites read from FHIR packages | `TestScriptDiscovery`, `TestScriptLoader`, `ExampleInstanceResolver`, `PackageSuites` |
+| `ig` | Resolving FHIR packages the way a run does (cache, registry, CI builds, checksums) and describing an IG: version found, origin, checksum state, dependencies, FHIR versions, the profiles it defines | `ImplementationGuides`, `IgDescription`, `IgProfile`, `PackageResolver`, `ResolvedPackage`, `PackageDependency`, `Origin`, `ChecksumState` |
+| `evaluate` | What an expression or path makes of a body, as an assertion would evaluate it | `ExpressionEvaluator`, `Evaluation`, `EvaluatedValue`, `EvaluationKind` |
+| `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `RunContext`, `RunScheduler`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `AssertionDecision`, `AssertionPreview`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
+| `report` | Results, the exchanges of a run folder, report writers and the events of a run | `Outcome`, `ActionResult`, `PhaseResult`, `TestScriptResult`, `RunResult`, `TestScriptStarted`, `ActionFinished`, `RunExchanges`, `ReportWriter` (port) and its implementations |
 
 ## The model
 
@@ -126,9 +130,10 @@ enforces it; everything else may change without notice.
 
 | Package | Public for other modules |
 |---|---|
-| `model`, `config`, `spi`, `report` | everything: the model the version modules fill, the configuration, the ports, the results |
-| `engine` | `TestRunner` (with `TestRunner.Listed`, the result of `list`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException` |
-| `http` | `HttpTransport`, `JdkHttpTransport`, `FhirRequest`, `FhirResponse`, `HttpHeaders` – for a transport of your own |
+| `model`, `config`, `spi`, `report` | everything: the model the version modules fill, the configuration, the ports, the results, the events of a run (`TestScriptStarted`, `ActionFinished`) and the exchanges of a run folder (`RunExchanges`) |
+| `evaluate`, `ig` | everything: evaluating an expression or path, resolving and describing IGs ([ADR-0028](../../adr/0028-workbench-vision-and-scope.md) P0) |
+| `engine` | `TestRunner` (with `TestRunner.Listed`, the result of `list`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException`, `AssertionPreview` (with its `Subject` and `Verdict`) |
+| `http` | `HttpTransport`, `JdkHttpTransport`, `FhirRequest`, `FhirResponse`, `Exchange`, `HttpHeaders` – for a transport of your own, and the exchange an assertion is previewed on |
 | `content`, `source` | nothing |
 
 `RunContext` – the run's request counter and OAuth2 tokens – is package-private. Listeners get a `RunInfo` with values
@@ -169,7 +174,10 @@ response. Decimals keep their precision (`100.0` ≠ `100`).
 | `RunConfigurationTest` | defaults and `problems()` |
 | `AccessTokensTest` | fetching and renewing OAuth2 access tokens |
 | `FhirElementTest`, `PathEvaluatorTest`, `ResourceContentTest`, `UrlEncodingTest` | content helpers |
-| `CommunicationLogTest`, `TestReportWriterTest`, `ExampleInstanceResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, sources |
+| `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
+| `RunEventsTest` | `testScriptStarted`, `actionFinished`, `testScriptFinished`: order, parallel TestScripts, check mode, a listener that throws |
+| `ExpressionEvaluatorTest`, `AssertionPreviewTest`, `AssertionPreviewMatchesRunTest` (the same assertions in a real run and in the preview: same outcome, same reason) | the evaluation API; the real FHIRPath engines are tested in `R4SupportTest`/`R5SupportTest` |
+| `ImplementationGuidesTest` (two IGs of its own against `FakePackageServer`; a scan that the `ig` package names no IG), `PackageRefTest` | the IG API: origin, checksum state, wildcards, `#current`, the profiles of a package, a folder and a file, dependencies that cannot be resolved, problems of a suite |
 
 `Harness` and `Scripts` (in `src/test`) build TestScript models in code, so engine tests need no FHIR module.
 

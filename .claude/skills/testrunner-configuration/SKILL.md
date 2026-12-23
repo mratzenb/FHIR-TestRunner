@@ -7,7 +7,7 @@ description: Configuration of the FHIR TestScript Runner (TestRunnerOnJava) – 
 
 `core.config.RunConfiguration` – a tree of immutable records – is the **only** input of `TestRunner.run`:
 `fhirServer: FhirServerConfig`, `suites: List<SuiteConfig>`, `http: HttpConfig`, `execution: ExecutionConfig`,
-`validation: ValidationConfig` (+ `ServerModeConfig server`, `ValidatorMode mode`), `reporting: ReportingConfig`,
+`validation: ValidationConfig` (+ `ServerModeConfig server`, `AttachConfig attach`, `ValidatorMode mode`), `reporting: ReportingConfig`,
 `packages: PackagesConfig`, `select: SelectConfig` (8 components; `withSuites`, `withSelect`).
 Defaults are applied in the **canonical constructors** (null ⇒ default; `@Nullable` parameters, `@Nonnull`
 components, ADR-0017), so binding, code and tests share them. `FhirServerConfig.base()` is an `Optional<String>`.
@@ -50,8 +50,8 @@ testrunner:
     fail-fast: false                         # after the first fail/error no further TestScript starts
   validation:
     enabled: true
-    mode: server                             # server (default) | process
-    validator-jar:                           # required when enabled (the app's application.yml: validator_cli.jar)
+    mode: server                             # server (default) | process | attach (a validator that already runs)
+    validator-jar:                           # required when enabled, not in mode attach (the app's application.yml: validator_cli.jar)
     java-executable:                         # default: the runner's java
     jvm-arguments: []
     terminology-server: n/a
@@ -60,6 +60,10 @@ testrunner:
     validate-test-scripts: true              # (validation.igs moved to suites[n].igs; the old key fails the start)
     extra-arguments: []
     server: {startup-timeout: 5m, fallback-to-process: true}
+    attach: {url: , fhir-version: , igs: [], allow-remote: false}   # mode attach only, AttachConfig: url of a running
+                                             # validator server (never started/stopped by the runner), the FHIR version and
+                                             # IGs it was started with – used only for those, else "Not validated" (error);
+                                             # url must be a loopback host unless allow-remote; checked before the run starts
   reporting:
     output-dir: testrunner-results           # run folder output-dir/run_<timestamp>/
     formats: [junit, summary]                # record default; also json, testreport, html (report.html);
@@ -111,7 +115,7 @@ parallelism 4, R5 on `:8081`, second R4 for destination 2 on `:8082`), `negative
 5. Document in `docs/configuration.md` (reference YAML; PoC mapping table if relevant) and in this skill.
 
 Constructors with all components are positional – adding a component changes every `new XxxConfig(...)` call
-(tests, `Harness`, docs examples); prefer factories like `ValidationConfig.enabled(jar)`, `withMode`, `withServer`,
+(tests, `Harness`, docs examples); prefer factories like `ValidationConfig.enabled(jar)`, `withMode`, `withServer`, `withAttach`,
 `SuiteConfig.of`, `SuiteConfig.withFhirServers`, `FhirServerConfig.of`, `HttpConfig.defaults()`,
 `PackagesConfig.cache(dir)`. `SuiteConfig` has 12 components (last: `fhirServers`); keep a **single** public
 constructor on config records – Spring's binder needs it.
@@ -128,7 +132,7 @@ Spring closes it (stops validator servers). Registered in
 |---|---|---|
 | `RunConfiguration` | bound from `testrunner.*` | build it in code |
 | `HttpTransport` | `JdkHttpTransport` (closed with context) | proxy, mTLS, token schemes beyond `oauth2` |
-| `ProfileValidator` | by `validation.mode` | another validator (e.g. in-process) |
+| `ProfileValidator` | by `validation.mode` (process, server, attach) | another validator (e.g. in-process) |
 | `FhirVersionSupport` (list) | `ServiceLoader` modules | override a version |
 | `ReportWriter` (list) | junit, summary, json, testreport, html | add a format; select via `reporting.formats` |
 | `RunListener` (list) | `RunLogFileListener` (only with Logback) | events, metrics; gets `RunInfo` |

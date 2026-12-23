@@ -43,3 +43,8 @@ produced no result also names the exception from before the last 15 output lines
 Rejected: retrying a failed validation (it races again, nondeterministically), a cache folder per validation (every
 validation would download the packages), a file lock on the cache in the runner (the validator writes there itself, and
 other tools use it too).
+
+## Update 2026-12: a third mode
+`validation.mode=attach` uses a validator server that is already running and never starts it: [ADR-0035](0035-validating-testscripts-with-a-local-validator.md)
+(update 2026-12). The rule of this ADR holds for it too – what was not validated is never a pass: another FHIR version or an IG the
+declaration lacks is an `error` that says *Not validated*.

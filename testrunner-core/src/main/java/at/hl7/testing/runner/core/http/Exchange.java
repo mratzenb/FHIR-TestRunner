@@ -1,5 +1,7 @@
 package at.hl7.testing.runner.core.http;
 
+import jakarta.annotation.Nonnull;
+
 import java.time.Duration;
 
 /**
@@ -11,5 +13,6 @@ import java.time.Duration;
  * @param response  the response as received
  * @param duration  time between sending the request and receiving the complete response
  */
-public record Exchange(String requestId, FhirRequest request, FhirResponse response, Duration duration) {
+public record Exchange(@Nonnull String requestId, @Nonnull FhirRequest request, @Nonnull FhirResponse response,
+                       @Nonnull Duration duration) {
 }

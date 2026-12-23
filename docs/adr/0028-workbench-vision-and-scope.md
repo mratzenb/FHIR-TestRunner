@@ -65,7 +65,7 @@ Two things are certain to change, and the design must not stand in their way:
 
   | Phase | Delivers | Needs |
   |---|---|---|
-  | P0 Foundations | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
+  | P0 Foundations – **implemented 2026-12** ([note](#update-2026-12-p0-foundations-are-implemented)) | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
   | P1 Explore | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
   | P2 Author | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, to be designed in an ADR of its own before P2 starts ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
   | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md); the effective configuration with the IGs of every run | P1 |
@@ -107,3 +107,26 @@ Two things are certain to change, and the design must not stand in their way:
 * Two things the workbench stays open for, at a cost: a test of the workbench must run with an IG that is not AT Core, and the
   generator contract is a public interface kept stable before its first user exists ([ADR-0037](0037-external-generators.md) marks
   it provisional).
+
+## Update 2026-12: P0 foundations are implemented
+No UI and no new module: every piece of P0 belongs to a module that exists ([ADR-0029](0029-workbench-modules-and-layering.md) puts the
+three workbench modules in P1, when something needs them), and all of it is additive.
+
+| P0 item | Where | Decided in |
+|---|---|---|
+| evaluation: an expression or path on a body, as an assertion does | core `evaluate` (`ExpressionEvaluator`) | [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| what an assertion would decide on an exchange | core `engine.AssertionPreview`, one `AssertionDecision` shared with `TestScriptExecution` | [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| exchanges of a run by request id | core `report.RunExchanges`, replacing the package-private `ExchangeFolders` | [0030](0030-workbench-api-and-live-events.md) |
+| `testScriptStarted`, `actionFinished` | `RunListener` default no-ops; payloads `report.TestScriptStarted`, `report.ActionFinished` | [0030](0030-workbench-api-and-live-events.md) |
+| TestScript encoder R4 and R5 | `FhirVersionSupport.writeTestScript`, `AuthoringInfo`, `fhir-hapi` `TestScriptEncoder`; `read(write(t))` equals `t` for every sample | [0033](0033-fhir-version-and-testscript-encoder.md) |
+| validator attach mode | `ValidatorMode.ATTACH`, `AttachConfig`, `validation-cli` `ValidatorAttachedProfileValidator` | [0035](0035-validating-testscripts-with-a-local-validator.md) |
+| IG resolution and inspection | core `ig` (`ImplementationGuides`, `PackageResolver`); `PackageSuites` uses the resolver, a run resolves as before | [0036](0036-implementation-guides-and-profiles-in-the-workbench.md) |
+
+* **The lab can use them, and does not yet.** The experiments of the lab still call `Probe` and `LabScript`; moving them onto
+  `ExpressionEvaluator`, `AssertionPreview` and the encoder is the first thing the workbench's services replace (P1), so that there
+  stays one implementation. The lab's findings are pinned in the version modules' tests too (`ofType` is rejected by both HAPI engines,
+  and `ExpressionEvaluator` says so instead of finding nothing).
+* **ArchUnit**: `core.evaluate` and `core.ig` are in the core API packages, `AssertionPreview` and `http.Exchange` in its types
+  (`ArchitectureTest`); the new public types declare `@Nonnull`/`@Nullable` ([ADR-0017](0017-nullness.md)).
+* Found on the way, fixed because it is tightly coupled: `TestScript.id` of the model carried HAPI's `TestScript/<id>`; it is the
+  logical id now, which the encoder's round trip needs.

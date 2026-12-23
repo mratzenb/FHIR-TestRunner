@@ -41,7 +41,7 @@ class ValidatorCliProfileValidatorTest {
 
     static ValidationConfig config(Path validatorJar) {
         return new ValidationConfig(true, null, validatorJar, null, null, null, null, Duration.ofSeconds(60), true, null,
-                null);
+                null, null);
     }
 
     static ValidatorCliProfileValidator validator(Path validatorJar) {

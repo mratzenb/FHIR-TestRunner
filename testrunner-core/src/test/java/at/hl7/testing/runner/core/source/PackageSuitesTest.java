@@ -3,6 +3,8 @@ package at.hl7.testing.runner.core.source;
 import at.hl7.testing.runner.core.config.HttpConfig;
 import at.hl7.testing.runner.core.config.PackagesConfig;
 import at.hl7.testing.runner.core.config.SuiteConfig;
+import at.hl7.testing.runner.core.ig.PackageException;
+import at.hl7.testing.runner.core.ig.PackageResolver;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.testsupport.FakePackageServer;
 import org.junit.jupiter.api.AfterEach;
@@ -173,7 +175,7 @@ class PackageSuitesTest {
                 "0000000000000000000000000000000000000000");
 
         assertThatThrownBy(() -> resolveOverHttp(false, "example.ig#1.0.0"))
-                .isInstanceOf(PackageSuites.PackageException.class)
+                .isInstanceOf(PackageException.class)
                 .hasMessageContaining("Package example.ig#1.0.0 from " + packages.registry() + "/example.ig/1.0.0"
                         + " does not match the checksum of the registry: SHA-1 ")
                 .hasMessageContaining("expected 0000000000000000000000000000000000000000; it was not put into the cache");
@@ -355,7 +357,7 @@ class PackageSuitesTest {
      * A downloader that answers like a registry with one package version, whose checksum the archive has, and with the
      * archive for any other URL.
      */
-    private static PackageSuites.PackageDownloader registry(String name, String version, byte[] archive) {
+    private static PackageResolver.PackageDownloader registry(String name, String version, byte[] archive) {
         return url -> url.getPath().endsWith("/" + name)
                 ? new ByteArrayInputStream(("{\"versions\":{\"" + version + "\":{\"dist\":{\"shasum\":\""
                 + FakePackageServer.sha1(archive) + "\"}}}}").getBytes(StandardCharsets.UTF_8))
@@ -371,15 +373,13 @@ class PackageSuitesTest {
                 .resolve(List.of(suite("example.ig#1.0.0")), false);
 
         assertThat(cache.resolve("example.ig#1.0.0").resolve(longName)).exists();
-        assertThat(PackageSuites.Tar.paxPath("20 mtime=1700000000\n30 path=package/a/long/name\n"))
-                .isEqualTo("package/a/long/name");
     }
 
     @Test
     void aPackagePutIntoTheCacheMeanwhileIsUsedAndOldDownloadFoldersDoNotMatter() throws Exception {
         byte[] archive = tgz(new LinkedHashMap<>(Map.of("package/package.json", MANIFEST)));
         Files.createDirectories(cache.resolve("example.ig#1.0.0.download-leftover/package"));
-        PackageSuites.PackageDownloader registry = registry("example.ig", "1.0.0", archive);
+        PackageResolver.PackageDownloader registry = registry("example.ig", "1.0.0", archive);
 
         SuiteConfig resolved = new PackageSuites(PackagesConfig.cache(cache), url -> {
             if (url.getPath().endsWith("/1.0.0")) {
@@ -403,7 +403,7 @@ class PackageSuitesTest {
     @Test
     void theHttpClientIsClosedWithTheResolver() {
         List<String> events = new ArrayList<>();
-        PackageSuites.PackageDownloader downloader = new PackageSuites.PackageDownloader() {
+        PackageResolver.PackageDownloader downloader = new PackageResolver.PackageDownloader() {
             @Override
             public java.io.InputStream download(URI url) {
                 throw new AssertionError("not called");
@@ -428,26 +428,5 @@ class PackageSuitesTest {
 
         assertThat(new PackageSuites(PackagesConfig.cache(cache), HttpConfig.defaults())
                 .resolve(List.of(folder), true)).containsExactly(folder);
-    }
-
-    @Test
-    void packageIdsAndVersions() {
-        assertThat(PackageRef.parse("hl7.at.fhir.core.r4#2.1.x")).hasValueSatisfying(r -> {
-            assertThat(r.isWildcard()).isTrue();
-            assertThat(r.matches("2.1.12")).isTrue();
-            assertThat(r.matches("2.10.1")).isFalse();
-            assertThat(r.matches("2.1.0-ballot")).isFalse();
-        });
-        assertThat(PackageRef.parse("example.ig#current$feature-1")).hasValueSatisfying(r -> {
-            assertThat(r.isCurrent()).isTrue();
-            assertThat(r.branch()).contains("feature-1");
-        });
-        assertThat(PackageRef.parse("hl7.fhir.r4.core#4.0.1")).hasValueSatisfying(r -> assertThat(r.isCore()).isTrue());
-        assertThat(PackageRef.parse("hl7.fhir.uv.extensions.r4#5.3.0"))
-                .hasValueSatisfying(r -> assertThat(r.isCore()).isFalse());
-        assertThat(PackageRef.parse("no-version")).isEmpty();
-        assertThat(PackageRef.parse("example.ig#")).isEmpty();
-        assertThat(PackageRef.parse("example.ig#.hidden")).isEmpty();
-        assertThat(PackageRef.parse("example.ig#1/2")).isEmpty();
     }
 }

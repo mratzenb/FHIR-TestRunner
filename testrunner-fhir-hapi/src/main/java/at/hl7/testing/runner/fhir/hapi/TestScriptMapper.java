@@ -43,7 +43,7 @@ public final class TestScriptMapper {
     @Nonnull
     public TestScript map(@Nonnull ElementView testScript) {
         return TestScript.builder(version)
-                .id(testScript.string("id"))
+                .id(testScript.resourceId())
                 .url(testScript.string("url"))
                 .name(testScript.string("name"))
                 .title(testScript.string("title"))

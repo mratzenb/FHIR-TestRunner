@@ -8,7 +8,7 @@ description: How the FHIR TestScript Runner (TestRunnerOnJava) executes a TestSc
 ## Run flow
 
 1. `TestRunner.run(RunConfiguration)` – checks `RunConfiguration.problems()`, resolves suites with `package-id`
-   (`source.PackageSuites`, ADR-0018, `AutoCloseable` – one `HttpClient` per resolution, closed by `TestRunner`:
+   (`source.PackageSuites` on `ig.PackageResolver`, ADR-0018, `AutoCloseable` – one `HttpClient` per resolution, closed by `TestRunner`:
    package cache, else download – releases from the registry verified against `dist.shasum`, `2.1.x` = highest patch,
    `#current[$branch]` = latest CI build per `qas.json`/`package.manifest.json`; `package.json` gives folder layout,
    FHIR version and `igs`; with the validator on, the dependencies transitively, verified, as IGs with the version
@@ -16,7 +16,10 @@ description: How the FHIR TestScript Runner (TestRunnerOnJava) executes a TestSc
    unsupported pinned versions, `ProfileValidator.configurationProblems()` (any problem ⇒ `ConfigurationException`, exit 2); creates a `RunContext` (run id
    `run_yyyy-MM-dd_HH-mm-ss-SSS` = run folder name under `output-dir`, run-wide `AtomicInteger` request counter;
    package-private), notifies `RunListener`s with `RunContext.info()` = `RunInfo` (run id, start, configuration, run
-   folder – no counter, no tokens).
+   folder – no counter, no tokens). Per TestScript, on its thread: `testScriptStarted(RunInfo, report.TestScriptStarted)` at the
+   start of `runOne` (also in check mode; not for a TestScript that is not started), `actionFinished(RunInfo,
+   report.ActionFinished)` for every operation and assertion (`TestScriptExecution.record` → package-private `ActionObserver`
+   in `ExecutionEnvironment.actions`; never in check mode), then `testScriptFinished`.
 2. `source.TestScriptDiscovery` lists files per suite (glob `include` relative to `Test_Scripts/`, stable order).
    Then `TestRunner.select` keeps what `RunConfiguration.select` selects (see Selection below); the index counts
    only selected TestScripts.
@@ -145,6 +148,12 @@ assertion will be an error when it runs` (decision M1.3: no `Load` error, the re
 `Load` problems the warnings follow them in the `Load` phase. `ActionRules.problems` skips the operator check of an
 unsupported assertion.
 
+* **One decision, run and preview** (`AssertionDecision.decide`): pass; `AssertionFailure` ⇒ fail (`warningOnly` ⇒ pass + warning,
+  `stopTestOnFail` ⇒ the phase stops); `ValidationSkipped` ⇒ pass + warning; `TestScriptException`/`ValidatorUnavailableException` ⇒
+  error and the phase stops. `TestScriptExecution.check` logs by its `Kind`; `AssertionPreview` (public: `preview(Assertion,
+  Subject)` → `Verdict(outcome, description, message, warning, requestId)`) runs `ActionRules.problems` first, refuses `${var}` (a
+  run's values), then the same `AssertionEvaluator` on an `ExecutionState` made of the `Subject` (exchange, fixtures, kept
+  exchanges). Test it like a run: `AssertionPreviewMatchesRunTest`. Expressions alone: `evaluate.ExpressionEvaluator`.
 * Source: `sourceId` (fixture, response or **request** – `Source.Request`, kept by `operation.requestId` via
   `ExecutionState.exchanged`) else the last response, or the last request with `direction = request`
   (`AssertionEvaluator.onRequest`); none ⇒ error. A request has headers and body but no status: `response`/

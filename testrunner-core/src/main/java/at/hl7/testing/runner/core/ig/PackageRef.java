@@ -1,4 +1,4 @@
-package at.hl7.testing.runner.core.source;
+package at.hl7.testing.runner.core.ig;
 
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
  * <p>Name and version become the folder {@code <name>#<version>} of the package cache, so neither may contain a path
  * separator or start with a dot.
  *
- * @param name    the package name, e.g. {@code hl7.at.fhir.core.r4}
+ * @param name    the package name, e.g. {@code example.ig}
  * @param version the version as written
  */
 record PackageRef(String name, String version) {

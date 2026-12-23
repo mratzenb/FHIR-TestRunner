@@ -43,10 +43,11 @@ final class ExecutionFactory {
      * @param builtIn  the values of {@code ${testrunner.…}}, see {@link #builtInValues}
      * @param warnings what the checks before sending found worth a warning
      * @param deadline when the execution must stop
+     * @param actions  told about every action that ended
      */
     ExecutionEnvironment create(RunContext run, String label, SuiteConfig suite, Destinations.Mapping servers,
                                 CapabilityCheck capabilities, Map<String, String> builtIn, List<String> warnings,
-                                Deadline deadline) {
+                                Deadline deadline, ActionObserver actions) {
         List<Servers.Endpoint> endpoints = new ArrayList<>();
         servers.servers().forEach((index, server) -> {
             String base = server.base().orElseThrow();
@@ -62,7 +63,7 @@ final class ExecutionFactory {
         });
         return new ExecutionEnvironment(new Servers(endpoints, servers.several()), validator,
                 suite.resolvedProfilesDir(), suite.igs(), capabilities, builtIn,
-                run.configuration().execution().rewriteReferences(), warnings, deadline);
+                run.configuration().execution().rewriteReferences(), warnings, deadline, actions);
     }
 
     /**

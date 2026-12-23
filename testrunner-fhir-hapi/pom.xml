@@ -13,7 +13,7 @@
     <artifactId>testrunner-fhir-hapi</artifactId>
     <name>TestRunner :: FHIR :: HAPI support</name>
     <description>Version-independent HAPI FHIR glue shared by all FHIR version modules: TestScript reading
-        with structural checks, and FHIRPath evaluation. A version module only adds its FhirContext and dialect.</description>
+        with structural checks, writing TestScripts and TestReports, and FHIRPath evaluation. A version module only adds its FhirContext and dialect.</description>
 
     <dependencies>
         <dependency>
@@ -23,6 +23,11 @@
         <dependency>
             <groupId>ca.uhn.hapi.fhir</groupId>
             <artifactId>hapi-fhir-base</artifactId>
+        </dependency>
+        <dependency>
+            <!-- the ids of primitive elements, which HAPI does not write, see TestScriptEncoder -->
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
         </dependency>
         <dependency>
             <!-- optional in HAPI, but its FHIRPath engines need it for quantities -->

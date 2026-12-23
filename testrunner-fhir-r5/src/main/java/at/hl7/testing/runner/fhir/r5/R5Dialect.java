@@ -12,9 +12,15 @@ import java.util.List;
  *       handled generically by the mapper.</li>
  *   <li>{@code assert.stopTestOnFail} is mandatory. The spec contradicts itself about its meaning; the runner
  *       follows the definition ("If this assert fails, will the current test execution stop?").</li>
+ *   <li>{@code TestScript.url} is optional (0..1); it was required in R4.</li>
  * </ul>
  */
 final class R5Dialect implements TestScriptDialect {
+
+    @Override
+    public boolean hasStopTestOnFail() {
+        return true;
+    }
 
     /**
      * An R4 TestScript with a single profile parses in R5 too ({@code "profile": [{"id":..,"reference":..}]} is read as

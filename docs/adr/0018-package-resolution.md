@@ -63,3 +63,11 @@ the validator uses without asking again.
   `igs`.
 * `PackageSuites.resolve` has a second parameter, and `PackagesConfig` a third component (`ciBuild`; the factory
   `PackagesConfig.cache(dir)` covers the common case). Both are internal or configuration API, see CHANGELOG.
+
+## Update 2026-12: the resolver is public
+The resolution described here – the cache, the registry and its checksum, `2.1.x`, `#current`, `#dev`, the dependencies – moved from
+`source.PackageSuites` into `ig.PackageResolver`, so that what a run would load can also be shown to a person without a run
+([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md), `ImplementationGuides`). `PackageSuites` only turns a
+package into a suite and uses the resolver; the behaviour, the messages and the cache are unchanged (`PackageSuitesTest` still
+passes as it was). The resolver says where each package came from (`CACHE`, `REGISTRY`, `CI_BUILD`) and its checksum state
+(`VERIFIED`, `ABSENT`, `NOT_CHECKED`); `PackageException` is `ig.PackageException`.

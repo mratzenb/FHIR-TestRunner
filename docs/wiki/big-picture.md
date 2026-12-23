@@ -41,7 +41,7 @@ flowchart LR
 | `ProfileValidator` | Is this resource valid against that profile? | process mode, server mode, `ProfileValidator.DISABLED` |
 | `HttpTransport` | How do I send one HTTP request? | `JdkHttpTransport` |
 | `ReportWriter` | How do I write the result in format X? | `junit`, `summary`, `json`, `testreport`, `html` |
-| `RunListener` | Who wants to know when a run or TestScript starts and ends? | `RunLogFileListener` (the run log file) |
+| `RunListener` | Who wants to know when a run, a TestScript or an action starts and ends? | `RunLogFileListener` (the run log file) |
 
 ## Modules
 

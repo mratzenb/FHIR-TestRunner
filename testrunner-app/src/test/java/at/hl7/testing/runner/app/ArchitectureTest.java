@@ -75,7 +75,9 @@ class ArchitectureTest {
             "at.hl7.testing.runner.core.model..",   // the version-neutral TestScript model, filled by the version modules
             "at.hl7.testing.runner.core.config..",  // RunConfiguration and its records
             "at.hl7.testing.runner.core.spi..",     // the ports a module implements: FHIR versions, validator
-            "at.hl7.testing.runner.core.report..");  // results and the ReportWriter port
+            "at.hl7.testing.runner.core.report..",   // results, the exchanges of a run folder and the ReportWriter port
+            "at.hl7.testing.runner.core.evaluate..", // what an expression or a path makes of a body (ADR-0028, P0)
+            "at.hl7.testing.runner.core.ig..");      // resolving and describing IGs and packages (ADR-0036, P0)
 
     static final List<Class<?>> CORE_API_TYPES = List.of(
             at.hl7.testing.runner.core.engine.TestRunner.class,
@@ -83,9 +85,11 @@ class ArchitectureTest {
             at.hl7.testing.runner.core.engine.RunControl.class,
             at.hl7.testing.runner.core.engine.RunListener.class,
             at.hl7.testing.runner.core.engine.RunInfo.class,
+            at.hl7.testing.runner.core.engine.AssertionPreview.class,
             at.hl7.testing.runner.core.engine.ConfigurationException.class,
             at.hl7.testing.runner.core.http.HttpTransport.class,
             at.hl7.testing.runner.core.http.JdkHttpTransport.class,
+            at.hl7.testing.runner.core.http.Exchange.class,
             at.hl7.testing.runner.core.http.FhirRequest.class,
             at.hl7.testing.runner.core.http.FhirResponse.class,
             at.hl7.testing.runner.core.http.HttpHeaders.class);

@@ -22,10 +22,12 @@ import java.util.Map;
  *                     runner cannot evaluate ({@link TestScriptChecks#unsupportedWarnings}), fixtures sent before a
  *                     fixture they reference is created ({@link TestScriptChecks#orderWarnings})
  * @param deadline     when the execution must stop: the run was stopped, or the TestScript timeout has passed
+ * @param actions      told about every action that ended, for the run's listeners
  */
 record ExecutionEnvironment(Servers servers, ProfileValidator validator, Path profilesDir,
                             List<String> igs, CapabilityCheck capabilities, Map<String, String> builtIn,
-                            ReferenceRewriting rewriting, List<String> warnings, Deadline deadline) {
+                            ReferenceRewriting rewriting, List<String> warnings, Deadline deadline,
+                            ActionObserver actions) {
 
     ExecutionEnvironment {
         igs = List.copyOf(igs);

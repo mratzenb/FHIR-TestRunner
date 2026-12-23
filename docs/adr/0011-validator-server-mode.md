@@ -89,3 +89,8 @@ one server start per additional configuration, once per run.
 ## Reverting
 `--testrunner.validation.mode=process` (or `TESTRUNNER_VALIDATION_MODE=process`) – no rebuild. Nothing else depends
 on the mode: results, reports and log lines per validation are the same in both modes.
+
+## Update 2026-12: attach mode
+The protocol of the managed server (`POST /validateResource[?profile=…]`) is now also spoken to a validator server that somebody else
+started (`validation.mode=attach`, [ADR-0035](0035-validating-testscripts-with-a-local-validator.md)); it is `ValidatorHttp` in
+`validation-cli`, used by `ValidatorServer` and `ValidatorAttachedProfileValidator`. The managed server is unchanged.
