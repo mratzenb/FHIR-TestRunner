@@ -38,7 +38,7 @@ absent, not `null`.
 | `WorkbenchController` | `GET /workbench` – versions with a module, the headers that are secret |
 | `ServersController` | `/servers`, `/servers/{id}`, `POST …/check` |
 | `IgsController` | `/igs`, `/igs/{id}`, `POST …/check`, `GET …/profiles` |
-| `SuitesController` | `/suites`, `/suites/{name}`, `GET`/`PUT …/igs` |
+| `SuitesController` | `/suites`, `/suites/{name}` (with `writable`: below the workspace, so the workbench may write there), `GET`/`PUT …/igs` |
 | `ExploreController` | `POST /explore/requests`, `/explore/exchanges/{id}[/raw]`, `POST /explore/evaluations`, `POST /explore/assertion-previews`, `POST …/exchanges/{id}/validate`, `GET …/exchanges/{id}/assertion-suggestions` |
 | `ValidatorsController` | `/validators`, `/validators/{id}`, `POST …/check` (the negative control) |
 | `TestScriptsController` | `/suites/{suite}/testscripts` (list, add), `POST …/check`, `POST …/validate`, `/suites/{suite}/testscripts/{file}` (read, replace, delete) |
@@ -46,7 +46,7 @@ absent, not `null`.
 | `WorkspaceController` | `GET /workspace/files` – what a file of the workspace could be imported as (read only) |
 | `GeneratorsController` | `GET /generators` – the generators, their options and whether they are on |
 | `GenerationsController` | `POST /generations` (`202`), `GET /generations/{id}`, `POST …/cancel`, `GET …/events` (server-sent events, `Last-Event-ID`) |
-| `DraftsController` | `/drafts`, `/drafts/{id}` (`?validate=true`), `PUT /drafts/{id}/artifacts/{artifactId}`, `POST /drafts/{id}/save` |
+| `DraftsController` | `/drafts` (`?suite=`), `/drafts/{id}` (`?validate=true`), `PUT /drafts/{id}/artifacts/{artifactId}`, `POST /drafts/{id}/save` |
 
 ## Security ([ADR-0031](../../adr/0031-workbench-security.md)) – each rule has a test
 

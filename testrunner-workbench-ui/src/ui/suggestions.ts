@@ -5,7 +5,7 @@ import type { ExchangeView, SuggestionView, SuiteView } from '../api/types';
 import { browserEventSource, type EventSourceFactory } from '../lib/follow';
 import { describeError, type Failure } from '../lib/problems';
 import { FIXTURE_SOURCES, exchangeRequest, initialSelection, outcomePill, toggled, type ExchangeOptions } from '../lib/suggestions';
-import { base, checked, pill, val } from './common';
+import { READ_ONLY_REASON, base, checked, pill, val } from './common';
 import './generation-run';
 import type { WbGenerationRun } from './generation-run';
 import './problem';
@@ -129,6 +129,9 @@ export class WbSuggestions extends LitElement {
       </div>
       <label class="row"><input type="checkbox" class="drop-server-assigned" .checked=${this.options.dropServerAssigned} @change=${(e: Event) => set({ dropServerAssigned: checked(e) })} /> drop what the server assigned from a response body (meta.versionId, meta.lastUpdated, meta.source)</label>
       ${none ? html`<p class="warn">Tick at least one assertion.</p>` : nothing}
+      ${this.suites.find((s) => s.name === this.suiteName)?.writable === false
+        ? html`<p class="warn read-only">${READ_ONLY_REASON} The draft can be made, but not saved to it.</p>`
+        : nothing}
       ${this.suites.length === 0 ? html`<p class="warn">There is no suite to make the draft for. <a href="#/suites">Add one</a>.</p>` : nothing}
       <p><button class="primary start" ?disabled=${this.running || none || this.suiteName === ''} @click=${this.start}>Start</button></p>`;
   }

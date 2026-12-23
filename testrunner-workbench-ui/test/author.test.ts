@@ -12,8 +12,9 @@ await import('../src/ui/exchange-validate');
 await import('../src/ui/app');
 
 const suites: SuiteView[] = [
-  { name: 'AT-Core', path: 'suites/at-core', exists: true, fhirVersion: 'R4', igs: ['at-core'] },
-  { name: 'Other', path: 'suites/other', exists: true, fhirVersion: 'R5', igs: [] },
+  { name: 'AT-Core', path: 'suites/at-core', exists: true, writable: true, fhirVersion: 'R4', igs: ['at-core'] },
+  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
+  { name: 'Package', path: '/opt/suites/package', exists: true, writable: false, fhirVersion: 'R4', igs: [] },
 ];
 
 function authorApi(extra: Record<string, unknown> = {}) {
@@ -110,6 +111,42 @@ describe('wb-author', () => {
 
     expect(textOf(element)).toContain('Nope (no such suite)');
     expect(find(element, 'wb-fixtures')).toBeUndefined();
+  });
+
+  it('asks for the drafts of the suite only', async () => {
+    window.location.hash = '#/author/Other/drafts';
+    const api = authorApi();
+    const element = mount<WbAuthor>('wb-author', { api });
+    await flush(element);
+
+    expect(api.listDrafts).toHaveBeenCalledWith('Other');
+    expect(api.listDrafts).not.toHaveBeenCalledWith();
+  });
+
+  it('tells each section of a suite that is below the workspace that it can write', async () => {
+    for (const section of ['testscripts', 'fixtures', 'drafts', 'generate']) {
+      window.location.hash = `#/author/AT-Core/${section}`;
+      const element = mount<WbAuthor>('wb-author', { api: authorApi() });
+      await flush(element);
+
+      expect(find(element, '.read-only-pill')).toBeUndefined();
+      expect((find(element, `wb-${section}`) as HTMLElement & { writable: boolean }).writable).toBe(true);
+      document.body.innerHTML = '';
+    }
+  });
+
+  it('shows a suite outside the workspace as read only and tells each section so', async () => {
+    for (const section of ['testscripts', 'fixtures', 'drafts', 'generate']) {
+      window.location.hash = `#/author/Package/${section}`;
+      const element = mount<WbAuthor>('wb-author', { api: authorApi() });
+      await flush(element);
+
+      const pill = find(element, '.read-only-pill') as HTMLElement;
+      expect(pill.textContent).toBe('read only');
+      expect(pill.getAttribute('title')).toContain('outside the workspace');
+      expect((find(element, `wb-${section}`) as HTMLElement & { writable: boolean }).writable).toBe(false);
+      document.body.innerHTML = '';
+    }
   });
 });
 

@@ -1,6 +1,21 @@
 import { css, html, nothing, type TemplateResult } from 'lit';
 import type { Pill } from '../lib/validation';
 
+/** Why a control that writes into a suite is off when the suite is outside the workspace (ADR-0031). */
+export const READ_ONLY_REASON = 'The suite is outside the workspace, so the workbench does not write there.';
+
+/** The note on a page of a suite that cannot be written: what stays possible, and that the controls that write are off. */
+export function readOnlyNote(): TemplateResult {
+  return html`<div class="box warn read-only" role="note">
+    <strong>Read only.</strong> ${READ_ONLY_REASON} It can be read, checked and validated; the controls that write are off. Keep text as a draft, or copy it into a suite of the workspace.
+  </div>`;
+}
+
+/** The reason next to a control that is off, when `writable` is false. */
+export function whyOff(writable: boolean): TemplateResult | typeof nothing {
+  return writable ? nothing : html`<span class="muted why-off">${READ_ONLY_REASON}</span>`;
+}
+
 /** The value of the input, select or textarea an event came from. */
 export function val(event: Event): string {
   return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;

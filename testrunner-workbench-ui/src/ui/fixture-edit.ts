@@ -9,7 +9,7 @@ import { detectFormat, fixtureNameProblem, suggestFixtureName, type Format } fro
 import { describeError, type Failure } from '../lib/problems';
 import { authorHash } from '../lib/route';
 import { issueMarkers, savedFixturePill } from '../lib/validation';
-import { base, checked, pill, tallEditor, val } from './common';
+import { READ_ONLY_REASON, base, checked, pill, readOnlyNote, tallEditor, val, whyOff } from './common';
 import type { EditorMarker, WbEditor } from './editor';
 import './editor';
 import './fixture-check';
@@ -38,6 +38,7 @@ export class WbFixtureEdit extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     doc: { attribute: false },
     existing: { attribute: false },
     cspNonce: { type: String },
@@ -56,10 +57,11 @@ export class WbFixtureEdit extends LitElement {
     mark: { state: true },
     failure: { state: true },
     kept: { state: true },
-    outside: { state: true },
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; if not, nothing is written to it. */
+  writable = true;
   doc: FixtureDoc | undefined;
   existing: readonly string[] = [];
   cspNonce: string | undefined;
@@ -78,7 +80,6 @@ export class WbFixtureEdit extends LitElement {
   mark: string | undefined;
   failure: Failure | undefined;
   kept: DraftView | undefined;
-  outside = false;
 
   private nameTouched = false;
   private conflict = false;
@@ -112,7 +113,6 @@ export class WbFixtureEdit extends LitElement {
     this.mark = undefined;
     this.failure = undefined;
     this.kept = undefined;
-    this.outside = false;
     void this.runCheck();
   }
 
@@ -133,7 +133,7 @@ export class WbFixtureEdit extends LitElement {
   }
 
   private get readOnly(): boolean {
-    return this.doc?.writable === false || this.outside;
+    return !this.writable || this.doc?.writable === false;
   }
 
   private get reasonMissing(): boolean {
@@ -155,12 +155,7 @@ export class WbFixtureEdit extends LitElement {
         <span class="pill">${this.format.toUpperCase()}</span>
         <button @click=${() => this.dispatchEvent(new CustomEvent('close'))}>Close</button>
       </div>
-      ${this.readOnly
-        ? html`<div class="box warn read-only" role="alert">
-            This suite is outside the workspace, so the workbench does not write there: the fixture can be read and checked, not saved. Keep the text as a draft, or copy it into a suite of the workspace.
-          </div>`
-        : nothing}
-      ${file ? nothing : this.renderName()}
+      ${this.readOnly ? readOnlyNote() : nothing} ${file ? nothing : this.renderName()}
       <wb-editor .cspNonce=${this.cspNonce} .language=${editorLanguage(this.format)} .value=${this.text} .markers=${this.markers} @editor-change=${(e: CustomEvent<string>) => this.onText(e.detail)}></wb-editor>
       ${this.renderExpectation()}
       <div class="row actions">
@@ -169,13 +164,14 @@ export class WbFixtureEdit extends LitElement {
           <option value="R4" ?selected=${this.version === 'R4'}>R4</option>
           <option value="R5" ?selected=${this.version === 'R5'}>R5</option>
         </select>
-        <button class="primary save" ?disabled=${!this.canSave} @click=${this.save}>${this.saving ? 'Saving…' : file ? 'Save' : 'Add to the suite'}</button>
-        ${file ? html`<button class="set-expectation" ?disabled=${this.readOnly || this.reasonMissing} @click=${this.setExpectation}>Set only the expectation</button>` : nothing}
+        <button class="primary save" ?disabled=${!this.canSave} title=${this.readOnly ? READ_ONLY_REASON : ''} @click=${this.save}>${this.saving ? 'Saving…' : file ? 'Save' : 'Add to the suite'}</button>
+        ${file ? html`<button class="set-expectation" ?disabled=${this.readOnly || this.reasonMissing} title=${this.readOnly ? READ_ONLY_REASON : ''} @click=${this.setExpectation}>Set only the expectation</button>` : nothing}
+        ${this.readOnly ? html`<button class="keep" ?disabled=${this.text.trim() === ''} @click=${this.keep}>Keep as draft</button>` : nothing} ${whyOff(!this.readOnly)}
       </div>
       ${this.nameProblem && this.name !== '' ? html`<p class="warn">${this.nameProblem}</p>` : nothing}
       ${this.taken && !this.replace && this.nameProblem === undefined ? html`<p class="warn">A file of that name is in the suite. Tick replace to overwrite it, or choose another name.</p>` : nothing}
       <wb-problem .failure=${this.failure}></wb-problem>
-      ${this.failure?.kind === 'check-failed' ? html`<p><button class="keep" @click=${this.keep}>Keep as draft</button> <span class="muted">Nothing is lost and nothing enters the suite.</span></p>` : nothing}
+      ${this.failure?.kind === 'check-failed' && !this.readOnly ? html`<p><button class="keep" @click=${this.keep}>Keep as draft</button> <span class="muted">Nothing is lost and nothing enters the suite.</span></p>` : nothing}
       ${this.kept ? html`<div class="box ok kept">Kept as draft <a href=${authorHash(this.suite, 'drafts', this.kept.id)}>${this.kept.id}</a>.</div>` : nothing}
       ${this.mark ? html`<div class="box ok marked">${this.mark}</div>` : nothing} ${this.saved ? this.renderSaved(this.saved) : nothing}
       <wb-problem .failure=${this.checkFailure}></wb-problem>
@@ -186,8 +182,8 @@ export class WbFixtureEdit extends LitElement {
   private renderName() {
     return html`<label>File name – &lt;ResourceType&gt;-&lt;id&gt;.json or .xml</label>
       <div class="row">
-        <input class="grow mono name" .value=${this.name} placeholder=${suggestFixtureName(this.check, this.format) ?? 'Patient-Example.json'} @input=${(e: Event) => this.onName(val(e))} />
-        ${this.taken ? html`<label class="row"><input type="checkbox" class="replace" .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>` : nothing}
+        <input class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestFixtureName(this.check, this.format) ?? 'Patient-Example.json'} @input=${(e: Event) => this.onName(val(e))} />
+        ${this.taken ? html`<label class="row"><input type="checkbox" class="replace" ?disabled=${this.readOnly} .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>` : nothing}
       </div>`;
   }
 
@@ -286,10 +282,7 @@ export class WbFixtureEdit extends LitElement {
       this.dispatchEvent(new CustomEvent('saved', { detail: saved, bubbles: true, composed: true }));
     } catch (e) {
       this.failure = describeError(e);
-      if (e instanceof ApiError) {
-        if (e.kind === 'path-outside-workspace') this.outside = true;
-        if (e.kind === 'conflict') this.conflict = true;
-      }
+      if (e instanceof ApiError && e.kind === 'conflict') this.conflict = true;
     } finally {
       this.saving = false;
     }

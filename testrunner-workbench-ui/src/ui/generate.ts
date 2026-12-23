@@ -6,7 +6,7 @@ import { browserEventSource, type EventSourceFactory, type RunState } from '../l
 import { defaultValues, optionProblems, type OptionValues } from '../lib/options';
 import { describeError, type Failure } from '../lib/problems';
 import { acceptedKinds, parseSeed, startRequest, TARGET_LABELS, targetProblem, type TargetInput, type TargetKind } from '../lib/target';
-import { base, pill, val } from './common';
+import { READ_ONLY_REASON, base, pill, val } from './common';
 import './generation-run';
 import type { WbGenerationRun } from './generation-run';
 import './options-form';
@@ -21,6 +21,7 @@ export class WbGenerate extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     eventSource: { attribute: false },
     generators: { state: true },
     generatorId: { state: true },
@@ -34,6 +35,8 @@ export class WbGenerate extends LitElement {
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; a draft for one that is not cannot be saved to it. */
+  writable = true;
   eventSource: EventSourceFactory | undefined = browserEventSource();
   generators: GeneratorView[] = [];
   generatorId = '';
@@ -78,6 +81,7 @@ export class WbGenerate extends LitElement {
     return html`<section>
       <h2>Generate for ${this.suite}</h2>
       <p class="muted">A generator makes a draft – TestScripts and the fixtures they refer to. Nothing is written into the suite until the draft is saved.</p>
+      ${this.writable ? nothing : html`<div class="box warn read-only" role="note"><strong>Read only.</strong> ${READ_ONLY_REASON} A draft can still be made – it is kept in the workspace – but it cannot be saved to this suite.</div>`}
       <wb-problem .failure=${this.failure}></wb-problem>
       ${this.generators.length === 0 ? html`<p class="muted">There is no generator.</p>` : nothing}
       ${generator ? this.renderGenerator(generator) : nothing}

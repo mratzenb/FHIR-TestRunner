@@ -141,6 +141,7 @@ class AuthoringApiTest extends ApiTestBase {
                 + json(testScript("x", "#pat")) + ",\"replace\":false}");
 
         assertThat(get("/api/v1/suites/" + name + "/testscripts").status()).isEqualTo(200);
+        assertThat(get("/api/v1/suites/" + name).json().get("writable").asBoolean()).as("so a front end need not try").isFalse();
         assertThat(write.status()).as("refused before any problem of the text is asked to be fixed").isEqualTo(400);
         assertThat(write.json().get("type").asText()).isEqualTo("urn:testrunner:problem:path-outside-workspace");
         assertThat(Files.list(outside.resolve("Test_Scripts"))).isEmpty();
@@ -300,6 +301,9 @@ class AuthoringApiTest extends ApiTestBase {
             assertThat(draft.get("artifacts")).extracting(a -> a.get("kind").asText()).containsExactly("testscript", "fixture");
             assertThat(draft.get("artifacts")).allSatisfy(a -> assertThat(a.get("savable").asBoolean()).isTrue());
             assertThat(get("/api/v1/drafts").json()).anyMatch(d -> d.get("id").asText().equals(draftId));
+            assertThat(get("/api/v1/drafts?suite=" + suite).json()).anyMatch(d -> d.get("id").asText().equals(draftId));
+            assertThat(get("/api/v1/drafts?suite=no-such-suite").json()).isEmpty();
+            assertThat(get("/api/v1/suites/" + suite).json().get("writable").asBoolean()).isTrue();
 
             Response events = rawEvents(generation);
             assertThat(events.header("Content-Type")).startsWith("text/event-stream");

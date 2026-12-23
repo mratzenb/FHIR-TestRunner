@@ -51,6 +51,7 @@ const cases: [string, Call, string, string, unknown?][] = [
   ['getGeneration', (c) => c.getGeneration('GEN-1'), 'GET', '/api/v1/generations/GEN-1'],
   ['cancelGeneration', (c) => c.cancelGeneration('GEN-1'), 'POST', '/api/v1/generations/GEN-1/cancel'],
   ['listDrafts', (c) => c.listDrafts(), 'GET', '/api/v1/drafts'],
+  ['listDrafts of a suite', (c) => c.listDrafts('AT Core'), 'GET', '/api/v1/drafts?suite=AT%20Core'],
   ['keepDraft', (c) => c.keepDraft({ suite: 's', artifacts: [{ kind: 'testscript', content: 'x' }] }), 'POST', '/api/v1/drafts', { suite: 's', artifacts: [{ kind: 'testscript', content: 'x' }] }],
   ['getDraft', (c) => c.getDraft('D-1'), 'GET', '/api/v1/drafts/D-1'],
   ['getDraft validated', (c) => c.getDraft('D-1', true), 'GET', '/api/v1/drafts/D-1?validate=true'],

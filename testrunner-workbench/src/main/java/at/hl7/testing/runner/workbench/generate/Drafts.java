@@ -204,6 +204,12 @@ public final class Drafts {
     /** The drafts, newest first. */
     @Nonnull
     public List<DraftSummary> list() {
+        return list(null);
+    }
+
+    /** The drafts of a suite, newest first; all of them if {@code suite} is {@code null}. */
+    @Nonnull
+    public List<DraftSummary> list(@Nullable String suite) {
         Path root = root();
         if (!Files.isDirectory(root)) {
             return List.of();
@@ -211,6 +217,7 @@ public final class Drafts {
         try (Stream<Path> folders = Files.list(root)) {
             return folders.filter(Files::isDirectory).map(f -> f.getFileName().toString())
                     .filter(Identifiers::isValid).map(this::meta).filter(m -> m != null)
+                    .filter(m -> suite == null || m.suite().equals(suite))
                     .sorted(Comparator.comparing(Meta::createdAt).reversed()).map(m -> new DraftSummary(m.id(), m.suite(),
                             m.generator(), m.label(), m.version(), m.createdAt(),
                             (int) m.artifacts().stream().filter(a -> a.kind().equals("testscript")).count(),

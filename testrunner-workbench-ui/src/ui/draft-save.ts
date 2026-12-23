@@ -5,7 +5,7 @@ import type { DraftView, SavedDraft } from '../api/types';
 import { describeError, type Failure } from '../lib/problems';
 import { buildSavePlan, canSave, saveRequest, unconfirmedReplacements } from '../lib/save-plan';
 import { validationPill } from '../lib/validation';
-import { base, checked, messageList, pill } from './common';
+import { READ_ONLY_REASON, base, checked, messageList, pill, whyOff } from './common';
 import './problem';
 
 /**
@@ -18,6 +18,7 @@ export class WbDraftSave extends LitElement {
   static properties = {
     api: { attribute: false },
     draft: { attribute: false },
+    writable: { type: Boolean },
     replace: { state: true },
     saving: { state: true },
     result: { state: true },
@@ -25,6 +26,8 @@ export class WbDraftSave extends LitElement {
   };
   api: ApiClient = api;
   draft: DraftView | undefined;
+  /** Whether the suite is below the workspace; if not, nothing can be saved to it. */
+  writable = true;
   replace: ReadonlySet<string> = new Set();
   saving = false;
   result: SavedDraft | undefined;
@@ -49,7 +52,7 @@ export class WbDraftSave extends LitElement {
               <td>${pill(validationPill(file.state))}${file.savable ? nothing : html` <span class="pill bad">cannot be saved</span>`}${messageList(file.reasons, 'bad')}</td>
               <td>
                 ${file.exists
-                  ? html`<label class="row"><input type="checkbox" class="replace" .checked=${this.replace.has(file.name)} @change=${(e: Event) => this.toggle(file.name, checked(e))} /> replace this file</label>`
+                  ? html`<label class="row"><input type="checkbox" class="replace" ?disabled=${!this.writable} .checked=${this.replace.has(file.name)} @change=${(e: Event) => this.toggle(file.name, checked(e))} /> replace this file</label>`
                   : html`<span class="muted">new file</span>`}
               </td>
             </tr>`,
@@ -59,8 +62,9 @@ export class WbDraftSave extends LitElement {
       ${unconfirmed.length > 0 ? html`<p class="warn">${unconfirmed.length} file${unconfirmed.length === 1 ? '' : 's'} of the suite would be overwritten: tick "replace this file" for each, or rename the artifact in the draft.</p>` : nothing}
       <wb-problem .failure=${this.failure}></wb-problem>
       <div class="row">
-        <button class="primary confirm" ?disabled=${this.saving || !canSave(plan, this.replace)} @click=${this.save}>${this.saving ? 'Saving…' : `Save ${plan.length} file${plan.length === 1 ? '' : 's'} to the suite`}</button>
+        <button class="primary confirm" ?disabled=${this.saving || !this.writable || !canSave(plan, this.replace)} title=${this.writable ? '' : READ_ONLY_REASON} @click=${this.save}>${this.saving ? 'Saving…' : `Save ${plan.length} file${plan.length === 1 ? '' : 's'} to the suite`}</button>
         <button @click=${() => this.dispatchEvent(new CustomEvent('cancel'))}>Cancel</button>
+        ${whyOff(this.writable)}
       </div>
     </section>`;
   }

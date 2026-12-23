@@ -33,9 +33,9 @@ describe('wb-fixtures', () => {
     entry({ file: 'Patient-bad.json', resourceId: 'bad', expectation: 'invalid', reason: 'a negative example', claims: [], problems: ['Not JSON'] }),
   ];
 
-  async function open(extra: Record<string, unknown> = {}) {
+  async function open(extra: Record<string, unknown> = {}, props: Partial<WbFixtures> = {}) {
     const methods = { listFixtures: vi.fn().mockResolvedValue(entries), checkFixture: vi.fn().mockResolvedValue(fixtureCheck()), ...extra };
-    const element = mount<WbFixtures>('wb-fixtures', { api: fakeApi(methods), suite: 'AT' });
+    const element = mount<WbFixtures>('wb-fixtures', { api: fakeApi(methods), suite: 'AT', ...props });
     await flush(element);
     return { element, methods };
   }
@@ -111,6 +111,44 @@ describe('wb-fixtures', () => {
 
     expect(deleteFixture).toHaveBeenLastCalledWith('AT', 'Patient-p1.json', true);
     expect(find(element, '.conflict')).toBeUndefined();
+    confirm.mockRestore();
+  });
+
+  it('in a suite below the workspace, every control that writes is on', async () => {
+    const { element } = await open({}, { writable: true });
+
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect((find(element, 'button.new') as HTMLButtonElement).disabled).toBe(false);
+    expect(findAll<HTMLButtonElement>(element, 'button.danger').map((b) => b.disabled)).toEqual([false, false, false]);
+    expect(find<HTMLInputElement>(element, 'input[type=file]')?.disabled).toBe(false);
+  });
+
+  it('in a suite outside the workspace, switches off adding, importing and deleting – and says why – but still reads', async () => {
+    const getFixture = vi.fn().mockResolvedValue({ entry: entry(), text: TEXT, writable: false });
+    const deleteFixture = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { element } = await open({ getFixture, deleteFixture }, { writable: false });
+
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    const add = find<HTMLButtonElement>(element, 'button.new') as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(add.title).toContain('outside the workspace');
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    expect(findAll<HTMLButtonElement>(element, 'button.danger').map((b) => b.disabled)).toEqual([true, true, true]);
+    expect(find<HTMLInputElement>(element, 'input[type=file]')?.disabled).toBe(true);
+    expect(find<HTMLButtonElement>(element, 'button.from-workspace')?.disabled).toBe(true);
+
+    add.click();
+    findAll<HTMLButtonElement>(element, 'button.danger')[0]?.click();
+    await flush(element);
+    expect(find(element, 'wb-fixture-edit')).toBeUndefined();
+    expect(deleteFixture).not.toHaveBeenCalled();
+
+    (findAll(element, 'button.open')[0] as HTMLButtonElement).click();
+    await flush(element);
+    const edit = find<WbFixtureEdit>(element, 'wb-fixture-edit') as WbFixtureEdit;
+    expect(edit.writable).toBe(false);
+    expect((find(edit, 'button.save') as HTMLButtonElement).disabled).toBe(true);
     confirm.mockRestore();
   });
 });
@@ -242,10 +280,75 @@ describe('wb-fixture-edit', () => {
     expect(revealed).toEqual([{ line: 3, col: 9 }]);
   });
 
-  it('cannot save a fixture of a suite outside the workspace', async () => {
+  it('cannot save a fixture of a file that is not writable', async () => {
     const { element } = await open({}, { doc: { file: 'Patient-p1.json', text: TEXT, format: 'json', writable: false } });
 
     expect(button(element, 'button.save').disabled).toBe(true);
     expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+  });
+
+  it('in a suite outside the workspace: checks, but the save, the name, the replace and the expectation are off, with the reason', async () => {
+    const replaceFixture = vi.fn();
+    const setFixtureExpectation = vi.fn();
+    const { element, api } = await open({ replaceFixture, setFixtureExpectation }, { writable: false, existing: ['Patient-p1.json'] });
+
+    expect(api.checkFixture).toHaveBeenCalledTimes(1);
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    expect(button(element, 'button.save').disabled).toBe(true);
+    expect(button(element, 'button.save').title).toContain('outside the workspace');
+    expect(find<HTMLInputElement>(element, 'input.name')?.disabled).toBe(true);
+    expect(find<HTMLInputElement>(element, 'input.replace')?.disabled).toBe(true);
+
+    choose(find<HTMLSelectElement>(element, 'select.expectation-select') as HTMLSelectElement, 'invalid');
+    await flush(element);
+    typeInto(find<HTMLInputElement>(element, 'input.reason') as HTMLInputElement, 'negative');
+    await vi.advanceTimersByTimeAsync(500);
+    await flush(element);
+    expect(api.checkFixture).toHaveBeenLastCalledWith('AT', expect.objectContaining({ expectation: 'invalid' }));
+    expect(button(element, 'button.save').disabled).toBe(true);
+    expect(replaceFixture).not.toHaveBeenCalled();
+    expect(setFixtureExpectation).not.toHaveBeenCalled();
+  });
+
+  it('in a suite outside the workspace, "Set only the expectation" of a file is off, and a text can be kept as a draft', async () => {
+    const setFixtureExpectation = vi.fn();
+    const keepDraft = vi.fn().mockResolvedValue({ id: 'DRAFT-0011' });
+    const { element } = await open({ setFixtureExpectation, keepDraft }, { writable: false, doc: { file: 'Patient-p1.json', text: TEXT, format: 'json', writable: true } });
+
+    choose(find<HTMLSelectElement>(element, 'select.expectation-select') as HTMLSelectElement, 'invalid');
+    await flush(element);
+    typeInto(find<HTMLInputElement>(element, 'input.reason') as HTMLInputElement, 'negative');
+    await flush(element);
+    const set = button(element, 'button.set-expectation');
+    expect(set.disabled).toBe(true);
+    expect(set.title).toContain('outside the workspace');
+    set.click();
+    button(element, 'button.keep').click();
+    await flush(element);
+
+    expect(setFixtureExpectation).not.toHaveBeenCalled();
+    expect(keepDraft).toHaveBeenCalledExactlyOnceWith({ suite: 'AT', label: 'Patient-p1.json', artifacts: [{ kind: 'fixture', name: 'Patient-p1.json', content: TEXT, expectation: 'invalid', reason: 'negative' }] });
+  });
+
+  it('a suite below the workspace has no note and everything that writes on', async () => {
+    const { element } = await open({}, { writable: true, doc: { file: 'Patient-p1.json', text: TEXT, format: 'json', writable: true } });
+
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect(find(element, '.why-off')).toBeUndefined();
+    expect(button(element, 'button.save').disabled).toBe(false);
+    expect(button(element, 'button.set-expectation').disabled).toBe(false);
+  });
+
+  it('shows any other refusal of a write as the error it is, and does not turn the editor read-only', async () => {
+    const problem = { type: 'urn:testrunner:problem:path-outside-workspace', title: 'x', status: 400, detail: 'The suite is outside the workspace' };
+    const { element } = await open({ addFixture: vi.fn().mockRejectedValue(new ApiError(400, problem)) });
+
+    button(element, 'button.save').click();
+    await flush(element);
+
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect(button(element, 'button.save').disabled).toBe(false);
+    expect(textOf(find(element, 'wb-problem') as HTMLElement)).toContain('The suite is outside the workspace');
   });
 });

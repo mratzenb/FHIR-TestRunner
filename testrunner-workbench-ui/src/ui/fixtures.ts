@@ -6,7 +6,7 @@ import type { FixtureEntry } from '../api/types';
 import { detectFormat } from '../lib/names';
 import { describeError, type Failure } from '../lib/problems';
 import { expectationPill } from '../lib/validation';
-import { base, messageList, pill } from './common';
+import { READ_ONLY_REASON, base, messageList, pill, readOnlyNote, whyOff } from './common';
 import './fixture-edit';
 import type { FixtureDoc } from './fixture-edit';
 import './import';
@@ -28,6 +28,7 @@ export class WbFixtures extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     cspNonce: { type: String },
     entries: { state: true },
     doc: { state: true },
@@ -37,6 +38,8 @@ export class WbFixtures extends LitElement {
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; if not, every control that writes is off. */
+  writable = true;
   cspNonce: string | undefined;
   entries: FixtureEntry[] = [];
   doc: FixtureDoc | undefined;
@@ -68,6 +71,7 @@ export class WbFixtures extends LitElement {
   render() {
     return html`<section>
         <h2>Fixtures of ${this.suite}</h2>
+        ${this.writable ? nothing : readOnlyNote()}
         <wb-problem .failure=${this.failure}></wb-problem>
         ${this.entries.length === 0
           ? html`<p class="muted">${this.loading ? 'Reading…' : 'No fixture in this suite yet (its Example_Instances folder).'}</p>`
@@ -77,13 +81,14 @@ export class WbFixtures extends LitElement {
             </table>`}
         ${this.conflict ? this.renderConflict(this.conflict) : nothing}
         <div class="row">
-          <button class="primary new" @click=${() => (this.doc = { text: '', format: 'json', writable: true })}>New / paste</button>
+          <button class="primary new" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => (this.doc = { text: '', format: 'json', writable: true })}>New / paste</button>
           <button @click=${() => void this.load()}>Reload</button>
+          ${whyOff(this.writable)}
         </div>
         <h3>Add by</h3>
-        <wb-import .api=${this.api} @import-text=${this.onImport}></wb-import>
+        <wb-import .api=${this.api} .disabled=${!this.writable} @import-text=${this.onImport}></wb-import>
       </section>
-      ${this.doc ? html`<wb-fixture-edit .api=${this.api} .suite=${this.suite} .doc=${this.doc} .existing=${this.entries.map((e) => e.file)} .cspNonce=${this.cspNonce} @saved=${() => void this.load()} @close=${() => (this.doc = undefined)}></wb-fixture-edit>` : nothing}`;
+      ${this.doc ? html`<wb-fixture-edit .api=${this.api} .suite=${this.suite} .writable=${this.writable} .doc=${this.doc} .existing=${this.entries.map((e) => e.file)} .cspNonce=${this.cspNonce} @saved=${() => void this.load()} @close=${() => (this.doc = undefined)}></wb-fixture-edit>` : nothing}`;
   }
 
   private renderRow(entry: FixtureEntry) {
@@ -101,7 +106,7 @@ export class WbFixtures extends LitElement {
       <td>${messageList(entry.problems, 'bad')}</td>
       <td class="row">
         <button class="open" @click=${() => this.open(entry.file)}>Open</button>
-        <button class="danger" @click=${() => this.deleteFile(entry.file, false)}>Delete</button>
+        <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file, false)}>Delete</button>
       </td>
     </tr>`;
   }
@@ -112,7 +117,7 @@ export class WbFixtures extends LitElement {
       ${messageList(conflict.users)}
       <p class="muted">Deleting it anyway makes those TestScripts fail with "No Example Instance found".</p>
       <div class="row">
-        <button class="danger force" @click=${() => this.deleteFile(conflict.file, true)}>Delete anyway</button>
+        <button class="danger force" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(conflict.file, true)}>Delete anyway</button>
         <button @click=${() => (this.conflict = undefined)}>Keep it</button>
       </div>
     </div>`;

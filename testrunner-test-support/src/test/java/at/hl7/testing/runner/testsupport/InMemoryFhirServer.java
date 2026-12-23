@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -90,6 +91,7 @@ public final class InMemoryFhirServer implements AutoCloseable {
     private final Map<String, Answer> answers = new ConcurrentHashMap<>();
     private final List<Request> requests = Collections.synchronizedList(new ArrayList<>());
     private volatile Duration delay = Duration.ZERO;
+    private volatile Consumer<Request> beforeAnswer = request -> { };
     private final AtomicInteger nextId = new AtomicInteger(1);
 
     private InMemoryFhirServer(String fhirVersion) throws Exception {
@@ -135,6 +137,16 @@ public final class InMemoryFhirServer implements AutoCloseable {
         return this;
     }
 
+    /**
+     * Calls {@code hook} on the thread that serves each request, after it is recorded and before it is answered. A test that
+     * needs requests of parallel clients in a certain order blocks here on a latch instead of relying on {@link #delay}: what a
+     * test decides by timing is flaky on a slow machine. The hook must not throw.
+     */
+    public InMemoryFhirServer beforeAnswer(Consumer<Request> hook) {
+        this.beforeAnswer = hook;
+        return this;
+    }
+
     /** The requests received, in order. */
     public List<Request> requests() {
         synchronized (requests) {
@@ -169,7 +181,9 @@ public final class InMemoryFhirServer implements AutoCloseable {
             for (HttpField field : exchange.getHeaders()) {
                 headers.computeIfAbsent(field.getName(), name -> new ArrayList<>()).add(field.getValue());
             }
-            requests.add(new Request(method, path.isEmpty() ? "/" : path, query, headers, body, bytes));
+            Request request = new Request(method, path.isEmpty() ? "/" : path, query, headers, body, bytes);
+            requests.add(request);
+            beforeAnswer.accept(request);
             if (!delay.isZero()) {
                 Thread.sleep(delay.toMillis());
             }

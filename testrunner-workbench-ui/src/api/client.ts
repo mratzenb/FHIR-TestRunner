@@ -282,8 +282,9 @@ export class ApiClient {
     return this.request('POST', `/generations/${encodeURIComponent(id)}/cancel`);
   }
 
-  listDrafts(): Promise<DraftSummary[]> {
-    return this.request('GET', '/drafts');
+  /** Only the drafts made for `suite`, if given. */
+  listDrafts(suite?: string): Promise<DraftSummary[]> {
+    return this.request('GET', suite === undefined ? '/drafts' : `/drafts?suite=${encodeURIComponent(suite)}`);
   }
   keepDraft(body: NewDraft): Promise<DraftView> {
     return this.request('POST', '/drafts', body);

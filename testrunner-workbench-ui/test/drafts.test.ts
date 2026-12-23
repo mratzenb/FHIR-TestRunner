@@ -279,13 +279,14 @@ describe('wb-drafts', () => {
   const summaries: DraftSummary[] = [
     { id: 'DRAFT-0002', suite: 'AT', generator: 'manual', label: 'kept', version: 'R4', createdAt: '2026-12-23T09:00:00Z', testScripts: 1, fixtures: 0 },
     { id: 'DRAFT-0001', suite: 'AT', generator: 'exchange', label: 'Read Patient', version: 'R4', createdAt: '2026-12-23T08:00:00Z', testScripts: 1, fixtures: 2, savedAt: '2026-12-23T08:30:00Z' },
-    { id: 'DRAFT-0003', suite: 'Other', generator: 'exchange', label: 'x', version: 'R4', createdAt: '2026-12-22T08:00:00Z', testScripts: 1, fixtures: 0 },
   ];
 
-  it('lists the drafts of the suite with their counts and whether they are saved, and says how many are of other suites', async () => {
-    const element = mount<WbDrafts>('wb-drafts', { api: fakeApi({ listDrafts: vi.fn().mockResolvedValue(summaries) }), suite: 'AT' });
+  it('asks for the drafts of the suite and lists what the workbench answered, with their counts and whether they are saved', async () => {
+    const listDrafts = vi.fn().mockResolvedValue(summaries);
+    const element = mount<WbDrafts>('wb-drafts', { api: fakeApi({ listDrafts }), suite: 'AT' });
     await flush(element);
 
+    expect(listDrafts).toHaveBeenCalledExactlyOnceWith('AT');
     const rows = findAll(element, 'tbody tr');
     expect(rows).toHaveLength(2);
     expect(textOf(rows[0] as HTMLElement)).toContain('kept text');
@@ -293,8 +294,18 @@ describe('wb-drafts', () => {
     expect(textOf(rows[1] as HTMLElement)).toContain('saved 2026-12-23T08:30:00Z');
     expect(textOf(rows[0] as HTMLElement)).toContain('not saved');
     expect(find<HTMLAnchorElement>(rows[1] as HTMLElement, 'a')?.getAttribute('href')).toBe('#/author/AT/drafts/DRAFT-0001');
-    expect(textOf(element)).toContain('1 draft of other suites is not shown');
     expect(find(element, 'wb-draft')).toBeUndefined();
+  });
+
+  it('asks again for the drafts of another suite', async () => {
+    const listDrafts = vi.fn().mockResolvedValue([]);
+    const element = mount<WbDrafts>('wb-drafts', { api: fakeApi({ listDrafts }), suite: 'AT' });
+    await flush(element);
+
+    element.suite = 'Other';
+    await flush(element);
+
+    expect(listDrafts).toHaveBeenLastCalledWith('Other');
   });
 
   it('opens the draft that the address names', async () => {
@@ -304,5 +315,67 @@ describe('wb-drafts', () => {
 
     expect(getDraft).toHaveBeenCalledWith('DRAFT-0001', false);
     expect(textOf(find(element, 'wb-draft') as HTMLElement)).toContain('Draft DRAFT-0001: Read Patient');
+  });
+
+  it('can be saved from a suite below the workspace, and says so for one that is not', async () => {
+    const api = fakeApi({ listDrafts: vi.fn().mockResolvedValue(summaries), getDraft: vi.fn().mockResolvedValue(draft()) });
+    const writable = mount<WbDrafts>('wb-drafts', { api, suite: 'AT', selected: 'DRAFT-0001' });
+    const readOnly = mount<WbDrafts>('wb-drafts', { api, suite: 'AT', selected: 'DRAFT-0001', writable: false });
+    await flush(writable);
+    await flush(readOnly);
+
+    expect(find(writable, '.read-only')).toBeUndefined();
+    expect((find(writable, 'button.save-to-suite') as HTMLButtonElement).disabled).toBe(false);
+    expect(textOf(find(readOnly, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    expect((find(readOnly, 'button.save-to-suite') as HTMLButtonElement).disabled).toBe(true);
+  });
+});
+
+describe('a draft of a suite that is outside the workspace', () => {
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it('is read, validated and edited as before, but "Save to suite" is off, with the reason next to it', async () => {
+    const getDraft = vi.fn().mockResolvedValue(draft());
+    const updateDraftArtifact = vi.fn().mockResolvedValue(draft());
+    const element = mount<WbDraft>('wb-draft', { api: fakeApi({ getDraft, updateDraftArtifact }), draftId: 'DRAFT-0001', suite: 'AT', writable: false });
+    await flush(element);
+
+    const save = find<HTMLButtonElement>(element, 'button.save-to-suite') as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    expect(save.title).toContain('outside the workspace');
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    save.click();
+    await flush(element);
+    expect(find(element, 'wb-draft-save')).toBeUndefined();
+
+    // reading, validating and editing the draft (it is kept in the workspace) stay possible
+    expect((find(element, 'button.validate') as HTMLButtonElement).disabled).toBe(false);
+    (find(element, 'button.validate') as HTMLButtonElement).click();
+    await flush(element);
+    expect(getDraft).toHaveBeenLastCalledWith('DRAFT-0001', true);
+    typeInto(find<HTMLInputElement>(element, 'input.name') as HTMLInputElement, 'TestScript-renamed.json');
+    find<HTMLInputElement>(element, 'input.name')?.dispatchEvent(new Event('change'));
+    await flush(element);
+    expect(updateDraftArtifact).toHaveBeenCalledExactlyOnceWith('DRAFT-0001', 'a1', { name: 'TestScript-renamed.json' });
+  });
+
+  it('cannot be confirmed in the list of files, whatever is ticked, and nothing is sent', async () => {
+    const saveDraft = vi.fn();
+    const element = mount<WbDraftSave>('wb-draft-save', {
+      api: fakeApi({ saveDraft }),
+      draft: draft({ artifacts: [artifact('a1', 'testscript', 'TestScript-read.json'), artifact('a2', 'fixture', 'Patient-p1.json', { exists: true })] }),
+      writable: false,
+    });
+    await flush(element);
+
+    const box = find<HTMLInputElement>(element, 'input.replace') as HTMLInputElement;
+    expect(box.disabled).toBe(true);
+    const confirm = find<HTMLButtonElement>(element, 'button.confirm') as HTMLButtonElement;
+    expect(confirm.disabled).toBe(true);
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    confirm.click();
+    await flush(element);
+
+    expect(saveDraft).not.toHaveBeenCalled();
   });
 });

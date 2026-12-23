@@ -129,5 +129,9 @@ HTTP in `AuthoringApiTest`. As decided, with these details:
   events** are `text/event-stream` – `generation-started|progress|finished|failed|stopped`, the event id the sequence number, a client that
   reconnects sends `Last-Event-ID` and gets what it missed; the stream ends with the generation. One at a time (`409`), a time limit after
   which it is cancelled and failed, a limit on the number and size of artifacts.
+* **What the front end needs to know, so it need not try:** `SuiteView.writable` – whether the folder is below the workspace; a suite outside it is read-only ([ADR-0031](0031-workbench-security.md)) and
+  the pages disable every control that writes, with the reason, while the server still refuses a write (`path-outside-workspace`). `GET /drafts?suite=<name>` lists the drafts of one suite.
+* **Known mismatch, left for P4:** the target of a generation has no field for the *text* of a CapabilityStatement – the front end sends it in `TargetSpec.reference`. No generator of this repository takes that
+  target yet ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md), [ADR-0037](0037-external-generators.md)); the contract gets a field of its own when the first one does.
 * **Not yet:** runs and their events (P3), a `…/testscripts` listing with the validation state of each file (a list says nothing about
   validation, on purpose).

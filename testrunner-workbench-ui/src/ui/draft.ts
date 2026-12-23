@@ -7,7 +7,7 @@ import { editorLanguage } from '../lib/format';
 import { describeError, type Failure } from '../lib/problems';
 import { authorHash } from '../lib/route';
 import { issueMarkers } from '../lib/validation';
-import { base, messageList, pill, tallEditor, val } from './common';
+import { READ_ONLY_REASON, base, messageList, pill, tallEditor, val, whyOff } from './common';
 import './check-panel';
 import './draft-save';
 import type { EditorMarker, WbEditor } from './editor';
@@ -35,6 +35,7 @@ export class WbDraft extends LitElement {
     api: { attribute: false },
     draftId: { type: String },
     suite: { type: String },
+    writable: { type: Boolean },
     cspNonce: { type: String },
     draft: { state: true },
     texts: { state: true },
@@ -47,6 +48,8 @@ export class WbDraft extends LitElement {
   api: ApiClient = api;
   draftId = '';
   suite = '';
+  /** Whether the suite is below the workspace; if not, the draft cannot be saved to it. */
+  writable = true;
   cspNonce: string | undefined;
   draft: DraftView | undefined;
   /** Text the author changed and has not applied yet, by artifact. */
@@ -95,12 +98,13 @@ export class WbDraft extends LitElement {
         <wb-problem .failure=${this.failure}></wb-problem>
         <div class="row">
           <button class="validate" ?disabled=${this.busy} @click=${() => void this.load(true)}>${this.busy ? 'Reading…' : 'Validate'}</button>
-          <button class="primary save-to-suite" ?disabled=${draft.artifacts.length === 0} @click=${() => (this.saving = true)}>Save to suite…</button>
+          <button class="primary save-to-suite" ?disabled=${draft.artifacts.length === 0 || !this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => (this.saving = true)}>Save to suite…</button>
           <button class="danger" @click=${this.deleteDraft}>Delete the draft</button>
+          ${whyOff(this.writable)}
         </div>
         <p class="muted">Validate asks a validator about each artifact, which takes as long as the validator does. Until then the artifacts are not validated.</p>
       </section>
-      ${this.saving ? html`<wb-draft-save .api=${this.api} .draft=${draft} @saved=${this.onSaved} @cancel=${() => (this.saving = false)}></wb-draft-save>` : nothing}
+      ${this.saving ? html`<wb-draft-save .api=${this.api} .draft=${draft} .writable=${this.writable} @saved=${this.onSaved} @cancel=${() => (this.saving = false)}></wb-draft-save>` : nothing}
       ${draft.artifacts.map((artifact) => this.renderArtifact(artifact))}`;
   }
 

@@ -9,7 +9,7 @@ import { detectFormat, suggestTestScriptName, testScriptNameProblem, type Format
 import { describeError, type Failure } from '../lib/problems';
 import { authorHash } from '../lib/route';
 import { issueMarkers, savedPill } from '../lib/validation';
-import { base, checked, pill, tallEditor, val } from './common';
+import { READ_ONLY_REASON, base, checked, pill, readOnlyNote, tallEditor, val, whyOff } from './common';
 import './check-panel';
 import type { EditorMarker, WbEditor } from './editor';
 import './editor';
@@ -36,6 +36,7 @@ export class WbTestScriptEdit extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     doc: { attribute: false },
     existing: { attribute: false },
     cspNonce: { type: String },
@@ -54,10 +55,11 @@ export class WbTestScriptEdit extends LitElement {
     savedFile: { state: true },
     failure: { state: true },
     kept: { state: true },
-    outside: { state: true },
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; if not, nothing is written to it. */
+  writable = true;
   doc: TestScriptDoc | undefined;
   /** The files of the suite, to know whether a name is taken. */
   existing: readonly string[] = [];
@@ -77,7 +79,6 @@ export class WbTestScriptEdit extends LitElement {
   savedFile: string | undefined;
   failure: Failure | undefined;
   kept: DraftView | undefined;
-  outside = false;
 
   private nameTouched = false;
   private conflict = false;
@@ -121,7 +122,6 @@ export class WbTestScriptEdit extends LitElement {
     this.savedFile = undefined;
     this.failure = undefined;
     this.kept = undefined;
-    this.outside = false;
     void this.runCheck();
   }
 
@@ -142,7 +142,7 @@ export class WbTestScriptEdit extends LitElement {
   }
 
   private get readOnly(): boolean {
-    return this.doc?.writable === false || this.outside;
+    return !this.writable || this.doc?.writable === false;
   }
 
   render() {
@@ -154,12 +154,7 @@ export class WbTestScriptEdit extends LitElement {
         <span class="pill">${this.format.toUpperCase()}</span>
         <button @click=${() => this.dispatchEvent(new CustomEvent('close'))}>Close</button>
       </div>
-      ${this.readOnly
-        ? html`<div class="box warn read-only" role="alert">
-            This suite is outside the workspace, so the workbench does not write there: it can be read and checked, not saved. Keep the text as a draft, or copy it into a suite of the workspace.
-          </div>`
-        : nothing}
-      ${file ? nothing : this.renderName()}
+      ${this.readOnly ? readOnlyNote() : nothing} ${file ? nothing : this.renderName()}
       <wb-editor
         .cspNonce=${this.cspNonce}
         .language=${editorLanguage(this.format)}
@@ -173,11 +168,12 @@ export class WbTestScriptEdit extends LitElement {
           ${this.validators.map((v) => html`<option value=${v.id} ?selected=${v.id === this.validatorId}>${v.name}</option>`)}
         </select>
         <button class="validate" ?disabled=${this.validating || this.text.trim() === ''} @click=${this.validate}>${this.validating ? 'Validating…' : 'Validate'}</button>
-        <button class="primary save" ?disabled=${!this.canSave} @click=${this.save}>${this.saving ? 'Saving…' : file ? 'Save' : 'Add to the suite'}</button>
+        <button class="primary save" ?disabled=${!this.canSave} title=${this.readOnly ? READ_ONLY_REASON : ''} @click=${this.save}>${this.saving ? 'Saving…' : file ? 'Save' : 'Add to the suite'}</button>
+        ${this.readOnly ? html`<button class="keep" ?disabled=${this.text.trim() === ''} @click=${this.keep}>Keep as draft</button>` : nothing} ${whyOff(!this.readOnly)}
       </div>
       ${this.saveHint()}
       <wb-problem .failure=${this.failure}></wb-problem>
-      ${this.failure?.kind === 'check-failed' ? html`<p><button class="keep" @click=${this.keep}>Keep as draft</button> <span class="muted">Nothing is lost and nothing enters the suite.</span></p>` : nothing}
+      ${this.failure?.kind === 'check-failed' && !this.readOnly ? html`<p><button class="keep" @click=${this.keep}>Keep as draft</button> <span class="muted">Nothing is lost and nothing enters the suite.</span></p>` : nothing}
       ${this.kept ? html`<div class="box ok kept">Kept as draft <a href=${authorHash(this.suite, 'drafts', this.kept.id)}>${this.kept.id}</a>.</div>` : nothing}
       ${this.saved ? this.renderSaved(this.saved) : nothing}
       <wb-validation .view=${this.validation}></wb-validation>
@@ -192,9 +188,9 @@ export class WbTestScriptEdit extends LitElement {
       <label class="grow">File name – TestScript-&lt;name&gt;.json or .xml</label>
     </div>
     <div class="row">
-      <input class="grow mono name" .value=${this.name} placeholder=${suggestTestScriptName(this.check?.suggestedName, this.format)} @input=${(e: Event) => this.onName(val(e))} />
+      <input class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestTestScriptName(this.check?.suggestedName, this.format)} @input=${(e: Event) => this.onName(val(e))} />
       ${exists
-        ? html`<label class="row"><input type="checkbox" class="replace" .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>`
+        ? html`<label class="row"><input type="checkbox" class="replace" ?disabled=${this.readOnly} .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>`
         : nothing}
     </div>
     ${this.nameProblem && this.name !== '' ? html`<p class="warn">${this.nameProblem}</p>` : nothing}`;
@@ -291,10 +287,7 @@ export class WbTestScriptEdit extends LitElement {
       this.dispatchEvent(new CustomEvent('saved', { detail: saved, bubbles: true, composed: true }));
     } catch (e) {
       this.failure = describeError(e);
-      if (e instanceof ApiError) {
-        if (e.kind === 'path-outside-workspace') this.outside = true;
-        if (e.kind === 'conflict') this.conflict = true;
-      }
+      if (e instanceof ApiError && e.kind === 'conflict') this.conflict = true;
     } finally {
       this.saving = false;
     }

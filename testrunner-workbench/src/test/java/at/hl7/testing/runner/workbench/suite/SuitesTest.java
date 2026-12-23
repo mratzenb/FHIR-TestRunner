@@ -64,6 +64,17 @@ class SuitesTest {
     }
 
     @Test
+    void theWorkbenchMayWriteInASuiteBelowTheWorkspaceAndSaysItMayNotInOneOutsideIt(@TempDir Path outside) {
+        SuiteView inside = suites.create(suite("in", "r4"));
+        SuiteView external = suites.create(new Suite("out", outside.toString(), "R4", List.of(), null, null));
+
+        assertThat(inside.writable()).isTrue();
+        assertThat(external.writable()).as("ADR-0031: a suite outside the workspace is read, never written").isFalse();
+        assertThat(suites.list()).extracting(SuiteView::name, SuiteView::writable).containsExactlyInAnyOrder(
+                org.assertj.core.groups.Tuple.tuple("in", true), org.assertj.core.groups.Tuple.tuple("out", false));
+    }
+
+    @Test
     void aSuiteWithoutANameIsNamedAfterItsFolderAndMayNotExistYet() {
         SuiteView created = suites.create(new Suite(null, "suites/New-Suite", null, null, null, null));
 

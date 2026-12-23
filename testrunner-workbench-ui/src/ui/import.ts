@@ -2,7 +2,7 @@ import { LitElement, html } from 'lit';
 import { api } from '../api/instance';
 import type { ApiClient } from '../api/client';
 import { describeError, type Failure } from '../lib/problems';
-import { base, readFileText, val } from './common';
+import { READ_ONLY_REASON, base, readFileText, val, whyOff } from './common';
 import './problem';
 
 /** What was imported: the text, and the name of the file it came from. */
@@ -18,20 +18,23 @@ export interface Imported {
  */
 export class WbImport extends LitElement {
   static styles = [base];
-  static properties = { api: { attribute: false }, path: { state: true }, failure: { state: true }, busy: { state: true } };
+  static properties = { api: { attribute: false }, disabled: { type: Boolean }, path: { state: true }, failure: { state: true }, busy: { state: true } };
   api: ApiClient = api;
+  /** Off in a suite that cannot be written: importing is adding. */
+  disabled = false;
   path = '';
   failure: Failure | undefined;
   busy = false;
 
   render() {
     return html`<div class="row import">
-        <label class="row">Upload a file <input type="file" accept=".json,.xml,application/json,application/xml,text/xml" @change=${this.upload} /></label>
+        <label class="row">Upload a file <input type="file" ?disabled=${this.disabled} accept=".json,.xml,application/json,application/xml,text/xml" @change=${this.upload} /></label>
         <label class="row grow">
           or one of the workspace
-          <input class="grow mono path" placeholder="path below the workspace" .value=${this.path} @input=${(e: Event) => (this.path = val(e))} @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && void this.fromWorkspace()} />
+          <input class="grow mono path" ?disabled=${this.disabled} placeholder="path below the workspace" .value=${this.path} @input=${(e: Event) => (this.path = val(e))} @keydown=${(e: KeyboardEvent) => e.key === 'Enter' && !this.disabled && void this.fromWorkspace()} />
         </label>
-        <button class="from-workspace" ?disabled=${this.busy || this.path.trim() === ''} @click=${this.fromWorkspace}>Read it</button>
+        <button class="from-workspace" ?disabled=${this.disabled || this.busy || this.path.trim() === ''} title=${this.disabled ? READ_ONLY_REASON : ''} @click=${this.fromWorkspace}>Read it</button>
+        ${whyOff(!this.disabled)}
       </div>
       <wb-problem .failure=${this.failure}></wb-problem>`;
   }

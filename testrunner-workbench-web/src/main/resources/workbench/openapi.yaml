@@ -1000,6 +1000,12 @@ paths:
       tags: [drafts]
       operationId: listDrafts
       summary: The drafts, newest first
+      parameters:
+        - name: suite
+          in: query
+          required: false
+          description: Only the drafts made for this suite
+          schema: {type: string}
       responses:
         '200':
           description: The drafts
@@ -1416,11 +1422,16 @@ components:
 
     SuiteView:
       type: object
-      required: [name, path, exists, fhirVersion, igs]
+      required: [name, path, exists, writable, fhirVersion, igs]
       properties:
         name: {type: string}
         path: {type: string}
         exists: {type: boolean}
+        writable:
+          type: boolean
+          description: |
+            Whether the workbench may write in the suite's folder (TestScripts, fixtures, a draft that is saved): it is below the
+            workspace (ADR-0031). A suite outside the workspace is read, never written – a write is refused with `path-outside-workspace`.
         fhirVersion: {type: string}
         igs:
           type: array

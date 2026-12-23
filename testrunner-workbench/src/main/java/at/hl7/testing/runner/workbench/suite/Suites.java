@@ -273,8 +273,9 @@ public final class Suites {
                 exists = false;
             }
         }
-        return new SuiteView(suite.name(), suite.path() == null ? "" : suite.path(), exists, suite.fhirVersion(),
-                suite.igs(), suite.server(), suite.note());
+        boolean writable = suite.path() != null && !suite.path().isBlank() && !Path.of(suite.path()).isAbsolute();
+        return new SuiteView(suite.name(), suite.path() == null ? "" : suite.path(), exists, writable,
+                suite.fhirVersion(), suite.igs(), suite.server(), suite.note());
     }
 
     private Suite normalize(Suite suite, List<IgEntry> igEntries, List<ServerProfile> servers) {

@@ -102,8 +102,9 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
   dropped `jackson-dataformat-yaml` from the exec jar while all tests passed): smoke-test the exec jar after changing dependencies.
 * Front end P2: routes `#/validators` and `#/author/<suite>/<testscripts|fixtures|drafts|generate>/<draftId>`; the generator form is drawn from the declared options (`lib/options`), a
   generation is followed by `lib/follow` (`EventSource`, polling fallback, injectable in tests), file names are checked client-side with the rules of ADR-0031 (`lib/names`) and again by the server;
-  `wb-editor` has `markers` (line findings). Known contract gaps: `SuiteView` has no `writable` (a read-only suite is learned from a 400), `GET /drafts` has no suite filter (filtered client-side), a
-  CapabilityStatement text is sent as `TargetSpec.reference`. Not verified in a real browser yet.
+  `wb-editor` has `markers` (line findings). A suite outside the workspace has `SuiteView.writable = false`: every writing control is **disabled with its reason**, not hidden (`READ_ONLY_REASON`,
+  `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. Known contract mismatch (P4, ADR-0030 update): a
+  CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form. Not verified in a real browser yet.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
   A browser run (Chrome headless + puppeteer-core, `pierce` selectors do not cross a descendant combinator – walk shadow roots by hand) is how
   the whole was verified once; it is not part of `verify`.

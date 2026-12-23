@@ -334,6 +334,19 @@ class DraftsTest {
     }
 
     @Test
+    void theListCanBeNarrowedToTheDraftsOfOneSuiteAndShowsAllOtherwise() {
+        fixture.workbench.suites().create(new Suite("s2", "s2", "R4", List.of(), null, null));
+        DraftView first = draft(fake(1, false));
+        DraftView other = drafts.create("s2", "fake", "1.0", "Fake – other", FhirVersion.R4, Map.of(), null, "x",
+                fake(1, false), Set.of());
+
+        assertThat(drafts.list()).extracting(DraftSummary::id).containsExactlyInAnyOrder(first.id(), other.id());
+        assertThat(drafts.list("s1")).extracting(DraftSummary::id).containsExactly(first.id());
+        assertThat(drafts.list("s2")).extracting(DraftSummary::id).containsExactly(other.id());
+        assertThat(drafts.list("nobody")).isEmpty();
+    }
+
+    @Test
     void aSuiteOutsideTheWorkspaceIsNeverWrittenTo() {
         fixture.workbench.suites().create(new Suite("external", outside.toString(), "R4", List.of(), null, null));
         DraftView draft = drafts.create("external", "fake", "1.0", "x", FhirVersion.R4, Map.of(), null, "x", fake(1, false),

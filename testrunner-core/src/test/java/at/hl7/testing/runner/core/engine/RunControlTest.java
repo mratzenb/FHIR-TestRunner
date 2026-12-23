@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static at.hl7.testing.runner.core.engine.Scripts.op;
 import static at.hl7.testing.runner.core.engine.Scripts.responseCode;
@@ -119,10 +121,32 @@ class RunControlTest extends EngineTestBase {
 
     @Test
     void failFastLetsTheRunningTestScriptsFinishInParallel() {
-        server.delay(Duration.ofMillis(100));
+        // The order is decided by latches, not by delays: a answers only once b is running, and b's second request
+        // only once a has ended with FAIL – so c and d cannot be started before fail-fast has stopped the run.
+        CountDownLatch bRunning = new CountDownLatch(1);
+        CountDownLatch aFailed = new CountDownLatch(1);
+        server.beforeAnswer(request -> {
+            switch (String.valueOf(request.query())) {
+                case "t=b-1" -> bRunning.countDown();
+                case "t=a-1" -> await(bRunning);
+                case "t=b-2" -> await(aFailed);
+                default -> { }
+            }
+        });
+        harness.listener(new RunListener() {
+            @Override
+            public void testScriptFinished(RunInfo run, TestScriptResult result) {
+                if (result.outcome() == Outcome.FAIL) {
+                    aFailed.countDown();
+                }
+            }
+        });
         // discovery sorts by file name: a-fails comes first
-        harness.add("a-fails", script().test(test("t", op("capabilities"), responseCode("500"))).build());
-        for (String name : List.of("b", "c", "d")) {
+        harness.add("a-fails", script().test(test("t", op("search", "Patient", null, null, "?t=a-1", null),
+                responseCode("500"))).build());
+        harness.add("b", script().test(test("t", op("search", "Patient", null, null, "?t=b-1", null),
+                op("search", "Patient", null, null, "?t=b-2", null))).build());
+        for (String name : List.of("c", "d")) {
             harness.add(name, script().test(test("t", op("capabilities"), op("capabilities"))).build());
         }
 
@@ -132,6 +156,15 @@ class RunControlTest extends EngineTestBase {
         assertThat(run.testScripts().get(1).outcome()).as("running when the first one failed").isEqualTo(Outcome.PASS);
         assertThat(run.testScripts().subList(2, 4)).extracting(TestScriptResult::outcome)
                 .containsExactly(Outcome.SKIP, Outcome.SKIP);
+    }
+
+    /** Waits for the other side; a test that is wrong fails on its assertions after the limit, it does not hang. */
+    private static void await(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     @Test

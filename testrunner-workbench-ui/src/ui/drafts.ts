@@ -4,7 +4,7 @@ import type { ApiClient } from '../api/client';
 import type { DraftSummary } from '../api/types';
 import { describeError, type Failure } from '../lib/problems';
 import { authorHash } from '../lib/route';
-import { base } from './common';
+import { base, readOnlyNote } from './common';
 import './draft';
 import './problem';
 
@@ -17,6 +17,7 @@ export class WbDrafts extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     selected: { type: String },
     cspNonce: { type: String },
     drafts: { state: true },
@@ -25,6 +26,8 @@ export class WbDrafts extends LitElement {
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; a draft of a suite that is not cannot be saved to it. */
+  writable = true;
   /** The id of the draft that is open. */
   selected = '';
   cspNonce: string | undefined;
@@ -39,7 +42,7 @@ export class WbDrafts extends LitElement {
   private async load(): Promise<void> {
     this.loading = true;
     try {
-      this.drafts = await this.api.listDrafts();
+      this.drafts = await this.api.listDrafts(this.suite);
       this.failure = undefined;
     } catch (e) {
       this.failure = describeError(e);
@@ -49,10 +52,10 @@ export class WbDrafts extends LitElement {
   }
 
   render() {
-    const mine = this.drafts.filter((d) => d.suite === this.suite);
-    const others = this.drafts.length - mine.length;
+    const mine = this.drafts;
     return html`<section>
         <h2>Drafts of ${this.suite}</h2>
+        ${this.writable ? nothing : readOnlyNote()}
         <wb-problem .failure=${this.failure}></wb-problem>
         ${mine.length === 0
           ? html`<p class="muted">${this.loading ? 'Reading…' : 'No draft for this suite. A draft is what a generator made, or text that did not pass the checks and was kept.'}</p>`
@@ -60,7 +63,6 @@ export class WbDrafts extends LitElement {
               <thead><tr><th>Draft</th><th>Made by</th><th>Label</th><th>Contents</th><th>Created</th><th>State</th></tr></thead>
               <tbody>${mine.map((draft) => this.renderRow(draft))}</tbody>
             </table>`}
-        ${others > 0 ? html`<p class="muted">${others} draft${others === 1 ? '' : 's'} of other suites ${others === 1 ? 'is' : 'are'} not shown.</p>` : nothing}
         <p><button @click=${() => void this.load()}>Reload</button></p>
       </section>
       ${this.selected !== ''
@@ -68,6 +70,7 @@ export class WbDrafts extends LitElement {
             .api=${this.api}
             .draftId=${this.selected}
             .suite=${this.suite}
+            .writable=${this.writable}
             .cspNonce=${this.cspNonce}
             @changed=${() => void this.load()}
             @deleted=${this.onDeleted}

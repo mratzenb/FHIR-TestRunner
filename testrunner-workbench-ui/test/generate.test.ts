@@ -175,6 +175,18 @@ describe('wb-generate', () => {
     expect(textOf(find(element, 'wb-generation-run') as HTMLElement)).toContain('GEN-1');
   });
 
+  it('says that the generators make a draft only for a suite outside the workspace', async () => {
+    const element = mount<WbGenerate>('wb-generate', { api: fakeApi({ listGenerators: vi.fn().mockResolvedValue([generator()]) }), suite: 'Package', writable: false, eventSource: undefined });
+    await flush(element);
+
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('cannot be saved to this suite');
+    typeInto(find<HTMLInputElement>(element, 'input.target-reference') as HTMLInputElement, 'http://x/P');
+    typeInto(find<HTMLInputElement>(element, '[data-option="title"] input') as HTMLInputElement, 'T');
+    await flush(element);
+    expect((find(element, 'button.start') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('does not start with a required option empty or a seed that is not a number', async () => {
     const { element } = await open([generator()]);
     typeInto(find<HTMLInputElement>(element, 'input.target-reference') as HTMLInputElement, 'http://x/P');
@@ -301,7 +313,11 @@ describe('wb-suggestions', () => {
     const assertionSuggestions = vi.fn().mockResolvedValue(suggestions);
     const api = fakeApi({
       assertionSuggestions,
-      listSuites: vi.fn().mockResolvedValue([{ name: 'AT', path: 'AT', exists: true, fhirVersion: 'R4', igs: [] }, { name: 'Other', path: 'o', exists: true, fhirVersion: 'R5', igs: [] }]),
+      listSuites: vi.fn().mockResolvedValue([
+        { name: 'AT', path: 'AT', exists: true, writable: true, fhirVersion: 'R4', igs: [] },
+        { name: 'Other', path: 'o', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
+        { name: 'Package', path: '/opt/p', exists: true, writable: false, fhirVersion: 'R4', igs: [] },
+      ]),
       startGeneration,
       getGeneration: vi.fn().mockResolvedValue(generation('running', { id: 'GEN-9' })),
     });
@@ -350,6 +366,20 @@ describe('wb-suggestions', () => {
       options: { assertions: 'status\ncontentType\nvariable', fixtureSource: 'response', dropServerAssigned: 'false', name: 'read-patient' },
     });
     expect(textOf(find(element, 'wb-generation-run') as HTMLElement)).toContain('GEN-9');
+  });
+
+  it('says that a draft for a suite outside the workspace can be made but not saved to it, and still starts', async () => {
+    const { element, startGeneration } = await open();
+    expect(find(element, 'p.read-only')).toBeUndefined();
+
+    choose(find<HTMLSelectElement>(element, 'select.suite') as HTMLSelectElement, 'Package');
+    await flush(element);
+    expect(textOf(find(element, 'p.read-only') as HTMLElement)).toContain('outside the workspace');
+    expect(textOf(find(element, 'p.read-only') as HTMLElement)).toContain('not saved to it');
+    (find(element, 'button.start') as HTMLButtonElement).click();
+    await flush(element);
+
+    expect(startGeneration).toHaveBeenCalledWith(expect.objectContaining({ suite: 'Package' }));
   });
 
   it('cannot start with nothing ticked', async () => {

@@ -44,7 +44,7 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   * **`testrunner-workbench-generator-api`** (new module): the contract of a generator ([ADR-0037](docs/adr/0037-external-generators.md)) –
     fixtures, text results, long-running generations with progress and cancel – with a **contract test kit** and a fake generator in its
     test-jar, so a library of another project can be adapted without depending on the services. No adapter exists yet.
-  * **API and front end**: the routes under `/validators`, `/suites/{suite}/testscripts|fixtures`, `/generators`, `/generations` (server-sent
+  * **API and front end** (a suite says whether it is `writable` – below the workspace – so the pages disable what would be refused): the routes under `/validators`, `/suites/{suite}/testscripts|fixtures`, `/generators`, `/generations` (server-sent
     events), `/drafts` and `/workspace/files`, in `openapi.yaml`; new pages *Author* and *Validators*, additions to *Explore*
     ([configuration](docs/configuration.md#workbench): `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`).
   * Core, additive: **`TestScriptInspector`** – what a run would say about a TestScript, without a run and without stopping at the first

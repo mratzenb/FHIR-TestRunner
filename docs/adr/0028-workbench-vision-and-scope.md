@@ -181,5 +181,7 @@ and the services, the API and the front end grow; the CLI and its images change 
   route of an exchange. **The lab still calls `Probe` and `LabScript`.**
 * **Found on the way, fixed because it is tightly coupled:** the checks a run applies before sending were not reachable without a suite
   and stopped at the first missing fixture – hence the inspector; the contract kit found that the generator of this repository ignored the limit of artifacts.
+* **Not verified in a browser:** unlike P1, the P2 pages are covered by the front end's tests (Vitest, jsdom; CodeMirror stood in for, except the line markers) and the API by real HTTP in `AuthoringApiTest`, the executable jar
+  was smoke-tested with `curl` (the link, the generators, a check) – nobody has clicked through *Author* under the strict CSP yet. That is the first thing to do before P3 builds on these pages.
 * **Not verified here:** the managed validator was exercised against the fake validator (process and server), not the real
   `validator_cli.jar` in CI – `RealValidatorIT` covers the managed modes, and the negative control of a validator is a test of its own.

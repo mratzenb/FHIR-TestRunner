@@ -37,6 +37,11 @@ Desktop or Colima the Docker socket is not at `/var/run/docker.sock` and the IT 
 HAPI ignores the body id of a conditional update, so D1-like request bugs need the in-memory server's stricter
 answers (`InMemoryFhirServer` returns 400 for a differing body id).
 
+**Order by latches, not by delays.** A test that decides who is first by `delay` or `sleep` is flaky on a loaded machine (`RunControlTest.failFastLetsTheRunningTestScriptsFinishInParallel` was: a 100 ms head start of
+the failing TestScript was not enough, so the next one was started before fail-fast stopped the run). Block in `InMemoryFhirServer.beforeAnswer` on a `CountDownLatch`, release it from a `RunListener`
+(`testScriptFinished` is called after fail-fast has acted), wait with a limit (10 s) so a wrong test fails instead of hanging – and check a suspect test by repeating it (`@RepeatedTest(60)`) next to CPU-heavy
+processes before trusting it. Time limits that are the subject of the test (`RunControlTest.LIMIT`) still use real time.
+
 Naming: unit tests `*Test` (surefire), integration tests `*IT` (failsafe). Test methods describe behaviour
 (`crashedServerFallsBackToOneProcessPerValidationAndIsNotRestarted`). JUnit 5 + AssertJ; `@TempDir` for files.
 
@@ -99,7 +104,7 @@ Only Java SE + Jetty: no `com.sun.net.httpserver` (the compiler rejects it).
   Organization and transaction/batch), `baseUrl()`, `close()` (AutoCloseable). Supports create (201 + Location/ETag), read, vread,
   update, delete, history, crude search (all values contained in the JSON, a token `system|value` split into both;
   `_`-params ignored), conditional delete,
-  conditional update (`PUT [type]?query`: 201 no match, 200 one match, 400 other body id, 412 several matches), `delay(Duration)` (every answer after a pause, for timeouts),
+  conditional update (`PUT [type]?query`: 201 no match, 200 one match, 400 other body id, 412 several matches), `delay(Duration)` (every answer after a pause, for timeouts), `beforeAnswer(Consumer<Request>)` (a hook on the serving thread after the request is recorded and before it is answered – block on a latch there to put requests of parallel clients in a fixed order),
   `metadata`, batch/transaction (empty response Bundle), XML create (id rewritten, not stored). Hooks:
   `on(method, path, Answer.json(status, body))` fixes an answer (`Answer.bytes(status, contentType, byte[])` for a
   binary, e.g. a PDF); `requests()` (method, path, query, headers, body, `bytes`; `header(name)`), `requestLines()`

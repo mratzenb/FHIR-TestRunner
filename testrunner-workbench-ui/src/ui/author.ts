@@ -5,7 +5,7 @@ import type { ApiClient } from '../api/client';
 import type { SuiteView } from '../api/types';
 import { describeError, type Failure } from '../lib/problems';
 import { AUTHOR_SECTIONS, authorHash, parseAuthorRoute, type AuthorRoute, type AuthorSection } from '../lib/route';
-import { base, val } from './common';
+import { READ_ONLY_REASON, base, val } from './common';
 import './drafts';
 import './fixtures';
 import './generate';
@@ -75,22 +75,23 @@ export class WbAuthor extends LitElement {
                 </select>
               </label>
               ${suite ? html`<span class="muted mono">${suite.path}${suite.exists ? '' : ' (does not exist yet)'} · FHIR ${suite.fhirVersion} · ${suite.igs.length} IG${suite.igs.length === 1 ? '' : 's'}</span>` : nothing}
+              ${suite && !suite.writable ? html`<span class="pill warn read-only-pill" title=${READ_ONLY_REASON}>read only</span>` : nothing}
             </div>
             ${suite ? html`<nav class="row sections">${AUTHOR_SECTIONS.map((s) => html`<a href=${authorHash(suite.name, s)} class=${s === section ? 'pill ok' : 'pill'}>${TITLES[s]}</a>`)}</nav>` : nothing}`}
       </section>
-      ${suite ? keyed(suite.name, this.renderSection(suite.name, section)) : nothing}`;
+      ${suite ? keyed(suite.name, this.renderSection(suite, section)) : nothing}`;
   }
 
-  private renderSection(suite: string, section: AuthorSection) {
+  private renderSection(suite: SuiteView, section: AuthorSection) {
     switch (section) {
       case 'fixtures':
-        return html`<wb-fixtures .api=${this.api} .suite=${suite} .cspNonce=${this.cspNonce}></wb-fixtures>`;
+        return html`<wb-fixtures .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .cspNonce=${this.cspNonce}></wb-fixtures>`;
       case 'drafts':
-        return html`<wb-drafts .api=${this.api} .suite=${suite} .selected=${this.route.id ?? ''} .cspNonce=${this.cspNonce}></wb-drafts>`;
+        return html`<wb-drafts .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .selected=${this.route.id ?? ''} .cspNonce=${this.cspNonce}></wb-drafts>`;
       case 'generate':
-        return html`<wb-generate .api=${this.api} .suite=${suite}></wb-generate>`;
+        return html`<wb-generate .api=${this.api} .suite=${suite.name} .writable=${suite.writable}></wb-generate>`;
       default:
-        return html`<wb-testscripts .api=${this.api} .suite=${suite} .cspNonce=${this.cspNonce}></wb-testscripts>`;
+        return html`<wb-testscripts .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .cspNonce=${this.cspNonce}></wb-testscripts>`;
     }
   }
 }

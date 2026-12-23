@@ -8,6 +8,7 @@ import at.hl7.testing.runner.workbench.generate.SaveDraft;
 import at.hl7.testing.runner.workbench.generate.SavedDraft;
 import at.hl7.testing.runner.workbench.generate.UpdateArtifact;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -38,8 +39,8 @@ class DraftsController {
 
     @GetMapping
     @Nonnull
-    List<DraftSummary> list() {
-        return drafts.list();
+    List<DraftSummary> list(@RequestParam(required = false) @Nullable String suite) {
+        return drafts.list(suite);
     }
 
     @PostMapping

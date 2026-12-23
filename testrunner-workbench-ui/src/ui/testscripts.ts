@@ -5,7 +5,7 @@ import type { TestScriptEntry } from '../api/types';
 import { detectFormat } from '../lib/names';
 import { describeError, type Failure } from '../lib/problems';
 import { checkPill } from '../lib/validation';
-import { base, pill } from './common';
+import { READ_ONLY_REASON, base, pill, readOnlyNote, whyOff } from './common';
 import './import';
 import type { Imported } from './import';
 import './problem';
@@ -21,6 +21,7 @@ export class WbTestScripts extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    writable: { type: Boolean },
     cspNonce: { type: String },
     entries: { state: true },
     doc: { state: true },
@@ -29,6 +30,8 @@ export class WbTestScripts extends LitElement {
   };
   api: ApiClient = api;
   suite = '';
+  /** Whether the suite is below the workspace; if not, every control that writes is off. */
+  writable = true;
   cspNonce: string | undefined;
   entries: TestScriptEntry[] = [];
   doc: TestScriptDoc | undefined;
@@ -58,6 +61,7 @@ export class WbTestScripts extends LitElement {
   render() {
     return html`<section>
         <h2>TestScripts of ${this.suite}</h2>
+        ${this.writable ? nothing : readOnlyNote()}
         <wb-problem .failure=${this.failure}></wb-problem>
         ${this.entries.length === 0
           ? html`<p class="muted">${this.loading ? 'Reading…' : 'No TestScript in this suite yet.'}</p>`
@@ -67,13 +71,14 @@ export class WbTestScripts extends LitElement {
             </table>
             <p class="muted">The state is the read and the check, as a run would do them before it sends. Validation is asked for in the editor.</p>`}
         <div class="row">
-          <button class="primary new" @click=${() => (this.doc = { text: '', format: 'json', writable: true })}>New / paste</button>
+          <button class="primary new" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => (this.doc = { text: '', format: 'json', writable: true })}>New / paste</button>
           <button @click=${() => void this.load()}>Reload</button>
+          ${whyOff(this.writable)}
         </div>
         <h3>Add by</h3>
-        <wb-import .api=${this.api} @import-text=${this.onImport}></wb-import>
+        <wb-import .api=${this.api} .disabled=${!this.writable} @import-text=${this.onImport}></wb-import>
       </section>
-      ${this.doc ? html`<wb-testscript-edit .api=${this.api} .suite=${this.suite} .doc=${this.doc} .existing=${this.entries.map((e) => e.file)} .cspNonce=${this.cspNonce} @saved=${() => void this.load()} @close=${() => (this.doc = undefined)}></wb-testscript-edit>` : nothing}`;
+      ${this.doc ? html`<wb-testscript-edit .api=${this.api} .suite=${this.suite} .writable=${this.writable} .doc=${this.doc} .existing=${this.entries.map((e) => e.file)} .cspNonce=${this.cspNonce} @saved=${() => void this.load()} @close=${() => (this.doc = undefined)}></wb-testscript-edit>` : nothing}`;
   }
 
   private renderRow(entry: TestScriptEntry) {
@@ -88,7 +93,7 @@ export class WbTestScripts extends LitElement {
       <td class="wrap">${detail}${counts ? html`<div class="muted">${counts}</div>` : nothing}</td>
       <td class="row">
         <button class="open" @click=${() => this.open(entry.file)}>Open</button>
-        <button class="danger" @click=${() => this.deleteFile(entry.file)}>Delete</button>
+        <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file)}>Delete</button>
       </td>
     </tr>`;
   }

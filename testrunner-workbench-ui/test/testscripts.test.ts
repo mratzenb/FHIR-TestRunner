@@ -242,22 +242,67 @@ describe('wb-testscript-edit', () => {
     expect(find<HTMLAnchorElement>(element, '.kept a')?.getAttribute('href')).toBe('#/author/AT/drafts/DRAFT-0009');
   });
 
-  it('cannot save a suite outside the workspace and says why', async () => {
+  it('cannot save a file that is not writable and says why', async () => {
     const { element } = await open({}, { doc: { file: 'TestScript-read.json', text: TEXT, format: 'json', writable: false } });
 
     expect(button(element, 'button.save').disabled).toBe(true);
     expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
   });
 
-  it('turns read-only when a write is refused as outside the workspace (400)', async () => {
+  it('in a suite outside the workspace: reads, checks and validates, but every control that writes is off, with the reason', async () => {
+    const replaceTestScript = vi.fn();
+    const validateTestScript = vi.fn().mockResolvedValue(validation('valid'));
+    const { element, api } = await open({ replaceTestScript, validateTestScript }, { writable: false, doc: { file: 'TestScript-read.json', text: TEXT, format: 'json', writable: true } });
+
+    expect(api.checkTestScript).toHaveBeenCalledTimes(1);
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    const save = button(element, 'button.save');
+    expect(save.disabled).toBe(true);
+    expect(save.title).toContain('outside the workspace');
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    save.click();
+    await flush(element);
+    expect(replaceTestScript).not.toHaveBeenCalled();
+
+    typeText(element, `${TEXT} `);
+    await vi.advanceTimersByTimeAsync(500);
+    await flush(element);
+    expect(api.checkTestScript).toHaveBeenCalledTimes(2);
+    button(element, 'button.validate').click();
+    await flush(element);
+    expect(validateTestScript).toHaveBeenCalledTimes(1);
+    expect(button(element, 'button.save').disabled).toBe(true);
+  });
+
+  it('in a suite outside the workspace, a text can still be kept as a draft', async () => {
+    const keepDraft = vi.fn().mockResolvedValue({ id: 'DRAFT-0010' });
+    const { element } = await open({ keepDraft }, { writable: false, doc: { file: 'TestScript-read.json', text: TEXT, format: 'json', writable: true } });
+
+    button(element, 'button.keep').click();
+    await flush(element);
+
+    expect(keepDraft).toHaveBeenCalledExactlyOnceWith({ suite: 'AT', label: 'TestScript-read.json', artifacts: [{ kind: 'testscript', name: 'TestScript-read.json', content: TEXT }] });
+    expect(find<HTMLAnchorElement>(element, '.kept a')?.getAttribute('href')).toBe('#/author/AT/drafts/DRAFT-0010');
+  });
+
+  it('a suite that can be written has no note and no switched-off control', async () => {
+    const { element } = await open({}, { writable: true });
+
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect(find(element, '.why-off')).toBeUndefined();
+    expect(find(element, 'button.keep')).toBeUndefined();
+    expect(button(element, 'button.save').disabled).toBe(false);
+  });
+
+  it('shows any other refusal of a write as the error it is, and does not turn the editor read-only', async () => {
     const problem = { type: 'urn:testrunner:problem:path-outside-workspace', title: 'x', status: 400, detail: 'The suite is outside the workspace' };
     const { element } = await open({ addTestScript: vi.fn().mockRejectedValue(new ApiError(400, problem)) });
 
     button(element, 'button.save').click();
     await flush(element);
 
-    expect(find(element, '.read-only')).toBeDefined();
-    expect(button(element, 'button.save').disabled).toBe(true);
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect(button(element, 'button.save').disabled).toBe(false);
     expect(textOf(find(element, 'wb-problem') as HTMLElement)).toContain('The suite is outside the workspace');
   });
 
@@ -279,9 +324,9 @@ describe('wb-testscripts', () => {
     { file: 'TestScript-broken.xml', state: 'unreadable', tests: 0, problems: 1, warnings: 0, message: 'Not a TestScript', size: 5, modified: '2026-12-23T10:00:00Z' },
   ];
 
-  async function open(extra: Record<string, unknown> = {}) {
+  async function open(extra: Record<string, unknown> = {}, props: Partial<WbTestScripts> = {}) {
     const methods = { listTestScripts: vi.fn().mockResolvedValue(entries), listValidators: vi.fn().mockResolvedValue([]), checkTestScript: vi.fn().mockResolvedValue(checked()), ...extra };
-    const element = mount<WbTestScripts>('wb-testscripts', { api: fakeApi(methods), suite: 'AT' });
+    const element = mount<WbTestScripts>('wb-testscripts', { api: fakeApi(methods), suite: 'AT', ...props });
     await flush(element);
     return { element, methods };
   }
@@ -386,5 +431,51 @@ describe('wb-testscripts', () => {
     const { element } = await open({ listTestScripts: vi.fn().mockRejectedValue(new ApiError(404, problem)) });
 
     expect(textOf(element)).toContain('No suite Nope');
+  });
+
+  it('in a suite below the workspace, every control that writes is on', async () => {
+    const { element } = await open({}, { writable: true });
+
+    expect(find(element, '.read-only')).toBeUndefined();
+    expect((find(element, 'button.new') as HTMLButtonElement).disabled).toBe(false);
+    expect(findAll<HTMLButtonElement>(element, 'button.danger').map((b) => b.disabled)).toEqual([false, false, false]);
+    expect(find<HTMLInputElement>(element, 'input[type=file]')?.disabled).toBe(false);
+    expect(find<HTMLInputElement>(element, 'input.path')?.disabled).toBe(false);
+  });
+
+  it('in a suite outside the workspace, switches off adding, importing and deleting – and says why – but still reads', async () => {
+    const getTestScript = vi.fn().mockResolvedValue({ file: 'TestScript-read.json', format: 'json', text: TEXT, size: 1, modified: '2026-12-23T10:00:00Z', writable: false });
+    const deleteTestScript = vi.fn();
+    const workspaceFile = vi.fn();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const { element } = await open({ getTestScript, deleteTestScript, workspaceFile }, { writable: false });
+
+    expect(textOf(find(element, '.read-only') as HTMLElement)).toContain('outside the workspace');
+    const add = find<HTMLButtonElement>(element, 'button.new') as HTMLButtonElement;
+    expect(add.disabled).toBe(true);
+    expect(add.title).toContain('outside the workspace');
+    expect(textOf(find(element, '.why-off') as HTMLElement)).toContain('outside the workspace');
+    expect(findAll<HTMLButtonElement>(element, 'button.danger').map((b) => b.disabled)).toEqual([true, true, true]);
+    expect(find<HTMLInputElement>(element, 'input[type=file]')?.disabled).toBe(true);
+    expect(find<HTMLInputElement>(element, 'input.path')?.disabled).toBe(true);
+    expect(find<HTMLButtonElement>(element, 'button.from-workspace')?.disabled).toBe(true);
+
+    add.click();
+    findAll<HTMLButtonElement>(element, 'button.danger')[0]?.click();
+    typeInto(find<HTMLInputElement>(element, 'input.path') as HTMLInputElement, 'in/a.json');
+    find<HTMLButtonElement>(element, 'button.from-workspace')?.click();
+    await flush(element);
+    expect(find(element, 'wb-testscript-edit')).toBeUndefined();
+    expect(deleteTestScript).not.toHaveBeenCalled();
+    expect(workspaceFile).not.toHaveBeenCalled();
+
+    // a file can still be opened, and the editor it opens in is read only as well
+    (findAll(element, 'button.open')[0] as HTMLButtonElement).click();
+    await flush(element);
+    const editor = find<WbTestScriptEdit>(element, 'wb-testscript-edit') as WbTestScriptEdit;
+    expect(editor.writable).toBe(false);
+    expect((find(editor, 'button.save') as HTMLButtonElement).disabled).toBe(true);
+    expect((find(editor, 'button.validate') as HTMLButtonElement).disabled).toBe(false);
+    confirm.mockRestore();
   });
 });
