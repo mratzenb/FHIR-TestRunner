@@ -20,6 +20,7 @@ real HAPI FHIR server; without Docker it is skipped.
 | Goal | Command |
 |---|---|
 | Build and run all tests | `mvn -B verify` |
+| **Every test there is, in one command** – on top of the line above the browser tests of the workbench and `RealValidatorIT` with the real validator (`validator_cli.jar` in the root of the repository, or `-Dvalidator.jar=<path>`; the build stops at the start if it is missing); about 4 minutes; `HapiServerIT` and the server lab need Docker that Testcontainers can reach ([Docker on macOS](#docker-on-macos) below), else `HapiServerIT` is skipped | `mvn -B -Pfull verify` |
 | Jar without tests | `mvn -B -DskipTests package` |
 | Without the browser tests' module (no Playwright download; e.g. offline without its artifacts) | `mvn -B verify -pl '!testrunner-workbench-e2e'` |
 | Without the front end (no Node, no npm; the workbench's jar then has no UI) | `mvn -B -Dfrontend.skip=true verify` |

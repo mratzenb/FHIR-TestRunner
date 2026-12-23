@@ -44,6 +44,7 @@ Offline (`-o`) works only once all dependencies and plugins are in the local rep
 | Goal | Command (`mvn` as described above) |
 |---|---|
 | Everything: compile, unit tests (surefire `*Test`), ITs (failsafe `*IT`) | `mvn -B verify` (< 1 min, no FHIR server, no network) |
+| **Every test there is in one command**: also the browser tests and `RealValidatorIT` (validator jar: `validator_cli.jar` in the repo root, or `-Dvalidator.jar=`; the build stops at the start if it is missing; ~4 min; `HapiServerIT`/server lab when Docker is reachable) | `mvn -B -Pfull verify` |
 | Jar without tests | `mvn -B -DskipTests package` |
 | One module and what it needs | `mvn -B -pl testrunner-validation-cli -am test` |
 | One test class | `mvn -B -pl testrunner-core -am test -Dtest=OperationsTest -Dsurefire.failIfNoSpecifiedTests=false` |
@@ -62,7 +63,7 @@ this jar after changing dependencies (a test-scoped declaration in its POM once 
 `testrunner-workbench` (services) is tested by `mvn -B -pl testrunner-workbench -am test`; the generator contract (and its kit) by `-pl testrunner-workbench-generator-api -am test`; the web module by `-pl testrunner-workbench-web -am` (add `-Dfrontend.skip=true` to leave the UI out). The compiler is `-Werror` with `-Xlint:all` (Jackson's `JsonNode.fields()` is deprecated – use `properties()`).
 
 **Browser tests** (`testrunner-workbench-e2e`, ADR-0039): the module is in **every** build (compiled, in the IDE project; Playwright's 230 MB driver bundle is downloaded once – `-pl '!testrunner-workbench-e2e'` leaves it
-out) but its tests **run only on request** – `-Pe2e` (the module's profile: sets `workbench.e2e=true` for failsafe), `-Dworkbench.e2e=true` or env `WORKBENCH_E2E=true` (what the IDEA run configurations set); else every test is skipped
+out) but its tests **run only on request** – `-Pe2e` (a root profile: sets the property `workbench.e2e=true`, which the module's failsafe passes on; `-Pfull` sets it too), `-Dworkbench.e2e=true` or env `WORKBENCH_E2E=true` (what the IDEA run configurations set); else every test is skipped
 with the reason. Run only them: `mvn -B -pl testrunner-workbench-e2e -am verify -Pe2e -Dworkbench.e2e.browser=chrome -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false`
 (`-Dfrontend.skip=true` reuses the last bundle; one class: `-Dit.test=FixturesIT`). `chrome` = the installed Chrome, `chromium` (default) = Playwright's own, downloaded to `~/Library/Caches/ms-playwright`; `-Dworkbench.e2e.headed=true` shows
 the window; a failed test leaves `target/e2e/<Class>.<method>.zip|png` (`npx playwright show-trace`). In the IDE: the run configurations in `.run/` (folder *Browser tests*), or `WORKBENCH_E2E=true` in the JUnit template; the bundle must have been
@@ -184,6 +185,9 @@ docker compose down
 
 ## POM conventions (ADR-0010)
 
+* Two profiles in the root POM, both only switches for opt-in tests: `e2e` sets `workbench.e2e=true` (the browser tests, ADR-0039); `full` sets it and also gives failsafe `VALIDATOR_JAR=${validator.jar}` (default
+  `${session.executionRootDirectory}/validator_cli.jar`) with an enforcer rule `requireFilesExist` that stops the build at the start if the jar is missing – so `RealValidatorIT` is run, never silently skipped. Do not set
+  `VALIDATOR_JAR` unconditionally in failsafe: it would override the environment CI uses.
 * Third-party versions come from two imported BOMs whose versions are properties in the root POM:
   `spring-boot.version` (Jackson, SLF4J, Logback, JUnit, AssertJ, Jetty, JsonPath) and `hapi-fhir.version`. Artefacts
   outside them (`hapi-fhir-caching-caffeine`, `archunit-junit5`) are managed once in the parent with a property.

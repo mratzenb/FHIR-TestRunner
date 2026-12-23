@@ -53,6 +53,8 @@
              them from the IDE; the driver bundle alone is 230 MB, downloaded once with the other dependencies. The tests run
              only with -Pe2e or -Dworkbench.e2e=true. -->
         <playwright.version>1.66.1</playwright.version>
+        <!-- Whether the browser tests run (-Pe2e, -Pfull or -Dworkbench.e2e=true); passed on to them by testrunner-workbench-e2e -->
+        <workbench.e2e>false</workbench.e2e>
 
         <!-- The front end (testrunner-workbench-ui, ADR-0029): the Node it is built with, where that comes from, and a
              switch that skips its steps for Java-only work (-Dfrontend.skip=true; the jar then has no UI). Node is
@@ -350,4 +352,60 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- mvn -Pe2e verify: the tests of the workbench in a real browser run as well (ADR-0039) -->
+            <id>e2e</id>
+            <properties>
+                <workbench.e2e>true</workbench.e2e>
+            </properties>
+        </profile>
+        <profile>
+            <!-- mvn -Pfull verify: every test there is, in one command. On top of the default build: the browser tests, and
+                 RealValidatorIT with the real HL7 validator (validator_cli.jar in the root of the repository, or
+                 -Dvalidator.jar=<path>; it fails at the start if it is not there, it is not skipped). HapiServerIT and the
+                 server lab run when Docker does, as in every build. -->
+            <id>full</id>
+            <properties>
+                <workbench.e2e>true</workbench.e2e>
+                <validator.jar>${session.executionRootDirectory}/validator_cli.jar</validator.jar>
+            </properties>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>full-needs-the-validator</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireFilesExist>
+                                            <files>
+                                                <file>${validator.jar}</file>
+                                            </files>
+                                            <message>-Pfull runs RealValidatorIT, which needs the HL7 validator: put validator_cli.jar into the root of the repository (https://github.com/hapifhir/org.hl7.fhir.core/releases/latest/download/validator_cli.jar) or pass -Dvalidator.jar=/path/to/validator_cli.jar</message>
+                                        </requireFilesExist>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-failsafe-plugin</artifactId>
+                        <configuration>
+                            <environmentVariables>
+                                <VALIDATOR_JAR>${validator.jar}</VALIDATOR_JAR>
+                            </environmentVariables>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

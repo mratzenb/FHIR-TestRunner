@@ -17,8 +17,8 @@
         link with the token, exploring a server, pasting and saving a TestScript, fixtures, generating from an exchange,
         validators. Every test also fails on a violation of the content security policy or an error of the page. Test code
         only (src/test/java); nothing depends on this module. It is part of every build, so that the tests can be run
-        from the IDE, but they run only when asked: with the profile e2e, -Dworkbench.e2e=true or the environment variable
-        WORKBENCH_E2E=true; otherwise every test is skipped.</description>
+        from the IDE, but they run only when asked: with the profile e2e or full, -Dworkbench.e2e=true or the environment
+        variable WORKBENCH_E2E=true; otherwise every test is skipped.</description>
 
     <dependencies>
         <dependency>
@@ -64,32 +64,14 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
                 <configuration>
-                    <!-- traces of every test are written here -->
+                    <!-- whether the tests run (-Pe2e, -Pfull, -Dworkbench.e2e=true: the property of the root POM) and where the traces of
+                         failed tests are written -->
                     <systemPropertyVariables>
+                        <workbench.e2e>${workbench.e2e}</workbench.e2e>
                         <workbench.e2e.output>${project.build.directory}/e2e</workbench.e2e.output>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <!-- mvn -Pe2e verify: the same as -Dworkbench.e2e=true -->
-            <id>e2e</id>
-            <build>
-                <plugins>
-                    <plugin>
-                        <groupId>org.apache.maven.plugins</groupId>
-                        <artifactId>maven-failsafe-plugin</artifactId>
-                        <configuration>
-                            <systemPropertyVariables>
-                                <workbench.e2e>true</workbench.e2e>
-                            </systemPropertyVariables>
-                        </configuration>
-                    </plugin>
-                </plugins>
-            </build>
-        </profile>
-    </profiles>
 </project>

@@ -29,7 +29,7 @@ does, run in CI, are worth more now than later.
   is not shipped, it adds no dependency to any other module. It depends on `testrunner-workbench-web` (the application and, with it, the front end and the FHIR
   versions) and on the test-jar of `testrunner-test-support`. Package `at.hl7.testing.runner.workbench.e2e`.
 * **In every build, run only on request.** The module is a module of the build like any other, so it compiles with every change and a person has it in the IDE project and can run a test
-  from there. Its tests run **only when asked** – the Maven profile `-Pe2e`, `-Dworkbench.e2e=true`, or the environment variable `WORKBENCH_E2E=true` (what an IDE run configuration sets) – else every
+  from there. Its tests run **only when asked** – the Maven profile `-Pe2e` (or `-Pfull`, which runs every test of the repository in one command, the real validator included), `-Dworkbench.e2e=true`, or the environment variable `WORKBENCH_E2E=true` (what an IDE run configuration sets) – else every
   test is skipped with that reason, so nobody opens a browser by surprise. `workbench.e2e.browser` (or `WORKBENCH_E2E_BROWSER`) chooses `chromium` (Playwright's own, downloaded once), `chrome` or `msedge`
   (the installed one: nothing to download – what CI uses), `firefox` or `webkit`; `workbench.e2e.headed=true` (`WORKBENCH_E2E_HEADED`) shows the window. The repository ships IDEA run configurations
   (`.run/`, folder *Browser tests*): all tests, all tests in a visible Chrome window, and `mvn verify`. CI has its own job (`browser` in `build.yml`), next to `real-validator`, and keeps the traces of a failed test.

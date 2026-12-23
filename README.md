@@ -15,6 +15,7 @@ Requirements: Java 25, Maven 3.9+. For profile validation the HL7 Validator CLI 
 ```sh
 mvn verify                                   # build, unit tests, integration tests (no FHIR server needed)
 VALIDATOR_JAR=/path/to/validator_cli.jar mvn verify   # additionally with the real validator, both modes
+mvn -Pfull verify                            # every test in one command: also the real validator (validator_cli.jar in this folder) and the workbench in a browser
 
 # run the AT Core R4 TestScripts against a local server (the validator keeps running as a server)
 export VALIDATOR_JAR=/path/to/validator_cli.jar

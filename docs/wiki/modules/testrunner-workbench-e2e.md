@@ -14,7 +14,8 @@ when asked** – otherwise every test is *skipped*, with the reason in the repor
 
 | Switch | |
 |---|---|
-| `-Pe2e` | the Maven profile of the module: `mvn -Pe2e verify` |
+| `-Pe2e` | the Maven profile: `mvn -Pe2e verify` |
+| `-Pfull` | **every test there is** in one command: these browser tests and `RealValidatorIT` ([build and test](../build-and-test.md#commands)) |
 | `-Dworkbench.e2e=true` | the same, as a property – also for the VM options of an IDE run configuration |
 | `WORKBENCH_E2E=true` | the same, as an environment variable – what the run configurations of the IDE set |
 | `-Dworkbench.e2e.browser=` / `WORKBENCH_E2E_BROWSER` | `chromium` (default: Playwright's own, downloaded once to its cache), `chrome` or `msedge` (installed), `firefox`, `webkit` |
@@ -90,5 +91,5 @@ class MyIT extends BrowserTest {
 ## Build
 
 A test-scope dependency on `testrunner-workbench-web` (the application, with the bundle of `testrunner-workbench-ui` and the FHIR versions at run time), on the test-jar of `testrunner-test-support`, on
-`com.microsoft.playwright:playwright` (`playwright.version` in the root POM) and on JUnit, AssertJ and Logback. The ITs run by failsafe; the profile `e2e` of the module only sets `workbench.e2e=true` for them. CI: the job `browser` of `.github/workflows/build.yml` (the Chrome of
+`com.microsoft.playwright:playwright` (`playwright.version` in the root POM) and on JUnit, AssertJ and Logback. The ITs run by failsafe, which is given `workbench.e2e` – the property of the root POM that the profiles `e2e` and `full` set to `true`. CI: the job `browser` of `.github/workflows/build.yml` (the Chrome of
 `ubuntu-latest`).
