@@ -182,7 +182,7 @@ and the services, the API and the front end grow; the CLI and its images change 
 * **Found on the way, fixed because it is tightly coupled:** the checks a run applies before sending were not reachable without a suite
   and stopped at the first missing fixture – hence the inspector; the contract kit found that the generator of this repository ignored the limit of artifacts.
 * **Verified in a browser, by tests:** the P2 pages are covered by the front end's tests (Vitest, jsdom; CodeMirror stood in for, except the line markers), the API by real HTTP in `AuthoringApiTest`, and – added after P2 –
-  by 25 browser tests under the strict CSP ([ADR-0039](0039-browser-tests-of-the-workbench.md), module `testrunner-workbench-e2e`, profile `e2e`): the way in, explore, add/check/save/delete a TestScript, fixtures, validators with their
+  by 25 browser tests under the strict CSP ([ADR-0039](0039-browser-tests-of-the-workbench.md), module `testrunner-workbench-e2e`, tests run on request): the way in, explore, add/check/save/delete a TestScript, fixtures, validators with their
   negative control, generation from an exchange to a saved TestScript, a read-only suite. The executable jar itself was smoke-tested with `curl` (the link, the generators, a check).
 * **Not verified here:** the managed validator was exercised against the fake validator (process and server), not the real
   `validator_cli.jar` in CI – `RealValidatorIT` covers the managed modes, and the negative control of a validator is a test of its own.

@@ -1,6 +1,6 @@
 # ADR-0039: Browser tests of the workbench – Playwright for Java, in a module of its own, opt-in
 
-**Status: proposed; implemented 2026-12.** Part of the [workbench vision](0028-workbench-vision-and-scope.md). Complements the front-end stack of
+**Status: proposed; implemented 2026-12; revised 2026-12-23: the module is part of every build** (see *Revised* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Complements the front-end stack of
 [ADR-0029](0029-workbench-modules-and-layering.md) and the security rules of [ADR-0031](0031-workbench-security.md), whose strict content security
 policy is what only a browser can prove. Test levels in general: [ADR-0009](0009-testing.md) and the [testing skill](../../.claude/skills/testrunner-testing/SKILL.md).
 
@@ -28,11 +28,11 @@ does, run in CI, are worth more now than later.
 * **A module of its own, `testrunner-workbench-e2e`** – test code only (`src/test/java`), like the [server lab](0027-server-lab-module.md): nothing depends on it, it
   is not shipped, it adds no dependency to any other module. It depends on `testrunner-workbench-web` (the application and, with it, the front end and the FHIR
   versions) and on the test-jar of `testrunner-test-support`. Package `at.hl7.testing.runner.workbench.e2e`.
-* **Opt-in twice.** The module is in the Maven profile **`e2e`**, not in `<modules>`: the driver bundle of Playwright is 230 MB, and a build that never runs a
-  browser test must not download it (`mvn -Pe2e verify`). And the tests run only with `-Dworkbench.e2e=true` (or `WORKBENCH_E2E=true`), else every test is skipped with
-  that reason – so a person who activates the profile in the IDE does not open a browser by surprise. `workbench.e2e.browser` chooses `chromium` (Playwright's own,
-  downloaded once), `chrome` or `msedge` (the installed one: nothing to download – what CI uses), `firefox` or `webkit`; `workbench.e2e.headed=true` shows the window.
-  CI has its own job (`browser` in `build.yml`), next to `real-validator`, and keeps the traces of a failed test.
+* **In every build, run only on request.** The module is a module of the build like any other, so it compiles with every change and a person has it in the IDE project and can run a test
+  from there. Its tests run **only when asked** – the Maven profile `-Pe2e`, `-Dworkbench.e2e=true`, or the environment variable `WORKBENCH_E2E=true` (what an IDE run configuration sets) – else every
+  test is skipped with that reason, so nobody opens a browser by surprise. `workbench.e2e.browser` (or `WORKBENCH_E2E_BROWSER`) chooses `chromium` (Playwright's own, downloaded once), `chrome` or `msedge`
+  (the installed one: nothing to download – what CI uses), `firefox` or `webkit`; `workbench.e2e.headed=true` (`WORKBENCH_E2E_HEADED`) shows the window. The repository ships IDEA run configurations
+  (`.run/`, folder *Browser tests*): all tests, all tests in a visible Chrome window, and `mvn verify`. CI has its own job (`browser` in `build.yml`), next to `real-validator`, and keeps the traces of a failed test.
 * **The application runs in the test's JVM** on a free port with a temporary workspace, a package registry of its own and the same bundle, filters and policy as the
   executable jar (the bundle comes from `testrunner-workbench-ui`'s jar). One start for the whole run; the tests keep apart by the names they use. This is not a test
   of the *packaged* jar: that stays a smoke test by hand (`curl` against the printed link), as after any change of dependencies.
@@ -59,7 +59,8 @@ does, run in CI, are worth more now than later.
 * **A finding that the first tests made:** the forms put a `<label>` *next to* its field, not *for* it (no `for`/`id`, no wrapping). A screen reader cannot tell what the
   field is, and Playwright's `getByLabel` cannot find it – the tests use an adjacent-sibling selector (`BrowserTest.field`). Associating them is a small, separate change of the
   front end; it would also make the pages accessible.
-* Costs: 230 MB once (Maven Central, cached), a browser on the machine or Playwright's download, 40 s of tests, a CI job. The dependency is in the root POM
+* Costs: **230 MB once for every checkout that builds the module** (Maven Central, cached in the local repository and by CI) – a build that does not want it leaves the module out with `-pl '!testrunner-workbench-e2e'`; an offline build needs the
+  artifacts in the local repository –, a browser on the machine or Playwright's download for whoever runs the tests, 40 s of tests, a CI job. The dependency is in the root POM
   (`playwright.version`) and Dependabot raises it like any other.
 * The Playwright version fixes the browser build it downloads; with `chrome` the installed browser is used and a newer Chrome is a possible source of a failure that is not
   the workbench's. The traces (`target/e2e/*.zip`, `npx playwright show-trace`) are how that is told apart.
@@ -71,7 +72,6 @@ does, run in CI, are worth more now than later.
   browser tests flaky.
 * *Keeping `puppeteer-core` by hand* – what P1 had: not repeated, not in CI.
 * *More jsdom tests* – cheaper, and they stay the right place for logic and for each component's states; they cannot see the policy, the editor or the events.
-* *The module in the default build with the tests skipped* – the build would download 230 MB on every fresh checkout to run nothing.
 
 ## Not done, and open
 * **Firefox and WebKit** are supported by the switch and run by nobody; Chromium is where the CodeMirror and CSP behaviour was proven.
@@ -79,3 +79,11 @@ does, run in CI, are worth more now than later.
   Playwright's Chromium, three times in a row without a failure.
 * **The runs of P3** (live events of a run in a browser) will need a test of their own; the harness (`RunningWorkbench`, `BrowserTest`) is built for it.
 * Visual regressions, accessibility checks (`axe`) and performance are not covered; an accessibility scan is the natural next use once the labels are associated.
+
+## Revised 2026-12-23: the module is in every build
+The first version put the module in a Maven profile, so that the default build would not download 230 MB of driver to run nothing. That was changed on the maintainer's decision, for the people
+who write and debug these tests: **a module that only a profile adds is invisible to the IDE** until the profile is switched on and the project re-imported, so running a test with the play button – the way
+a test is written and repaired – was a detour; and it **was not compiled by the default build**, so a change of the application that breaks a test would have been noticed by the CI job only. Now the module is
+imported and compiled like every other, and a test is run from the IDE with `WORKBENCH_E2E=true` in its run configuration (the shared ones in `.run/` have it; for the JUnit template of the IDE:
+*Run › Edit Configurations › Edit configuration templates › JUnit › Environment variables*). The price is the download for every fresh checkout, which the *Consequences* name with the way out.
+The first thing to know when a test is skipped in the IDE: the switch is not set.

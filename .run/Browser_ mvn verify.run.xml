@@ -1,0 +1,39 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Browser tests: mvn verify" type="MavenRunConfiguration" factoryName="Maven" folderName="Browser tests">
+    <MavenSettings>
+      <option name="myGeneralSettings" />
+      <option name="myRunnerSettings" />
+      <option name="myRunnerParameters">
+        <MavenRunnerParameters>
+          <option name="profiles">
+            <set>
+              <option value="e2e" />
+            </set>
+          </option>
+          <option name="goals">
+            <list>
+              <option value="verify" />
+              <option value="-pl" />
+              <option value="testrunner-workbench-e2e" />
+              <option value="-am" />
+              <option value="-Dtest=NoSuchTest" />
+              <option value="-Dsurefire.failIfNoSpecifiedTests=false" />
+              <option value="-Dit.test=at.hl7.testing.runner.workbench.e2e.*IT" />
+              <option value="-Dfailsafe.failIfNoSpecifiedTests=false" />
+            </list>
+          </option>
+          <option name="multimoduleDir" value="$PROJECT_DIR$" />
+          <option name="pomFileName" />
+          <option name="profilesMap">
+            <map>
+              <entry key="e2e" value="true" />
+            </map>
+          </option>
+          <option name="resolveToWorkspace" value="false" />
+          <option name="workingDirPath" value="$PROJECT_DIR$" />
+        </MavenRunnerParameters>
+      </option>
+    </MavenSettings>
+    <method v="2" />
+  </configuration>
+</component>

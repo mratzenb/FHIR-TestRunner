@@ -88,7 +88,7 @@ testrunner-workbench/                   the workbench's services: servers, IGs, 
 testrunner-workbench-web/               the workbench as an application: REST /api/v1, security, executable jar
 testrunner-workbench-ui/                the workbench's front end: an npm project (TypeScript, Lit, CodeMirror 6), built by Maven
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
-testrunner-workbench-e2e/               the workbench in a real browser (Playwright for Java; src/test; only with -Pe2e -Dworkbench.e2e=true)
+testrunner-workbench-e2e/               the workbench in a real browser (Playwright for Java; src/test; the tests run only with -Pe2e, -Dworkbench.e2e=true or WORKBENCH_E2E=true)
 testrunner-server-lab/                  playground against HAPI FHIR R4 and R5 with the AT Core profiles (src/test, docker-compose.yml)
 config/                                 development configurations
 docker-compose.yml                      the runner in a container next to HAPI FHIR

@@ -1,9 +1,10 @@
 package at.hl7.testing.runner.workbench.e2e;
 
 /**
- * Whether the browser tests run, and how (ADR-0039). They run only when asked – {@code -Dworkbench.e2e=true} or the
- * environment variable {@code WORKBENCH_E2E=true} – because they need a browser: otherwise every test is skipped and the
- * build says so.
+ * Whether the browser tests run, and how (ADR-0039). The module is part of every build and every IDE project, but the tests
+ * run only when asked – the Maven profile {@code e2e}, {@code -Dworkbench.e2e=true} or the environment variable
+ * {@code WORKBENCH_E2E=true} (set it in the run configuration of the IDE) – because they need a browser: otherwise every
+ * test is skipped, with that reason.
  *
  * <ul>
  *   <li>{@code workbench.e2e.browser}: {@code chromium} (default; Playwright downloads it once), {@code chrome} or

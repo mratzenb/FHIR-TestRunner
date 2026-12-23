@@ -21,12 +21,13 @@ real HAPI FHIR server; without Docker it is skipped.
 |---|---|
 | Build and run all tests | `mvn -B verify` |
 | Jar without tests | `mvn -B -DskipTests package` |
+| Without the browser tests' module (no Playwright download; e.g. offline without its artifacts) | `mvn -B verify -pl '!testrunner-workbench-e2e'` |
 | Without the front end (no Node, no npm; the workbench's jar then has no UI) | `mvn -B -Dfrontend.skip=true verify` |
 | The workbench | `java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar --workspace=<dir>`, then open the printed link |
 | One module and its dependencies | `mvn -B -pl testrunner-validation-cli -am test` |
 | One test class | `mvn -B -pl testrunner-core -am test -Dtest=OperationsTest -Dsurefire.failIfNoSpecifiedTests=false` |
 | Also with the real validator | `VALIDATOR_JAR=/path/to/validator_cli.jar mvn -B verify` |
-| The workbench in a real browser (profile `e2e`, 230 MB of Playwright once; [details](modules/testrunner-workbench-e2e.md#run-it)) | `mvn -B -Pe2e -pl testrunner-workbench-e2e -am verify -Dworkbench.e2e=true -Dworkbench.e2e.browser=chrome -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false` |
+| The workbench in a real browser (the module is in every build – 230 MB of Playwright once – but its tests run only on request; [details](modules/testrunner-workbench-e2e.md#run-it)) | `mvn -B -pl testrunner-workbench-e2e -am verify -Pe2e -Dworkbench.e2e.browser=chrome -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false` |
 | Only the tests against a real HAPI server (Docker) | `mvn -B verify -pl testrunner-app -am -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=HapiServerIT -Dfailsafe.failIfNoSpecifiedTests=false` |
 
 More variants: skill `.claude/skills/testrunner-build-and-run`.
@@ -206,7 +207,7 @@ otherwise the report leaves it out.
 |---|---|---|
 | `verify` | every push to `main`, every pull request | `mvn -B verify` on Temurin 25, including `HapiServerIT` (the runner has Docker). Then it builds the container image and checks the AT Core R4 suite with it (`--check`); the image is not published. The coverage report is attached as `coverage`, the SBOM as `sbom`. If the build fails, the surefire and failsafe reports are attached as `test-reports`. |
 | `real-validator` | every push to `main`, every pull request, nightly (03:17 UTC) and on demand (*Run workflow*) | `RealValidatorIT` with the real validator, both modes. The negative control must fail. |
-| `browser` | the same | the [browser tests](modules/testrunner-workbench-e2e.md) of the workbench (profile `e2e`) in the Chrome of the runner, nothing downloaded but Playwright's driver from Maven Central; the traces of a failed test are attached as `browser-traces`. |
+| `browser` | the same | the [browser tests](modules/testrunner-workbench-e2e.md) of the workbench in the Chrome of the runner (`-Dworkbench.e2e=true`; `verify` builds the module but skips its tests); no browser is downloaded; the traces of a failed test are attached as `browser-traces`. |
 
 [`.github/workflows/image.yml`](../../.github/workflows/image.yml) builds the two container images
 ([above](#container-image)):

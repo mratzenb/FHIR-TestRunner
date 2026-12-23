@@ -124,8 +124,9 @@ jobs:
           retention-days: 14
 
   browser:
-    # the workbench in a real browser (ADR-0039): the Chrome of the runner, so nothing is downloaded but Playwright's
-    # driver (230 MB, from Maven Central, cached with the other dependencies)
+    # the workbench in a real browser (ADR-0039): the Chrome of the runner, so no browser is downloaded. The module is part
+    # of every build (so are the 230 MB of Playwright's driver, from Maven Central, cached with the other dependencies);
+    # `verify` above skips its tests, this job runs them (-Dworkbench.e2e=true)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -139,7 +140,7 @@ jobs:
           cache: maven
       - name: Browser tests of the workbench
         run: |
-          mvn -B -ntp verify -Pe2e -pl testrunner-workbench-e2e -am \
+          mvn -B -ntp verify -pl testrunner-workbench-e2e -am \
             -Dworkbench.e2e=true -Dworkbench.e2e.browser=chrome \
             -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false \
             -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false

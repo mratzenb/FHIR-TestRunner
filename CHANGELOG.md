@@ -49,8 +49,9 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
     ([configuration](docs/configuration.md#workbench): `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`).
   * **Browser tests** ([ADR-0039](docs/adr/0039-browser-tests-of-the-workbench.md)): the module `testrunner-workbench-e2e` drives the workbench in a real browser with Playwright for
     Java – the way in with the token, exploring a server, pasting, checking and saving a TestScript, fixtures, validators with their negative control, generating from an exchange to a saved
-    TestScript, a read-only suite – and fails every test on a violation of the content security policy or an error of the page. Opt-in: the profile `e2e` (the driver is 230 MB) and
-    `-Dworkbench.e2e=true`; CI has its own job, `browser`. Nothing of the runner or of the default build changes.
+    TestScript, a read-only suite – and fails every test on a violation of the content security policy or an error of the page. The module is part of every build (and so of the IDE project, where a test can be run from; the Playwright
+    driver is 230 MB, downloaded once) but its tests run only with the profile `-Pe2e`, `-Dworkbench.e2e=true` or `WORKBENCH_E2E=true`; run configurations for IDEA are in `.run/`, CI has its own job, `browser`.
+    Nothing of the runner changes.
   * Core, additive: **`TestScriptInspector`** – what a run would say about a TestScript, without a run and without stopping at the first
     problem; `ExampleInstanceResolver.locate/files`.
 * **The workbench, phase P1: Explore** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); three new modules, nothing

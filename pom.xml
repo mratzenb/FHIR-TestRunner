@@ -33,6 +33,7 @@
         <module>testrunner-workbench</module>
         <module>testrunner-workbench-ui</module>
         <module>testrunner-workbench-web</module>
+        <module>testrunner-workbench-e2e</module>
         <module>testrunner-server-lab</module>
     </modules>
 
@@ -48,8 +49,9 @@
         <hapi-fhir.version>8.12.1</hapi-fhir.version>
         <!-- Not managed by the BOMs above -->
         <archunit.version>1.5.1</archunit.version>
-        <!-- Browser tests of the workbench (testrunner-workbench-e2e, ADR-0039): only in the profile e2e, because the
-             driver bundle alone is 230 MB -->
+        <!-- Browser tests of the workbench (testrunner-workbench-e2e, ADR-0039). Part of every build, so that a person can run
+             them from the IDE; the driver bundle alone is 230 MB, downloaded once with the other dependencies. The tests run
+             only with -Pe2e or -Dworkbench.e2e=true. -->
         <playwright.version>1.66.1</playwright.version>
 
         <!-- The front end (testrunner-workbench-ui, ADR-0029): the Node it is built with, where that comes from, and a
@@ -348,15 +350,4 @@
             </plugin>
         </plugins>
     </build>
-
-    <profiles>
-        <profile>
-            <!-- Browser tests of the workbench in a real browser (ADR-0039): mvn -Pe2e verify -Dworkbench.e2e=true.
-                 A profile, so that the default build does not download Playwright (230 MB) and a browser. -->
-            <id>e2e</id>
-            <modules>
-                <module>testrunner-workbench-e2e</module>
-            </modules>
-        </profile>
-    </profiles>
 </project>

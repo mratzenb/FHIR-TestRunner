@@ -5,34 +5,40 @@
 The workbench **in a real browser** ([ADR-0039](../../adr/0039-browser-tests-of-the-workbench.md)): [Playwright for Java](https://playwright.dev/java/) drives
 Chromium (or the installed Chrome) through what a person does – the link with the token, exploring a server, pasting and saving a TestScript, fixtures, validators,
 generating from an exchange – against the application started in the test's JVM, with the test doubles of [test-support](testrunner-test-support.md) behind it.
-Test code only (`src/test/java`, like the [server lab](testrunner-server-lab.md)); nothing depends on it. Package `at.hl7.testing.runner.workbench.e2e`.
+Test code only (`src/test/java`, like the [server lab](testrunner-server-lab.md)); nothing depends on it, nothing is shipped. Package `at.hl7.testing.runner.workbench.e2e`.
 
 ## Run it
 
-It is **opt-in twice**: the module is in the Maven profile `e2e` (the driver bundle of Playwright is 230 MB, which a build without browser tests must not download), and the tests
-run only when asked.
+The module is **part of every build** (so it is in your IDE project and compiles with every change; the 230 MB driver bundle of Playwright is downloaded once with the other dependencies), but its **tests run only
+when asked** – otherwise every test is *skipped*, with the reason in the report. Any of these asks:
+
+| Switch | |
+|---|---|
+| `-Pe2e` | the Maven profile of the module: `mvn -Pe2e verify` |
+| `-Dworkbench.e2e=true` | the same, as a property – also for the VM options of an IDE run configuration |
+| `WORKBENCH_E2E=true` | the same, as an environment variable – what the run configurations of the IDE set |
+| `-Dworkbench.e2e.browser=` / `WORKBENCH_E2E_BROWSER` | `chromium` (default: Playwright's own, downloaded once to its cache), `chrome` or `msedge` (installed), `firefox`, `webkit` |
+| `-Dworkbench.e2e.headed=true` / `WORKBENCH_E2E_HEADED=true` | show the window – to watch a test or to debug one |
+| `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` | Playwright downloads no browser (CI, with `chrome`) |
+
+**From the command line** – the tests of this module only, in the Chrome that is installed here (about 40 s of tests after the build):
 
 ```sh
-# the whole thing, in the Chrome that is installed here (nothing to download); about 40 s of tests after the build
-mvn -B -Pe2e -pl testrunner-workbench-e2e -am verify -Dworkbench.e2e=true -Dworkbench.e2e.browser=chrome \
+mvn -B -pl testrunner-workbench-e2e -am verify -Pe2e -Dworkbench.e2e.browser=chrome \
     -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false \
     -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
-The `-Dtest`/`-Dit.test` pair leaves the tests of the modules it builds on (`-am`) out; add `-Dfrontend.skip=true` when the front end has not changed (the bundle of the last build is reused).
-One test class: `-Dit.test=FixturesIT`. Without `-Dworkbench.e2e=true` every test is *skipped* with that reason.
+The `-Dtest`/`-Dit.test` pair leaves the tests of the modules it builds on (`-am`) out; add `-Dfrontend.skip=true` when the front end has not changed (the bundle of the last build is reused). One test class:
+`-Dit.test=FixturesIT`. A full `mvn verify` builds the module and skips its tests. To leave the module (and the download) out: `-pl '!testrunner-workbench-e2e'`.
 
-| Switch | |
-|---|---|
-| `-Dworkbench.e2e=true` or `WORKBENCH_E2E=true` | run the tests |
-| `-Dworkbench.e2e.browser=` | `chromium` (default: Playwright's own, downloaded once to its cache), `chrome` or `msedge` (installed), `firefox`, `webkit` |
-| `-Dworkbench.e2e.headed=true` | show the window – to watch a test or to debug one |
-| `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` | Playwright downloads no browser (CI, with `chrome`) |
+**From the IDE** – the reason the module is in every build. After importing the Maven project (the front end must have been built once: `mvn -pl testrunner-workbench-ui compile`, which puts the bundle
+into the module's `target/classes`), the run configurations of the folder *Browser tests* in `.run/` are there: **all tests**, **all tests in a visible Chrome window** (`WORKBENCH_E2E=true`, `WORKBENCH_E2E_BROWSER=chrome`,
+`WORKBENCH_E2E_HEADED=true`) and **`mvn verify`** (with the profile). To run a single class or method with the gutter's play button, the run configuration needs the switch too – set it once for every JUnit run of
+the project: *Run › Edit Configurations › Edit configuration templates › JUnit › Environment variables* `WORKBENCH_E2E=true`. A test that is *skipped* in the IDE with "browser tests are opt-in" means the switch is not set.
 
-In IntelliJ, enable the profile `e2e` in the Maven tool window, and add `-Dworkbench.e2e=true` to the VM options of the run configuration.
-
-A **failed test** writes a trace and a screenshot to `target/e2e/<Class>.<method>.zip|png`. Open the trace with `npx playwright show-trace <file>.zip` (every action, the DOM and
-the network at that moment) or by dropping it on trace.playwright.dev, which reads it in your browser. CI keeps them as the artifact `browser-traces`.
+A **failed test** writes a trace and a screenshot to `target/e2e/<Class>.<method>.zip|png` (relative to the module: the working directory `$MODULE_WORKING_DIR$` of the run configurations). Open the trace with
+`npx playwright show-trace <file>.zip` (every action, the DOM and the network at that moment) or by dropping it on trace.playwright.dev, which reads it in your browser. CI keeps them as the artifact `browser-traces`.
 
 ## What is in it
 
@@ -84,5 +90,5 @@ class MyIT extends BrowserTest {
 ## Build
 
 A test-scope dependency on `testrunner-workbench-web` (the application, with the bundle of `testrunner-workbench-ui` and the FHIR versions at run time), on the test-jar of `testrunner-test-support`, on
-`com.microsoft.playwright:playwright` (`playwright.version` in the root POM) and on JUnit, AssertJ and Logback. The ITs run by failsafe. CI: the job `browser` of `.github/workflows/build.yml` (the Chrome of
+`com.microsoft.playwright:playwright` (`playwright.version` in the root POM) and on JUnit, AssertJ and Logback. The ITs run by failsafe; the profile `e2e` of the module only sets `workbench.e2e=true` for them. CI: the job `browser` of `.github/workflows/build.yml` (the Chrome of
 `ubuntu-latest`).

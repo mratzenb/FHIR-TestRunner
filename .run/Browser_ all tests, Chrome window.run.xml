@@ -1,0 +1,18 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Browser tests: all, in the Chrome window" type="JUnit" factoryName="JUnit" folderName="Browser tests">
+    <module name="testrunner-workbench-e2e" />
+    <option name="MAIN_CLASS_NAME" value="" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="package" />
+    <option name="PACKAGE_NAME" value="at.hl7.testing.runner.workbench.e2e" />
+    <option name="WORKING_DIRECTORY" value="$MODULE_WORKING_DIR$" />
+    <envs>
+      <env name="WORKBENCH_E2E" value="true" />
+      <env name="WORKBENCH_E2E_BROWSER" value="chrome" />
+      <env name="WORKBENCH_E2E_HEADED" value="true" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

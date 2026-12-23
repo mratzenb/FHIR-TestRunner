@@ -106,8 +106,8 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
   `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. Known contract mismatch (P4, ADR-0030 update): a
   CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
-  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, profile `e2e`, ADR-0039; skill `testrunner-testing` › *Browser tests*): 25 flows, every one also a test of the CSP.
-  Not part of the default `verify`; run it after a change of a screen. The classes and elements of the components are its hooks – a renamed class means a test to follow.
+  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, in every build, tests on request, ADR-0039; skill `testrunner-testing` › *Browser tests*): 25 flows, every one also a test of the CSP.
+  Skipped in the default `verify` (built, not run); run it after a change of a screen (`-Pe2e`). The classes and elements of the components are its hooks – a renamed class means a test to follow.
 
 ## Front-end build (`testrunner-workbench-ui`)
 `frontend-maven-plugin`: install Node (`node.version`, `node.download.root`), `npm ci --ignore-scripts`, `typecheck`, `lint` (includes
