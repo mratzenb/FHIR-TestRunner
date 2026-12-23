@@ -61,6 +61,12 @@ testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar
 this jar after changing dependencies (a test-scoped declaration in its POM once dropped a library from the jar while every test passed).
 `testrunner-workbench` (services) is tested by `mvn -B -pl testrunner-workbench -am test`; the generator contract (and its kit) by `-pl testrunner-workbench-generator-api -am test`; the web module by `-pl testrunner-workbench-web -am` (add `-Dfrontend.skip=true` to leave the UI out). The compiler is `-Werror` with `-Xlint:all` (Jackson's `JsonNode.fields()` is deprecated – use `properties()`).
 
+**Browser tests** (`testrunner-workbench-e2e`, ADR-0039) are in the profile `e2e` only – the default build neither compiles nor downloads them (Playwright's driver bundle is 230 MB). Run them:
+`mvn -B -Pe2e -pl testrunner-workbench-e2e -am verify -Dworkbench.e2e=true -Dworkbench.e2e.browser=chrome -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false`
+(`-Dfrontend.skip=true` reuses the last bundle; one class: `-Dit.test=FixturesIT`). Without `-Dworkbench.e2e=true` they are skipped. `chrome` = the installed Chrome, `chromium` (default) = Playwright's own,
+downloaded to `~/Library/Caches/ms-playwright`; `-Dworkbench.e2e.headed=true` shows the window; a failed test leaves `target/e2e/<Class>.<method>.zip|png` (`npx playwright show-trace`). A new test's version
+of the application is the classpath one, not the exec jar: smoke-test the jar by hand after dependency changes.
+
 The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI servers
 (R4 and R5) with the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
 -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false` (`-Dlab.versions=R4` for one version);
@@ -92,6 +98,7 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   `cache: maven`); `ubuntu-latest` has Docker, so `HapiServerIT` runs there; the coverage report is uploaded as
   artefact `coverage`, the SBOM as `sbom`, on failure the surefire/failsafe reports as `test-reports`; then
   `docker build -t testrunner:ci testrunner-app` and a `--check` of `config/dev-r4.yml` with the image.
+* Job `browser`: the same triggers, in parallel → `-Pe2e` tests of `testrunner-workbench-e2e` in the Chrome of `ubuntu-latest` (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`), traces as artefact `browser-traces` on failure. Not yet run on GitHub.
 * `.github/dependabot.yml`: weekly (Monday) PRs for Maven dependencies/plugins (groups `spring-boot`, `hapi-fhir`,
   `maven-plugins`; major versions of Spring Boot and HAPI ignored) and GitHub Actions. A HAPI update should also
   raise `HapiServerIT.IMAGE`.

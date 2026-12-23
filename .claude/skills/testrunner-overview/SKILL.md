@@ -25,6 +25,7 @@ communication log of every HTTP exchange. Group `at.hl7.testing`, version `0.1.0
 | `testrunner-workbench-web` | `workbench.web.{api,security,ui}` | REST `/api/v1` + `openapi.yaml`, `SecurityFilter`, `IndexController`, `WorkbenchApplication` (exec jar), `WorkbenchArchitectureTest` | workbench, autoconfigure; UI and `-r4`/`-r5` at run time |
 | `testrunner-workbench-ui` | – | an **npm project** (TypeScript, Lit, CodeMirror 6, Vite) built by Maven into `META-INF/resources`; no Java | – |
 | `testrunner-test-support` | `testsupport` | **test code only** (`src/test/java`, test-jar classifier `tests`): `InMemoryFhirServer`, `FakeValidator`/`FakeValidatorJar`/`FakeValidatorServer` (a validator that is already running), `FakePackageServer` (registry + CI builds), `SampleData` | Jackson, Jetty |
+| `testrunner-workbench-e2e` | `workbench.e2e` | **test code only**, **only in the Maven profile `e2e`** (Playwright's driver is 230 MB; tests run only with `-Dworkbench.e2e=true`, ADR-0039): the workbench in a real browser – `RunningWorkbench` (the app in this JVM + the test doubles), `BrowserTest` (fresh context per test; every test fails on a CSP violation or a page error), `*IT` flows | workbench-web, test-support (t), Playwright |
 | `testrunner-server-lab` | `lab` | **test code only** (`src/test/java`, nothing depends on it): `LabServer` (HAPI R4 + R5 with AT Core by `docker compose`, ports 8090 / 8091), `LabScript` (no version of its own), `Lab`/`LabResult`, `Probe`, `LabIT`/`EachVersion` (every `*IT` once per version), the `*IT` experiments; `.run/` has its IDEA run configurations | core, fhir-r4, fhir-r5, test-support (test scope) |
 
 Other folders: `testrunner-app/Dockerfile` (+ `docker/testrunner` launcher) and root `docker-compose.yml` (container
@@ -84,12 +85,12 @@ and `ProfileValidators.create(ValidationConfig)`.
 | Profile validation, validator process/server mode, the negative control | `testrunner-validation` |
 | `testrunner.*` properties, `RunConfiguration`, Spring beans, library use | `testrunner-configuration` |
 | Run log, request ids, communication log, reports | `testrunner-logging-and-reports` |
-| Writing or fixing tests, test doubles, test data | `testrunner-testing` |
+| Writing or fixing tests, test doubles, test data, browser tests (Playwright) | `testrunner-testing` |
 | Trying expressions/paths on a real HAPI server (R4 and R5) with the AT Core profiles, the server lab | `testrunner-testing` (section *Server lab*), `docs/wiki/server-lab.md` |
 | The workbench: servers, IGs, suites, the explorer, authoring (TestScripts, fixtures, validators, generation, drafts), its REST API, security and front end | `testrunner-workbench` |
 
 ## Documentation (source of truth if a skill and the docs disagree)
 
 `README.md`, `CHANGELOG.md` (changes of results/API); `docs/architecture.md`, `fhir-versions.md`, `configuration.md`,
-`logging.md`, `validation.md`; `docs/adr/0001`–`0038` (index in `docs/adr/README.md`; 0028–0038 are the workbench, **P0 – the foundations –, P1 – Explore – and P2 – Author: add, edit, check, validate, fixtures, generate – are implemented**, see the update notes of 0028–0038). When code changes a documented behaviour, update the
+`logging.md`, `validation.md`; `docs/adr/0001`–`0039` (index in `docs/adr/README.md`; 0028–0038 are the workbench, **P0 – the foundations –, P1 – Explore – and P2 – Author: add, edit, check, validate, fixtures, generate – are implemented**, see the update notes of 0028–0038). When code changes a documented behaviour, update the
 doc, the ADR and the matching skill together.

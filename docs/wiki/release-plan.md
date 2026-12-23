@@ -17,7 +17,7 @@ ADR (planned: `0021-conventional-commits-and-releases.md`) and delete or shrink 
 
 | Topic | State |
 |---|---|
-| Workflows | `build.yml` (`verify`, `real-validator`; every PR, push to `main`, nightly), `image.yml` (`jar`, `image`; PR builds and tests, `main` and tags publish to GHCR). `permissions: contents: read`, actions pinned to a major version. |
+| Workflows | `build.yml` (`verify`, `real-validator`, `browser`; every PR, push to `main`, nightly), `image.yml` (`jar`, `image`; PR builds and tests, `main` and tags publish to GHCR). `permissions: contents: read`, actions pinned to a major version. |
 | Tags | None yet. `image.yml` already reacts to `v[0-9]+.[0-9]+.[0-9]+*`, so `v1.2.0-rc.1` triggers it. |
 | RC images | Verified in `docker/metadata-action` (`src/meta.ts`): for a semver tag **with a pre-release part** only the exact tag (`1.2.0-rc.1`) is made, **no `latest` and no `X.Y`**. `image.yml` needs no change for that. |
 | Version | `0.1.0-SNAPSHOT` hard-coded in the root POM and in 7 module POMs (`<parent><version>`). Also named in `docker-compose.yml` (`image: testrunner:0.1.0-SNAPSHOT`), `.claude/skills/testrunner-overview/SKILL.md`, ADR-0020 ("POM stays 0.1.0-SNAPSHOT until a release is decided"). Doc examples use `v0.1.0` (`docs/wiki/ci-integration.md`, `action.yml`, `ci/testrunner.gitlab-ci.yml`). Not published to a Maven repository (only images). |

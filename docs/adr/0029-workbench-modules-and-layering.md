@@ -196,3 +196,22 @@ flowchart BT
   `ValidationResult.Issue.line/col`, `ExampleInstanceResolver.locate/files`, `ExecutionFactory.builtInNames` (package-private).
 * **Web:** nine controllers more (`Validators`, `TestScripts`, `Fixtures`, `Workspace`, `Generators`, `Generations` with server-sent events,
   `Drafts`, additions to `Explore`), the properties `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`.
+
+## Update 2026-12: Angular (or another framework) – considered after P2, not adopted
+After P2 the front end is about 5,400 lines of TypeScript in 51 files (30 components, 21 test files with 255 tests); P3 adds live run views and P4 a structured
+TestScript editor. *Would Angular be the better stack now?* Not now – and the reasons are not the one the rejection of React, Vue and Svelte above gives:
+
+* **The CSP is not the obstacle.** That entry says some frameworks "need template compilation or `eval` for a CSP". Angular's ahead-of-time compiled output needs neither and
+  supports a nonce for styles; it would work under ADR-0031. The decision rests on what it costs and what it buys.
+* **Cost.** A rewrite of the views (the 30 components and their tests; the typed API client, the pure logic in `src/lib` and the contract `openapi.yaml` would carry over), a second
+  toolchain next to Vite (the Angular CLI), a framework runtime in a bundle that is now small, and a major release about every six months to follow in a project whose Dependabot
+  groups already treat Lit, CodeMirror and Vite majors as decisions of their own.
+* **What it would buy** – dependency injection, reactive forms with validation, a router with guards, a convention for large teams – is not what is missing: the screens are forms over
+  one REST API, the state of a screen is local, and the few shared things (the hash route, following a generation, "only the latest answer wins") are 20 to 120 lines each.
+* **The front end stays replaceable**, which is the reason Lit was chosen: nothing outside `testrunner-workbench-ui` knows it, the contract is the API, and the end-to-end tests of
+  [ADR-0039](0039-browser-tests-of-the-workbench.md) drive the pages as a person does, so they would be the safety net of a rewrite.
+
+*Revisit* – with an ADR of its own – when one of these is true: **(a)** the structured TestScript editor of P4 needs forms with nested, dynamic and cross-field validation on several screens
+and we start writing a form library; **(b)** state shared by three or more screens that today travels as properties and events needs a store; **(c)** the people who maintain the
+front end know Angular (or another framework) and not Lit – a reason of its own, and a good one; **(d)** the component count has doubled and `src/lib` has grown abstractions of a framework's
+kind (routing, forms, dependency injection). If it happens, do it per screen behind the same API, with the browser tests green throughout.

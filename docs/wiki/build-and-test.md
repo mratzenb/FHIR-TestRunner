@@ -26,6 +26,7 @@ real HAPI FHIR server; without Docker it is skipped.
 | One module and its dependencies | `mvn -B -pl testrunner-validation-cli -am test` |
 | One test class | `mvn -B -pl testrunner-core -am test -Dtest=OperationsTest -Dsurefire.failIfNoSpecifiedTests=false` |
 | Also with the real validator | `VALIDATOR_JAR=/path/to/validator_cli.jar mvn -B verify` |
+| The workbench in a real browser (profile `e2e`, 230 MB of Playwright once; [details](modules/testrunner-workbench-e2e.md#run-it)) | `mvn -B -Pe2e -pl testrunner-workbench-e2e -am verify -Dworkbench.e2e=true -Dworkbench.e2e.browser=chrome -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='at.hl7.testing.runner.workbench.e2e.*IT' -Dfailsafe.failIfNoSpecifiedTests=false` |
 | Only the tests against a real HAPI server (Docker) | `mvn -B verify -pl testrunner-app -am -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=HapiServerIT -Dfailsafe.failIfNoSpecifiedTests=false` |
 
 More variants: skill `.claude/skills/testrunner-build-and-run`.
@@ -205,6 +206,7 @@ otherwise the report leaves it out.
 |---|---|---|
 | `verify` | every push to `main`, every pull request | `mvn -B verify` on Temurin 25, including `HapiServerIT` (the runner has Docker). Then it builds the container image and checks the AT Core R4 suite with it (`--check`); the image is not published. The coverage report is attached as `coverage`, the SBOM as `sbom`. If the build fails, the surefire and failsafe reports are attached as `test-reports`. |
 | `real-validator` | every push to `main`, every pull request, nightly (03:17 UTC) and on demand (*Run workflow*) | `RealValidatorIT` with the real validator, both modes. The negative control must fail. |
+| `browser` | the same | the [browser tests](modules/testrunner-workbench-e2e.md) of the workbench (profile `e2e`) in the Chrome of the runner, nothing downloaded but Playwright's driver from Maven Central; the traces of a failed test are attached as `browser-traces`. |
 
 [`.github/workflows/image.yml`](../../.github/workflows/image.yml) builds the two container images
 ([above](#container-image)):
@@ -214,8 +216,8 @@ otherwise the report leaves it out.
 | `jar` | every push to `main`, every pull request, every tag `vX.Y.Z` | `mvn verify` (a pull request: only `package`, `build.yml` tests it), and a check that `VALIDATOR_VERSION` of the Dockerfile and of `build.yml` agree. Hands the exec jar and the license files (`target/classes/META-INF`) to the next job. |
 | `image` (slim, validator) | the same | builds the image for amd64, runs `ci/smoke-test-image.sh` and the GitHub Action ([`action.yml`](../../action.yml)) against it (the validator image against HAPI FHIR from `docker-compose.yml`; the negative control must fail). Pull requests stop here, and so does every other run as long as the repository variable `PUBLISH_IMAGES` is not `true` (*Settings › Secrets and variables › Actions › Variables*). With it set, a push to `main` or a tag then builds amd64 and arm64 again from the cache and pushes to GHCR: `edge`, or `X.Y.Z`, `X.Y`, `latest`, each also with `-validator`. |
 
-`verify` and `real-validator` run in parallel and together run every test, so a feature branch is tested against
-everything before it is merged into `main`. To enforce that, make both jobs required status checks in the branch
+`verify`, `real-validator` and `browser` run in parallel and together run every test, so a feature branch is tested against
+everything before it is merged into `main`. To enforce that, make the three jobs required status checks in the branch
 protection (or ruleset) of `main`: *Settings › Branches*.
 
 The real validator is pinned (`VALIDATOR_VERSION`, now 7.0.2, the version the docs were verified with). The job

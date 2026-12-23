@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>at.hl7.testing</groupId>
+        <artifactId>testrunner-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>testrunner-workbench-e2e</artifactId>
+    <name>TestRunner :: Workbench :: Browser tests</name>
+    <description>The workbench in a real browser (ADR-0039): the application is started in this JVM on a free port, with the
+        test doubles of testrunner-test-support behind it, and Playwright drives Chromium through what a person does – the
+        link with the token, exploring a server, pasting and saving a TestScript, fixtures, generating from an exchange,
+        validators. Every test also fails on a violation of the content security policy or an error of the page. Test code
+        only (src/test/java); nothing depends on this module. It is built only with the profile e2e, and the tests run
+        only with -Dworkbench.e2e=true.</description>
+
+    <dependencies>
+        <dependency>
+            <!-- the application, started in this JVM; its front end and the FHIR versions come with it -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-workbench-web</artifactId>
+            <version>${project.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- InMemoryFhirServer, FakePackageServer, FakeValidatorServer -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-test-support</artifactId>
+            <type>test-jar</type>
+            <classifier>tests</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.microsoft.playwright</groupId>
+            <artifactId>playwright</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <!-- traces of every test are written here -->
+                    <systemPropertyVariables>
+                        <workbench.e2e.output>${project.build.directory}/e2e</workbench.e2e.output>
+                    </systemPropertyVariables>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

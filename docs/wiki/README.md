@@ -32,6 +32,7 @@ flowchart LR
 | add a feature or replace a part | [Extending the runner](extending.md) |
 | build, test and run it locally | [Build and test](build-and-test.md) |
 | try expressions and paths on the responses of a real HAPI server (R4 and R5) with the AT Core profiles | [Server lab](server-lab.md) |
+| test the workbench in a real browser (policy, editor, flows), or write such a test | [Browser tests](modules/testrunner-workbench-e2e.md) |
 | explore a server in a browser, evaluate an expression as you type, preview an assertion; configure servers and IGs; add, edit, check and validate TestScripts and fixtures, generate from an exchange | [Workbench](modules/testrunner-workbench-web.md) (start, API, security), [front end](modules/testrunner-workbench-ui.md), [generator API](modules/testrunner-workbench-generator-api.md) |
 | run it in a GitHub or GitLab pipeline | [CI integration](ci-integration.md) |
 | look up a term | [Glossary](glossary.md) |

@@ -1,0 +1,12 @@
+<configuration>
+    <!-- the application, Jetty and Playwright are quiet; a test that needs more raises a logger -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level %logger{20} - %msg%n</pattern>
+        </encoder>
+    </appender>
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+    <logger name="at.hl7.testing.runner.workbench.web.SecurityConfiguration" level="INFO"/>
+</configuration>

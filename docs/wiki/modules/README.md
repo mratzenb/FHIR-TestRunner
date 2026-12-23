@@ -4,7 +4,7 @@
 
 The project has eight Maven modules under the parent `at.hl7.testing:testrunner-parent`, four more for the
 [workbench](testrunner-workbench.md) (a local web UI, [ADR-0028](../../adr/0028-workbench-vision-and-scope.md)), plus the
-[server lab](testrunner-server-lab.md), a test-only module for experiments against a real server. Each has one reason to
+[server lab](testrunner-server-lab.md), a test-only module for experiments against a real server, and the [browser tests](testrunner-workbench-e2e.md) of the workbench (test-only, in the profile `e2e`). Each has one reason to
 change ([ADR-0001](../../adr/0001-hexagonal-modules.md)).
 
 ```mermaid
@@ -40,6 +40,7 @@ flowchart BT
 | `testrunner-workbench-web` | The workbench as an application: REST under `/api/v1`, the security of a local tool, the executable jar. | 21 classes | [workbench-web](testrunner-workbench-web.md) |
 | `testrunner-workbench-ui` | The front end: an npm project built by Maven – TypeScript, Lit, CodeMirror 6, Vite. No Java. | 23 source files | [workbench-ui](testrunner-workbench-ui.md) |
 | `testrunner-test-support` | Test doubles: in-memory FHIR server, fake validator, sample data. | test code only | [test-support](testrunner-test-support.md) |
+| `testrunner-workbench-e2e` | The workbench in a real browser: Playwright for Java drives Chromium through the pages against the application in the test's JVM, with the test doubles behind it. Opt-in: profile `e2e` and `-Dworkbench.e2e=true`. | test code only | [workbench-e2e](testrunner-workbench-e2e.md) |
 | `testrunner-server-lab` | A playground against HAPI FHIR R4 and R5 with the AT Core profiles: expressions and paths on real responses, each experiment on both versions, the communication log within reach. | test code only | [server-lab](testrunner-server-lab.md) |
 
 ## Base packages
@@ -59,6 +60,7 @@ All code lives below `at.hl7.testing.runner`:
 | `workbench.web.*` | testrunner-workbench-web (`.api`, `.security`, `.ui`) |
 | `testsupport` | testrunner-test-support (in `src/test/java`) |
 | `lab` | testrunner-server-lab (in `src/test/java`) |
+| `workbench.e2e` | testrunner-workbench-e2e (in `src/test/java`) |
 
 ## Which module do I touch?
 
@@ -77,4 +79,5 @@ All code lives below `at.hl7.testing.runner`:
 | Adapting another project's generator | a new module that depends on the generator API only, extends `GeneratorContractTest` and is registered by `ServiceLoader` |
 | A route of the workbench's API | workbench-web (controller) **and** `openapi.yaml`; the front end follows (its types are generated) |
 | A screen of the workbench | workbench-ui |
+| A browser test of a screen or of the policy | workbench-e2e (and a Vitest test for the logic of the component) |
 | A new test double | test-support |

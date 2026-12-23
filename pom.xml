@@ -48,6 +48,9 @@
         <hapi-fhir.version>8.12.1</hapi-fhir.version>
         <!-- Not managed by the BOMs above -->
         <archunit.version>1.5.1</archunit.version>
+        <!-- Browser tests of the workbench (testrunner-workbench-e2e, ADR-0039): only in the profile e2e, because the
+             driver bundle alone is 230 MB -->
+        <playwright.version>1.66.1</playwright.version>
 
         <!-- The front end (testrunner-workbench-ui, ADR-0029): the Node it is built with, where that comes from, and a
              switch that skips its steps for Java-only work (-Dfrontend.skip=true; the jar then has no UI). Node is
@@ -152,6 +155,11 @@
                 <groupId>com.tngtech.archunit</groupId>
                 <artifactId>archunit-junit5</artifactId>
                 <version>${archunit.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.microsoft.playwright</groupId>
+                <artifactId>playwright</artifactId>
+                <version>${playwright.version}</version>
             </dependency>
 
             <!-- Third-party BOMs -->
@@ -340,4 +348,15 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <profile>
+            <!-- Browser tests of the workbench in a real browser (ADR-0039): mvn -Pe2e verify -Dworkbench.e2e=true.
+                 A profile, so that the default build does not download Playwright (230 MB) and a browser. -->
+            <id>e2e</id>
+            <modules>
+                <module>testrunner-workbench-e2e</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>

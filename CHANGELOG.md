@@ -47,6 +47,10 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   * **API and front end** (a suite says whether it is `writable` – below the workspace – so the pages disable what would be refused): the routes under `/validators`, `/suites/{suite}/testscripts|fixtures`, `/generators`, `/generations` (server-sent
     events), `/drafts` and `/workspace/files`, in `openapi.yaml`; new pages *Author* and *Validators*, additions to *Explore*
     ([configuration](docs/configuration.md#workbench): `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`).
+  * **Browser tests** ([ADR-0039](docs/adr/0039-browser-tests-of-the-workbench.md)): the module `testrunner-workbench-e2e` drives the workbench in a real browser with Playwright for
+    Java – the way in with the token, exploring a server, pasting, checking and saving a TestScript, fixtures, validators with their negative control, generating from an exchange to a saved
+    TestScript, a read-only suite – and fails every test on a violation of the content security policy or an error of the page. Opt-in: the profile `e2e` (the driver is 230 MB) and
+    `-Dworkbench.e2e=true`; CI has its own job, `browser`. Nothing of the runner or of the default build changes.
   * Core, additive: **`TestScriptInspector`** – what a run would say about a TestScript, without a run and without stopping at the first
     problem; `ExampleInstanceResolver.locate/files`.
 * **The workbench, phase P1: Explore** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); three new modules, nothing

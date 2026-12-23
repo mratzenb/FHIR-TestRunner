@@ -104,10 +104,10 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
   generation is followed by `lib/follow` (`EventSource`, polling fallback, injectable in tests), file names are checked client-side with the rules of ADR-0031 (`lib/names`) and again by the server;
   `wb-editor` has `markers` (line findings). A suite outside the workspace has `SuiteView.writable = false`: every writing control is **disabled with its reason**, not hidden (`READ_ONLY_REASON`,
   `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. Known contract mismatch (P4, ADR-0030 update): a
-  CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form. Not verified in a real browser yet.
+  CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
-  A browser run (Chrome headless + puppeteer-core, `pierce` selectors do not cross a descendant combinator – walk shadow roots by hand) is how
-  the whole was verified once; it is not part of `verify`.
+  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, profile `e2e`, ADR-0039; skill `testrunner-testing` › *Browser tests*): 25 flows, every one also a test of the CSP.
+  Not part of the default `verify`; run it after a change of a screen. The classes and elements of the components are its hooks – a renamed class means a test to follow.
 
 ## Front-end build (`testrunner-workbench-ui`)
 `frontend-maven-plugin`: install Node (`node.version`, `node.download.root`), `npm ci --ignore-scripts`, `typecheck`, `lint` (includes
