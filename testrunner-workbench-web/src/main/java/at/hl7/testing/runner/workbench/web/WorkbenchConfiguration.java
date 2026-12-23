@@ -4,6 +4,7 @@ import at.hl7.testing.runner.core.config.HttpConfig;
 import at.hl7.testing.runner.core.config.PackagesConfig;
 import at.hl7.testing.runner.core.config.ValidationConfig;
 import at.hl7.testing.runner.core.config.ValidatorMode;
+import at.hl7.testing.runner.core.engine.RunListener;
 import at.hl7.testing.runner.core.http.JdkHttpTransport;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.workbench.Workbench;
@@ -22,7 +23,9 @@ import at.hl7.testing.runner.workbench.validate.Validators;
 import at.hl7.testing.runner.workbench.ig.IgEntries;
 import at.hl7.testing.runner.workbench.server.ServerProfiles;
 import at.hl7.testing.runner.workbench.suite.Suites;
+import at.hl7.testing.runner.workbench.run.Runs;
 import jakarta.annotation.Nonnull;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -37,7 +40,8 @@ class WorkbenchConfiguration {
 
     @Bean(destroyMethod = "close")
     @Nonnull
-    Workbench workbench(@Nonnull WorkbenchProperties properties, @Nonnull FhirVersionRegistry versions) {
+    Workbench workbench(@Nonnull WorkbenchProperties properties, @Nonnull FhirVersionRegistry versions,
+                        @Nonnull ObjectProvider<RunListener> runListeners) {
         WorkbenchProperties.Packages packages = properties.packages();
         WorkbenchProperties.Http http = properties.http();
         WorkbenchProperties.Evaluation evaluation = properties.evaluation();
@@ -52,7 +56,9 @@ class WorkbenchConfiguration {
         // requests of the explorer are shown as they are answered: a redirect is the user's step (ADR-0031)
         JdkHttpTransport transport = new JdkHttpTransport(new HttpConfig(httpConfig.connectTimeout(),
                 httpConfig.requestTimeout(), false));
-        return Workbench.create(config, transport, versions, Clock.systemDefaultZone(), System::getenv, transport);
+        // the listeners of the application – the one that writes testrunner.log into the run's folder – hear every run
+        return Workbench.create(config, transport, versions, Clock.systemDefaultZone(), System::getenv, transport,
+                runListeners.orderedStream().toList());
     }
 
     /** The managed validator of the settings; none without {@code workbench.validation.validator-jar}. */
@@ -142,5 +148,11 @@ class WorkbenchConfiguration {
     @Nonnull
     ExchangeValidator exchangeValidator(@Nonnull Workbench workbench) {
         return workbench.exchangeValidator();
+    }
+
+    @Bean(destroyMethod = "")
+    @Nonnull
+    Runs runs(@Nonnull Workbench workbench) {
+        return workbench.runs();
     }
 }

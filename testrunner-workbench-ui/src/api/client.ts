@@ -24,6 +24,9 @@ import type {
   PreviewView,
   Problem,
   RawExchange,
+  RunPreview,
+  RunSummary,
+  RunView,
   SaveDraft,
   SaveFixture,
   SaveTestScript,
@@ -33,6 +36,7 @@ import type {
   ServerCheck,
   ServerProfile,
   StartGeneration,
+  StartRun,
   SuggestionView,
   Suite,
   SuiteIgs,
@@ -85,7 +89,18 @@ export class ApiClient {
   ) {}
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json' };
+    const answer = await this.send(method, path, 'application/json', body);
+    if (answer.status === 204) return undefined as T;
+    return parseJson(answer.text) as T;
+  }
+
+  /** A text/plain answer (`effective-config.yml`, the log); a problem is still an ApiError. */
+  private async requestText(path: string): Promise<string> {
+    return (await this.send('GET', path, 'text/plain, application/json')).text;
+  }
+
+  private async send(method: string, path: string, accept: string, body?: unknown): Promise<{ status: number; text: string }> {
+    const headers: Record<string, string> = { Accept: accept };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     let response: Response;
     try {
@@ -103,21 +118,16 @@ export class ApiClient {
         detail: `The workbench does not answer (${e instanceof Error ? e.message : String(e)}). Is it still running?`,
       });
     }
-    if (response.status === 204) return undefined as T;
+    if (response.status === 204) return { status: 204, text: '' };
     const text = await response.text();
-    let json: unknown;
-    try {
-      json = text === '' ? undefined : JSON.parse(text);
-    } catch {
-      json = undefined;
-    }
     if (!response.ok) {
+      const json = parseJson(text);
       const problem = isProblem(json)
         ? json
         : { type: `${PROBLEM_PREFIX}http-${response.status}`, title: response.statusText || 'Error', status: response.status };
       throw new ApiError(response.status, problem);
     }
-    return json as T;
+    return { status: response.status, text };
   }
 
   workbench(): Promise<Info> {
@@ -301,6 +311,48 @@ export class ApiClient {
   }
   saveDraft(id: string, body: SaveDraft): Promise<SavedDraft> {
     return this.request('POST', `/drafts/${encodeURIComponent(id)}/save`, body);
+  }
+
+  /** What a run would do – problems, missing environment variables, TestScripts, configuration – sending and writing nothing. */
+  previewRun(body: StartRun): Promise<RunPreview> {
+    return this.request('POST', '/runs/preview', body);
+  }
+  /** The answer is at once (202): the run, running. A second one while it runs is a `run-active` problem. */
+  startRun(body: StartRun): Promise<RunView> {
+    return this.request('POST', '/runs', body);
+  }
+  listRuns(): Promise<RunSummary[]> {
+    return this.request('GET', '/runs');
+  }
+  getRun(id: string): Promise<RunView> {
+    return this.request('GET', `/runs/${encodeURIComponent(id)}`);
+  }
+  cancelRun(id: string): Promise<RunView> {
+    return this.request('POST', `/runs/${encodeURIComponent(id)}/cancel`);
+  }
+  runExchange(id: string, requestId: string): Promise<RawExchange> {
+    return this.request('GET', `/runs/${encodeURIComponent(id)}/exchanges/${encodeURIComponent(requestId)}`);
+  }
+  /** `effective-config.yml` of the run, as text. */
+  runEffectiveConfig(id: string): Promise<string> {
+    return this.requestText(`/runs/${encodeURIComponent(id)}/effective-config`);
+  }
+  /** `testrunner.log` of the run, as text. */
+  runLog(id: string): Promise<string> {
+    return this.requestText(`/runs/${encodeURIComponent(id)}/log`);
+  }
+}
+
+/** Where `report.html` of a run is served, for a frame or a link (it is no JSON, so the client does not fetch it). */
+export function runReportUrl(id: string, base = '/api/v1'): string {
+  return `${base}/runs/${encodeURIComponent(id)}/report`;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return text === '' ? undefined : JSON.parse(text);
+  } catch {
+    return undefined;
   }
 }
 

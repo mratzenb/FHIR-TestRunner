@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 /**
@@ -30,7 +31,7 @@ import java.util.stream.Stream;
  *       sets (<code>/?token=…</code>, answered with a redirect that drops the token from the address), compared in
  *       constant time;</li>
  *   <li>every response carries {@code nosniff} and a CSP that allows nothing but the page's own files; the API's answers
- *       are never cached.</li>
+ *       are never cached. The one exception is the HTML report of a run, which may be framed by this application.</li>
  * </ol>
  */
 public final class SecurityFilter extends OncePerRequestFilter {
@@ -41,6 +42,7 @@ public final class SecurityFilter extends OncePerRequestFilter {
     public static final String PARAMETER = "token";
 
     private static final Set<String> LOOPBACK = Set.of("127.0.0.1", "localhost", "[::1]");
+    private static final Pattern REPORT = Pattern.compile("/api/v1/runs/[^/]+/report");
 
     private final AccessToken token;
     private final Set<String> hosts;
@@ -92,6 +94,13 @@ public final class SecurityFilter extends OncePerRequestFilter {
         response.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'; base-uri 'none'");
         if (request.getRequestURI().startsWith("/api/")) {
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
+        }
+        if ("GET".equals(request.getMethod()) && REPORT.matcher(request.getRequestURI()).matches()) {
+            // the HTML report of a run (ADR-0031): no script, only its own inline styles, and it may be shown in a frame of
+            // this application – the one page that may be framed, and by this origin alone
+            response.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self';"
+                    + " base-uri 'none'");
+            response.setHeader("X-Frame-Options", "SAMEORIGIN");
         }
     }
 

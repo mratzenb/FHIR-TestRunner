@@ -203,6 +203,73 @@ public final class Validators implements AutoCloseable {
         backends.close();
     }
 
+    /**
+     * The validator a run uses (ADR-0028 P3): the runner's {@link ProfileValidator} port, routed as authoring is – the attached
+     * validators of the request's FHIR version, then the managed one – so a run and the editor agree on what <em>valid</em> means.
+     * A request that no validator can answer is a {@link ValidatorUnavailableException} with every reason, which the engine
+     * reports as an error of that assertion: never a pass.
+     */
+    @Nonnull
+    public ProfileValidator forRun() {
+        return new RunValidator();
+    }
+
+    private final class RunValidator implements ProfileValidator {
+
+        @Override
+        public boolean isEnabled() {
+            return !store.list(Section.VALIDATORS).isEmpty() || backends.managedConfigured();
+        }
+
+        @Override
+        public String description() {
+            List<String> names = new ArrayList<>(store.list(Section.VALIDATORS).stream()
+                    .map(v -> "attached '" + v.id() + "' (FHIR " + v.fhirVersion() + ")").toList());
+            if (backends.managedConfigured()) {
+                names.add("the managed validator");
+            }
+            return names.isEmpty() ? "disabled: no validator is attached or configured" : "enabled, routed to "
+                    + String.join(", ", names);
+        }
+
+        @Override
+        public List<String> configurationProblems() {
+            return backends.managedConfigured() ? backends.managedProblems() : List.of();
+        }
+
+        @Override
+        public ValidationResult validate(ValidationRequest request) {
+            List<Candidate> candidates = candidates(request.fhirVersion());
+            if (candidates.isEmpty()) {
+                throw new ValidatorUnavailableException(noValidator(request.fhirVersion()));
+            }
+            List<String> reasons = new ArrayList<>();
+            for (Candidate candidate : candidates) {
+                ReentrantLock lock = locks.computeIfAbsent(candidate.id(), k -> new ReentrantLock());
+                lock.lock();
+                ProfileValidator validator = null;
+                try {
+                    validator = candidate.profile() == null ? backends.managed() : backends.attached(candidate.profile());
+                    return validator.validate(request);
+                } catch (ValidatorUnavailableException e) {
+                    reasons.add(candidate.name() + ": " + e.getMessage());
+                } catch (RuntimeException e) {
+                    reasons.add("The validator '" + candidate.name() + "' failed: " + e);
+                } finally {
+                    lock.unlock();
+                    if (validator instanceof AutoCloseable closeable && candidate.profile() != null) {
+                        try {
+                            closeable.close();
+                        } catch (Exception e) {
+                            // an attached validator only holds an HTTP client; there is nothing to do about it
+                        }
+                    }
+                }
+            }
+            throw new ValidatorUnavailableException(String.join("; ", reasons));
+        }
+    }
+
     // ---- routing
 
     private record Candidate(String id, String name, @Nullable FhirVersion version, @Nullable ValidatorProfile profile) {

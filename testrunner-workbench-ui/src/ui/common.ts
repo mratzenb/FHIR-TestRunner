@@ -26,9 +26,9 @@ export function checked(event: Event): boolean {
   return (event.target as HTMLInputElement).checked;
 }
 
-/** A state as a pill: the colour and the words come from `lib/validation`, so no view decides them again. */
-export function pill(p: Pill): TemplateResult {
-  return html`<span class="pill ${p.tone}">${p.label}</span>`;
+/** A state as a pill: the colour and the words come from `lib/validation`, so no view decides them again. `extra` adds a class a test or style hooks on. */
+export function pill(p: Pill, extra = ''): TemplateResult {
+  return html`<span class=${['pill', p.tone, extra].filter((c) => c !== '').join(' ')}>${p.label}</span>`;
 }
 
 /** The messages as a list of text, or nothing if there are none. */

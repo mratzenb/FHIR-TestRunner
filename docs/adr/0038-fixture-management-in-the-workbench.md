@@ -119,3 +119,9 @@ the fixture part of drafts. As decided, with these details:
   `rewrite-references=none` – information, never a block. **Order and cycles** come from the same checks a run applies (`TestScriptInspector`).
 * **From an exchange**: the generator `exchange` ([ADR-0034 update](0034-authoring-testscripts-add-edit-generate.md)) with `fixtureSource` and `dropServerAssigned`, the notes saying what was dropped.
 * **Left:** the link from a failed `autocreate` to the fixture and its exchange (P3); renaming as one step with the references updated; fixtures of a package suite; an IG's examples as a source.
+
+## Update 2026-12: P3 – the result of a run, as far as it feeds back
+A failed `autocreate` is not an action of the result but a message of the Setup phase, with the request id in its text. The page *Runs* turns every request id of a phase message into a button, so the
+exchange of the request the server rejected – status, `OperationOutcome` – is one click from the message, as text. The link to the *fixture* is still not made: a message names the fixture in prose, and parsing prose
+is the wrong way to find it; a structured failure in the engine's result would be the right one and is not part of P3.
+

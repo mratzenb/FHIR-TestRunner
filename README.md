@@ -49,11 +49,11 @@ a GitHub Action and a GitLab CI template, see [CI integration](docs/wiki/ci-inte
 
 Writing a TestScript of your own: start with the walk-through in [docs/wiki/samples.md](docs/wiki/samples.md).
 
-### The workbench (P1: explore, P2: author)
+### The workbench (P1: explore, P2: author, P3: run)
 
 A local web application, in modules of their own, to see what a server answers and what an expression or an assertion makes of
 it, to configure the servers and the IGs to test against, and to **author** – add, edit, check and validate TestScripts and their fixtures,
-generate a draft from an exchange ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); running is the next phase). Nothing but the Java build is needed: `mvn verify` installs the Node it builds the front end with.
+generate a draft from an exchange – and to **run** them: choose suites, a server and a selection, see what would run, start, watch it live, cancel, and read the result, every exchange, the report and the configuration the run ran with ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md)). Nothing but the Java build is needed: `mvn verify` installs the Node it builds the front end with.
 
 ```sh
 mvn -DskipTests package
@@ -63,7 +63,7 @@ java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHO
 
 It listens on loopback only and needs the token of the link; servers (credentials as references to environment variables, never
 values), IG entries, suites and attached validators are kept in `my-workspace/.workbench/workbench.yml`; TestScripts and fixtures are written
-into the suites' folders after they pass the checks of a run and the validator, drafts wait in `my-workspace/.workbench/drafts/`. To validate, set
+into the suites' folders after they pass the checks of a run and the validator, drafts wait in `my-workspace/.workbench/drafts/`. A run is the runner's own and writes its usual folder, `my-workspace/runs/run_<timestamp>/`, with one file more – `effective-config.yml`, the configuration it ran with, which `java -jar testrunner-app.jar --config=…/effective-config.yml` repeats from a command line; the runs of a command line that write there show up in the history. To validate, set
 `workbench.validation.validator-jar` or attach a running validator. Details:
 [workbench modules](docs/wiki/modules/testrunner-workbench-web.md), [security](docs/adr/0031-workbench-security.md).
 `-Dfrontend.skip=true` skips the front end for Java-only work (the jar then has no UI).

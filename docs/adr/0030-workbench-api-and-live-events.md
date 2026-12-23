@@ -111,7 +111,7 @@ As decided, with these details:
   session (the folder of one start), not across starts.
 * **The assertion of a preview** is the JSON of `TestScript.test.action.assert` in the FHIR version, read by that version's reader
   (the answer of the open point of [0034](0034-authoring-testscripts-add-edit-generate.md)); an evaluation says which engine it used.
-* Not yet: `validate` of an exchange, `/suites/{s}/testscripts`, generators, drafts, validators, runs and every event stream (P2, P3).
+* Not yet: `validate` of an exchange, `/suites/{s}/testscripts`, generators, drafts, validators, runs and every event stream (P2, P3; all of them exist now, see the updates below).
 
 ## Update 2026-12: P2 – the resources that exist
 Added to P1's: `/validators[/{id}][/{id}/check]`, `/suites/{suite}/testscripts[/check|/validate|/{file}]`, `/suites/{suite}/fixtures[/check|/{file}|
@@ -135,3 +135,28 @@ HTTP in `AuthoringApiTest`. As decided, with these details:
   target yet ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md), [ADR-0037](0037-external-generators.md)); the contract gets a field of its own when the first one does.
 * **Not yet:** runs and their events (P3), a `…/testscripts` listing with the validation state of each file (a list says nothing about
   validation, on purpose).
+
+## Update 2026-12: P3 – the resources that exist
+Added to P2's: `POST /runs/preview`, `/runs`, `/runs/{id}`, `/runs/{id}/cancel`, `/runs/{id}/events`, `/runs/{id}/exchanges/{requestId}`, `/runs/{id}/report`,
+`/runs/{id}/effective-config`, `/runs/{id}/log` – in `openapi.yaml`, with `OpenApiContractTest`, and over real HTTP in `RunsApiTest`. As decided, with these details:
+
+* **The id of a run is the name of its folder** (`run_2026-12-23_22-51-18-579`, or `check_…`), so the list is the folders of `<workspace>/runs/` whoever made them – a run of the
+  command line shows up, one of the workbench opens after a restart. `POST /runs` answers `202` when the runner has **started** (it has then created the folder and told the listener) or has
+  refused the configuration (`400 validation`, with the problems, as exit code 2 does on the command line); `409 run-active` while another runs. An id that is not of that shape, or a
+  folder that is a link, is `not-found` before any path is built ([ADR-0031](0031-workbench-security.md)).
+* **A preview first.** `POST /runs/preview` takes the same body and says what the run would do – the problems, the warnings, the environment variables that are not set, the TestScripts in
+  order (`TestRunner.list`, so the selection of [ADR-0014](0014-author-workflow.md) is what it is on the command line), the suites with their IGs as resolved, and the configuration it
+  would write. It resolves IGs as a run does and sends and writes nothing.
+* **Two modes:** `run`, and `check` – `TestRunner.check`, nothing is sent, no server is needed, the folder is `check_<time>` (ADR-0014).
+* **Events:** `run-started`, `testscript-started`, `action-finished`, `testscript-finished` and one of three that **end the stream** – `run-finished` (also after a time limit or
+  fail-fast, and whatever the outcome), `run-stopped` (cancelled in the workbench), `run-failed` (the runner threw; the reports were written as far as the run had come). The data is a
+  flat `RunEvent`: the sequence number (the event id, for `Last-Event-ID`), the counters, and the fields of the event that has them (TestScript, phase, action, outcome, request id). They are kept in
+  memory for the last ten runs of the session, delivered by one dispatcher thread in order, so a slow client never holds a TestScript back; a run of an earlier start has no events – its folder is
+  the record. A cancel answers with the state `stopping` until the run has ended; the stream then ends with `run-stopped`.
+* **The result is the runner's:** `GET /runs/{id}` maps the `RunResult` – while the run goes TestScripts are `waiting`, `running` or `finished` (only a finished one has phases) – and for a run that
+  has ended reads `result.json` back into the same record, so the workbench's runs and the command line's are shown by one mapping. `…/exchanges/{requestId}` is the exchange of the communication log
+  (`RunExchanges`, ids of the form `REQ-<digits>` only), `…/report` is `report.html`, `…/effective-config` and `…/log` are text.
+* **A secret given for one run** is `StartRun.secrets` (name → value); it is held by the configuration of that run, never returned and never written ([ADR-0032](0032-workspace-and-server-configuration.md)).
+* **New problem type:** `run-active` (409).
+* **Left:** paging of the history (200 folders), several runs at once, the events of runs of earlier starts.
+

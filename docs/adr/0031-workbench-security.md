@@ -139,3 +139,19 @@ Writing files is now part of the workbench, so the rules of "files only below th
   (`workbench.generators.<id>.enabled=true`). Generators are on the class path because the application was built with them.
 * **A validator that is attached is a place the content is sent to:** loopback only, another machine needs `allowRemote` on the profile, visibly.
 * **Later phases:** runs, and the report frame.
+
+## Update 2026-12: P3 – runs, and the report in its frame
+* **A run id is a folder name and nothing else** (`RunFolders`): it is checked against `(run|check)_<yyyy-MM-dd_HH-mm-ss-SSS>` before it is joined to a path, a folder that is a link is not followed, and an exchange is found by
+  a request id of the form `REQ-<digits>` that `RunExchanges` has listed – never by a path the request names. Tests: `RunsTest.aRunIdIsOnlyTheNameOfAFolderOfTheRunsAndALinkIsNotFollowed`, `RunsApiTest.whatIsWrongIsAProblemDetailWithItsOwnType`.
+* **Credentials of a run.** The profiles hold references; the run resolves them from the environment, and a value *typed for this run* (`StartRun.secrets`) wins over the environment and lives in that run's configuration
+  only. The effective configuration is rendered from a configuration built with every variable left as its reference, so no value can reach it; the communication log masks the headers of `redact-headers`; a test
+  writes a run with a secret and reads every file below the workspace for it (`RunsTest.aMissingEnvironmentVariableIsSaidBeforeAnythingStartsAndCanBeGivenForOneRun`), another reads the responses of the API
+  (`RunsApiTest.theConfigurationARunRanWithIsOneTheCommandLineBindsToTheSame`). `StartRun.toString()` names the secrets, never their values.
+* **The HTML report is the one response that may be framed – by this origin.** `SecurityFilter` answers `GET /api/v1/runs/{id}/report` with `default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'`
+  and `X-Frame-Options: SAMEORIGIN`; every other response keeps `frame-ancestors 'none'` and `DENY`. The page has no script and its own `<meta>` policy allows none; the front end shows it in an `<iframe sandbox="">` – no
+  `allow-scripts`, no `allow-same-origin` – and offers the same address in a new tab. The links of the report into `communication/` lead nowhere in the workbench: the exchange of a request id is read through the API
+  and shown as text. `RunsApiTest.theReportIsAPageWithoutScriptThatOnlyThisApplicationMayFrame` pins the headers (one policy, not two).
+* **What a run may do** is what the command line may: it sends requests to the servers of the workspace's profiles, writes below `<workspace>/runs`, and uses the validators of the workbench ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)).
+  A suite outside the workspace is read and run, never written.
+* **Later phases:** none for runs.
+

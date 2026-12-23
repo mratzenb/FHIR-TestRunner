@@ -27,6 +27,23 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **The workbench, phase P3: Run** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the package `workbench.run` of
+  `testrunner-workbench` was planned from the start – and the CLI and its images change in nothing):
+  * **Run, check and cancel from the browser**: the runner's own `TestRunner.run` or `check` with a `RunControl`, one run at a time (`409 run-active`), live
+    progress as server-sent events (`run-started`, `testscript-started`, `action-finished`, `testscript-finished`, then `run-finished`, `run-stopped` or
+    `run-failed`; reconnecting by `Last-Event-ID`), selection by globs as `--testscript` and `--test` ([ADR-0014](docs/adr/0014-author-workflow.md)), limits and
+    fail-fast ([ADR-0013](docs/adr/0013-run-control.md)).
+  * **A preview before anything starts** (`POST /runs/preview`): the problems that would keep the run from starting (an IG that cannot be resolved, a suite without a server, a
+    variable that is not set), the TestScripts in order, what validating costs, and the configuration the run would write. A value for a missing variable can be given **for this run only**: kept in
+    memory, never written.
+  * **Every run writes its configuration**: `runs/run_<time>/effective-config.yml`, credentials as `${NAME}`, the IGs of each suite as `name#version` with the version found and a comment on what they
+    were asked as ([ADR-0032](docs/adr/0032-workspace-and-server-configuration.md), [ADR-0036](docs/adr/0036-implementation-guides-and-profiles-in-the-workbench.md));
+    `java -jar testrunner-app.jar --config=…/effective-config.yml` repeats the run – a test binds the file to the same `RunConfiguration` with Spring's `Binder`.
+  * **History is the folders of `runs/`**, whoever made them: a run of the command line shows up, a run of the workbench opens after a restart. The result, **every exchange by request id**, `report.html`
+    (in a sandboxed frame, served with a policy that lets this application frame it and nothing else – [ADR-0031](docs/adr/0031-workbench-security.md)), the effective configuration and `testrunner.log` are read
+    through the API; the page *Runs* shows them.
+  * `Validators.forRun()`: the runner's `ProfileValidator` port routed as authoring is (attached validators of the version, then the managed one) – a request nobody can answer is an error of that
+    assertion, never a pass.
 * **The workbench, phase P2: Author** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md), fixture management in
   [ADR-0038](docs/adr/0038-fixture-management-in-the-workbench.md); one new module, the CLI and its images stay as they are):
   * **Add, edit, check, validate and delete TestScripts** of a suite: every text that enters a suite passes the same gates – read by

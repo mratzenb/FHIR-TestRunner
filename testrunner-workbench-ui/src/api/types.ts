@@ -72,6 +72,18 @@ export type UpdateArtifact = Schemas['UpdateArtifact'];
 export type SaveDraft = Schemas['SaveDraft'];
 export type SavedDraft = Schemas['SavedDraft'];
 export type SavedFile = Schemas['SavedFile'];
+export type RunOptions = Schemas['RunOptions'];
+export type StartRun = Schemas['StartRun'];
+export type PlannedSuite = Schemas['PlannedSuite'];
+export type ListedTestScript = Schemas['ListedTestScript'];
+export type RunPreview = Schemas['RunPreview'];
+export type RunCounts = Schemas['RunCounts'];
+export type ActionView = Schemas['ActionView'];
+export type PhaseView = Schemas['PhaseView'];
+export type TestScriptView = Schemas['TestScriptView'];
+export type RunSummary = Schemas['RunSummary'];
+export type RunView = Schemas['RunView'];
+export type RunEvent = Schemas['RunEvent'];
 
 /** The kinds of problem the API names, the part of `type` after `urn:testrunner:problem:`. */
 export const PROBLEM_PREFIX = 'urn:testrunner:problem:';

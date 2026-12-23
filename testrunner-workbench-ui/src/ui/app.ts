@@ -9,11 +9,12 @@ import './author';
 import './explore';
 import './igs';
 import './problem';
+import './runs';
 import './servers';
 import './suites';
 import './validators';
 
-const TITLES: Record<Route, string> = { explore: 'Explore', author: 'Author', validators: 'Validators', servers: 'Servers', igs: 'IGs', suites: 'Suites' };
+const TITLES: Record<Route, string> = { explore: 'Explore', author: 'Author', runs: 'Runs', validators: 'Validators', servers: 'Servers', igs: 'IGs', suites: 'Suites' };
 
 /** The workbench: a page per job, chosen by the address (`#/servers`), so the server serves one page only. */
 export class WbApp extends LitElement {
@@ -72,6 +73,8 @@ export class WbApp extends LitElement {
     switch (this.route) {
       case 'author':
         return html`<wb-author .cspNonce=${this.cspNonce}></wb-author>`;
+      case 'runs':
+        return html`<wb-runs></wb-runs>`;
       case 'validators':
         return html`<wb-validators></wb-validators>`;
       case 'servers':

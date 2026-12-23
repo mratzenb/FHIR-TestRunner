@@ -83,7 +83,7 @@ generated TestScript or fixture claims a profile.
   with 2 IGs" before it does it.
 * **Phases** ([ADR-0028](0028-workbench-vision-and-scope.md)): the core API in P0; the entries, *Check*, the list of profiles, the
   binding to suites and the server comparison in P1, because they are configuration like servers; coverage and validation of
-  fixtures in P2; the effective configuration in P3.
+  fixtures in P2; the effective configuration in P3 (done, see the update at the end).
 
 ## Alternatives
 * *AT Core as the built-in default* – a test convenience becomes a product assumption, the next IG is second class, and the 2.0.0/2.1.0
@@ -153,7 +153,7 @@ the IG.
   lists only profiles of resources (`kind` resource, derivation `constraint`), so that the types and extensions of an IG do not drown
   the rest. Information, never a block.
 * The services and the tests name no IG; `NoParticularIgTest` (twice) scans what ships, and the tests use `example.ig` and `other.ig`.
-* Profile coverage and the validation of fixtures are P2; the effective configuration of a run is P3.
+* Profile coverage and the validation of fixtures are P2; the effective configuration of a run is P3 (done, see the update at the end).
 
 ## Update 2026-12: P2 – coverage, and what validation is told
 * **Profile coverage** (`ProfileCoverage`, part of every TestScript check): for each profile a TestScript declares, `defined` (by which IG of the suite, or its profiles folder),
@@ -164,3 +164,12 @@ the IG.
   30 s per suite by `Suites.use`. A generator is given the same IGs as locations ([ADR-0037](0037-external-generators.md)). An IG that cannot be resolved stops a validation (*not validated*) and a
   generation (`ig-unresolvable`): never fewer definitions than the suite has.
 * **Fixtures are validated against the profiles they claim** with these IGs ([ADR-0038](0038-fixture-management-in-the-workbench.md)).
+
+## Update 2026-12: P3 – the IGs of every run
+A run uses the suite's IGs as `Suites.use` resolves them – one resolution for validation, profile coverage, generation and now the run – and **writes what it used**: `suites[n].igs` of the effective configuration holds
+`name#version` with the version *found* (`2.1.x` became `2.1.3`) or an absolute path, with a comment per IG – `# IG entry 'at-core', asked as hl7.at.fhir.core.r4#2.1.x, resolved to hl7.at.fhir.core.r4#2.1.3` – and a moving
+reference (`#current`, `#dev`) says so, because the package cache, not the file, holds the build. So the file explains a run after the registry has moved on, and repeats it from a command line. A run **does not start** with an IG that
+cannot be resolved, with IGs of another FHIR version than the suite's, with a canonical URL two IGs define, or on a suite that is AUTO but uses IGs – each is a problem of the preview ([ADR-0032](0032-workspace-and-server-configuration.md)),
+and the preview says what the validator costs (`Suites.igs`: "5–7 s, about 1 GB, the first validation on a cold cache runs alone") before anything starts. `RunsTest.theIgsOfASuiteAreInTheConfigurationWithTheVersionFoundAndWhatTheyWereAskedAs`
+pins it with an IG of the tests' own, as `NoParticularIgTest` requires.
+

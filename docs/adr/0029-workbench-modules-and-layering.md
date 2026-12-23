@@ -215,3 +215,18 @@ TestScript editor. *Would Angular be the better stack now?* Not now – and the 
 and we start writing a form library; **(b)** state shared by three or more screens that today travels as properties and events needs a store; **(c)** the people who maintain the
 front end know Angular (or another framework) and not Lit – a reason of its own, and a good one; **(d)** the component count has doubled and `src/lib` has grown abstractions of a framework's
 kind (routing, forms, dependency injection). If it happens, do it per screen behind the same API, with the browser tests green throughout.
+
+## Update 2026-12: P3 – the package `run`, and no module more
+`workbench.run` is the package this ADR named from the start; it holds `Runs` (the service), `RunConfigurations` (the configuration of a run from the profiles of the
+workspace), `EffectiveConfig` and a small `Yaml` writer, `RunFolders` (the folders of `runs/` read back), `RunViews` and the records of the API (`StartRun`, `RunOptions`,
+`RunPreview`, `RunView`, `RunSummary`, `RunEvent`, …). **No module was added**, on purpose: a run needs nothing the services module does not already have, the only candidate –
+the writer of `effective-config.yml` – has no second user yet (the command line may become one, [ADR-0032](0032-workspace-and-server-configuration.md)), and a module is a cost
+(a POM, a place in the reports, a line in the architecture test) that pays when something changes independently.
+
+* **Package order:** `run` uses `suite`, `server`, `ig`, `validate` and – for the shape of a raw exchange – `explore`; nothing uses `run` but `Workbench`. `WorkbenchArchitectureTest`
+  (no cycles, core API only, nullness of every public type) holds without a change of its lists: a run is `TestRunner`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException`,
+  the config and report records and `HttpTransport` – all in the core API already.
+* **What the application gives the services:** `Workbench.create(…, runListeners)` takes the `RunListener`s of the Spring context – among them the auto-configuration's
+  `RunLogFileListener`, which writes `testrunner.log` into the run's folder – so the web module adds no listener of its own and the services stay free of Spring and Logback.
+* **The front end** grows by three components and a lib (`wb-runs`, `wb-run-start`, `wb-run-detail`, `lib/runs`); the contract is `openapi.yaml` as before.
+

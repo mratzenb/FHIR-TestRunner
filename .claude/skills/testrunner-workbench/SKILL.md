@@ -1,12 +1,12 @@
 ---
 name: testrunner-workbench
-description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0038, phases P1 Explore and P2 Author) – the modules testrunner-workbench (services), testrunner-workbench-generator-api (generator contract + test kit), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), authoring (TestScripts, fixtures, validators, profile coverage, generation from an exchange, drafts), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
+description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0038, phases P1 Explore, P2 Author and P3 Run) – the modules testrunner-workbench (services), testrunner-workbench-generator-api (generator contract + test kit), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), authoring (TestScripts, fixtures, validators, profile coverage, generation from an exchange, drafts), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
 ---
 
-# Workbench (ADR-0028 … 0038; P0 foundations, P1 Explore and P2 Author are implemented)
+# Workbench (ADR-0028 … 0038; P0 foundations, P1 Explore, P2 Author and P3 Run are implemented)
 
 A local web application: **explore** a server (request, exchange, evaluate FHIRPath/JSONPath/XPath as you type, preview an
-assertion), **configure** servers, IG entries and suites, **author** (add, edit, check, validate TestScripts and fixtures, generate from an exchange, drafts). Running (P3) and more (P4) are not built. One engine – the
+assertion), **configure** servers, IG entries and suites, **author** (add, edit, check, validate TestScripts and fixtures, generate from an exchange, drafts), **run** (preview, run or check, cancel, live events, history, result, exchanges, report, effective configuration). More (P4) is not built. One engine – the
 workbench calls `FhirHttpClient`, `ExpressionEvaluator`, the version's `readTestScript`, `AssertionPreview`, `ImplementationGuides`;
 it reimplements nothing. Wiki: `docs/wiki/modules/testrunner-workbench*.md`.
 
@@ -14,12 +14,12 @@ it reimplements nothing. Wiki: `docs/wiki/modules/testrunner-workbench*.md`.
 | Module | Package | Rule |
 |---|---|---|
 | `testrunner-workbench-generator-api` | `workbench.generator` | the generator SPI + the contract kit (test-jar); depends on core only, knows nothing of services/Spring/web – an adapter of another library depends on this and nothing else of the workbench |
-| `testrunner-workbench` | `workbench.{common,workspace,server,ig,suite,explore,validate,author,generate}` + `Workbench`, `WorkbenchConfig` | no Spring, no servlet, no HAPI, **core API only** (+ `ProfileValidators`, `ValidatorAttachedProfileValidator` of `validation.cli`, used in `ValidatorBackends` only); results are immutable records; no static state |
+| `testrunner-workbench` | `workbench.{common,workspace,server,ig,suite,explore,validate,author,generate,run}` + `Workbench`, `WorkbenchConfig` | no Spring, no servlet, no HAPI, **core API only** (+ `ProfileValidators`, `ValidatorAttachedProfileValidator` of `validation.cli`, used in `ValidatorBackends` only); results are immutable records; no static state |
 | `testrunner-workbench-web` | `workbench.web.{api,security,ui}` | the only place of Spring MVC/servlet; controllers call services and map, hold no rule, touch neither the core nor the store |
 | `testrunner-workbench-ui` | npm project, no Java | TypeScript, Lit, CodeMirror 6, Vite; contract = `openapi.yaml` |
 
 Package dependencies are acyclic: `workspace` (store and the **persisted records** `ServerProfile`, `IgEntry`, `Suite`, …) ← `ig`,
-`suite` ← `server` (its *Check* uses suites and IGs) ← `explore`; `suite` ← `validate` ← `author` ← `generate` (which also uses `explore`). The IG service is `IgEntries` (`core.ig.ImplementationGuides` is the
+`suite` ← `server` (its *Check* uses suites and IGs) ← `explore`; `suite` ← `validate` ← `author` ← `generate` (which also uses `explore`); `run` on top of `suite`, `server`, `ig`, `validate`, `explore`. The IG service is `IgEntries` (`core.ig.ImplementationGuides` is the
 core's). `WorkbenchArchitectureTest` (in the web module) enforces it, plus nullness of every public type and "nothing of the old modules knows the
 workbench". The core API list is **repeated** there (and in `testrunner-app`'s `ArchitectureTest`); a new core type used from outside
 goes into both.
@@ -49,6 +49,22 @@ goes into both.
 * **A new generator or adapter**: implement `Generator`, extend `GeneratorContractTest` (it already caught a generator ignoring `maxArtifacts`), declare options (the form is generic).
   `FakeGenerator` (generator-api test-jar) is the double of `GenerationsTest`/`DraftsTest`.
 * **Core additions** you may meet: `TestScriptInspector`, `ValidationResult.Issue.line/col`, `ExampleInstanceResolver.locate/files`, `ExecutionFactory.builtInNames`.
+
+## Runs (P3: ADR-0028 update, 0030, 0031, 0032, 0036)
+* **`Runs` is the runner's run**: `TestRunner.run` (or `check`, `mode: check`: nothing sent, no server needed, folder `check_<time>`) with a `RunControl`, on a thread of its own, one run at a time (`run-active` 409). `start` returns when the runner
+  has *started* (the answer has the id = the folder name, `run_2026-12-23_22-51-18-579`) or refused the configuration (`validation`, with the problems). Per run: a `TestRunner` with the run's own `RunListener` + the application's (the web module hands in the Spring context's `RunListener`
+  beans: that is how `RunLogFileListener` writes `testrunner.log`; the services stay free of Spring/Logback) + `Validators.forRun()` (the runner's `ProfileValidator` port routed as authoring is: attached validators of the version, then the managed one; no answer = `ValidatorUnavailableException`
+  with every reason = an *error* of that assertion, never a pass).
+* **`RunConfigurations.plan(StartRun)`** builds the `RunConfiguration` from the profiles: suites (`Suites.use`: IGs as `name#version` found), the server (the request's, else the suite's; one server for all suites = `fhir-server`, else per suite), `reporting.output-dir = <workspace>/runs`,
+  all five formats, `config.http()`/`packages()`/`redactHeaders()`, options → `ExecutionConfig`, `StartRun.testScripts/tests` → `SelectConfig`. Problems come in the words of the workbench *before* anything starts; `Runs.preview` shows them plus `TestRunner.list` (the TestScripts in order), warnings (no validator), missing
+  environment variables and the effective configuration. **Built twice from one path**: with real values (to run) and with every variable left as `${NAME}` (to render) – so a secret cannot reach `effective-config.yml`. `StartRun.secrets` (name → value) wins over the environment for that run, is write-only, `toString` names only the keys.
+* **`EffectiveConfig` + `Yaml`** write `effective-config.yml` (the `testrunner.*` tree; every string JSON-quoted so text is never structure; comments per IG: asked as … resolved to …; notes when several validators were routed). Pinned by `RunsApiTest` (bound back with Spring's `Binder`, `problems()` empty).
+* **Events** (`RunEvent`, flat, `sequence` = SSE id, counters on every event): `run-started`, `testscript-started`, `action-finished`, `testscript-finished`, and one that ends the stream: `run-finished` / `run-stopped` (cancelled) / `run-failed`. Kept in memory for the last ten runs, delivered by **one dispatcher thread** in order (a slow client never
+  holds a TestScript back); `subscribe(id, afterSequence, consumer)`. Cancel = state `stopping` until the run ends. A run of an earlier start has no events: the folder is the record.
+* **History = the folders of `runs/`** (`RunFolders`): `result.json` is read back into the runner's `RunResult`, so a CLI run and a workbench run are shown by one mapping (`RunViews`); a folder without a result is `incomplete`. A run id must match `(run|check)_<yyyy-MM-dd_HH-mm-ss-SSS>`, a link is not followed (`NOFOLLOW_LINKS`), an exchange is found by `REQ-<digits>` via `RunExchanges`.
+* **The report** (`GET /runs/{id}/report`) is the one response that may be framed – by this origin: `SecurityFilter` gives it `frame-ancestors 'self'` + `SAMEORIGIN` (one policy, tested); the UI shows it in `<iframe sandbox="">`.
+* **Web:** `RunsController` (`/runs/preview`, `/runs`, `/runs/{id}[/cancel|/events|/exchanges/{requestId}|/report|/effective-config|/log]`); `OpenApiContractTest` names `RunEvent` once (an SSE handler returns an emitter).
+* **Tests:** `RunsTest` (needs a **moving clock**: `new WorkbenchFixture(workspace, cache, backends, clock)` – the folder is named after the start; latches in `InMemoryFhirServer.beforeAnswer`, never sleeps), `RunValidatorTest`, `YamlTest`, `RunsApiTest`, front end `runs-*.test.ts`, browser `RunsIT`.
 
 ## The workspace and its file
 `<workspace>/.workbench/workbench.yml`, owned by `WorkbenchStore`: read afresh per operation, written atomically (temp + move), under a lock,
@@ -106,7 +122,7 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
   `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. Known contract mismatch (P4, ADR-0030 update): a
   CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
-  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, in every build, tests on request, ADR-0039; skill `testrunner-testing` › *Browser tests*): 25 flows, every one also a test of the CSP.
+  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, in every build, tests on request, ADR-0039; skill `testrunner-testing` › *Browser tests*): 29 flows (`RunsIT` for P3), every one also a test of the CSP.
   Skipped in the default `verify` (built, not run); run it after a change of a screen (`-Pe2e`). The classes and elements of the components are its hooks – a renamed class means a test to follow.
 
 ## Front-end build (`testrunner-workbench-ui`)

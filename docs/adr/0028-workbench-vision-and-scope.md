@@ -1,6 +1,6 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed; P0, P1 and P2 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+**Status: proposed; P0, P1, P2 and P3 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
 the [server lab](0027-server-lab-module.md).
 
 ## Context
@@ -68,7 +68,7 @@ Two things are certain to change, and the design must not stand in their way:
   | P0 Foundations – **implemented 2026-12** ([note](#update-2026-12-p0-foundations-are-implemented)) | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
   | P1 Explore – **implemented 2026-12** ([note](#update-2026-12-p1-explore-is-implemented)) | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
   | P2 Author – **implemented 2026-12** ([note](#update-2026-12-p2-author-is-implemented)) | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, designed in [ADR-0038](0038-fixture-management-in-the-workbench.md) before P2 started ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
-  | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md); the effective configuration with the IGs of every run | P1 |
+  | P3 Run – **implemented 2026-12** ([note](#update-2026-12-p3-run-is-implemented)) | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md) (and a check that sends nothing); the effective configuration with the IGs of every run | P1 |
   | P4 More | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image | P2, P3 |
   | when its API is known | the adapter of the **external generator** ([ADR-0037](0037-external-generators.md)); not on the critical path, possible from P2 on | P2 |
 
@@ -186,3 +186,38 @@ and the services, the API and the front end grow; the CLI and its images change 
   negative control, generation from an exchange to a saved TestScript, a read-only suite. The executable jar itself was smoke-tested with `curl` (the link, the generators, a check).
 * **Not verified here:** the managed validator was exercised against the fake validator (process and server), not the real
   `validator_cli.jar` in CI – `RealValidatorIT` covers the managed modes, and the negative control of a validator is a test of its own.
+
+## Update 2026-12: P3 Run is implemented
+No new module. [ADR-0029](0029-workbench-modules-and-layering.md) had named the package `workbench.run` in `testrunner-workbench` from the start, and what runs
+needs from outside it is already there – the runner's `TestRunner`, `RunControl` and `RunListener`, the validators, the package cache. The one piece that could
+stand alone, the writer of the effective configuration, is 190 lines of a package-private class that has no reason to change independently of the run that
+writes it; it becomes a module when the command line wants it ([ADR-0032](0032-workspace-and-server-configuration.md) already says it may). The CLI and its
+images change in nothing, and nothing in the core had to change either: a run is the existing `TestRunner.run` (or `check`) with a `RunControl`.
+
+| P3 item | Where | Decided in |
+|---|---|---|
+| run, check, cancel, one at a time; the answer carries the id (the folder name) | `workbench.run.Runs` – `TestRunner.run`/`check` on a thread of its own, `RunControl.cancel` | [0030](0030-workbench-api-and-live-events.md), [0013](0013-run-control.md), [0014](0014-author-workflow.md) |
+| selection by globs, as `--testscript` and `--test` | `StartRun.testScripts`/`tests` → `SelectConfig`; the preview is `TestRunner.list` | [0014](0014-author-workflow.md) |
+| the configuration of a run, built from the profiles, problems before anything starts | `workbench.run.RunConfigurations` (suites with their IGs resolved by `Suites.use`, servers with references resolved, `RunConfiguration.problems()`) | [0032](0032-workspace-and-server-configuration.md) |
+| the effective configuration of every run, IGs with the version found | `workbench.run.EffectiveConfig` → `runs/run_<time>/effective-config.yml`, bound back to the same `RunConfiguration` by Spring in `RunsApiTest` | [0032](0032-workspace-and-server-configuration.md), [0036](0036-implementation-guides-and-profiles-in-the-workbench.md) |
+| secrets "asked for at the start of the run, kept in memory only" | `StartRun.secrets`, write-only | [0032](0032-workspace-and-server-configuration.md) |
+| the validators of a run | `Validators.forRun()`: the runner's `ProfileValidator` port, routed as authoring is | [0035](0035-validating-testscripts-with-a-local-validator.md) |
+| live progress, reconnecting by `Last-Event-ID` | `RunEvent`, a `RunListener` of the run, server-sent events at `/runs/{id}/events` | [0030](0030-workbench-api-and-live-events.md) |
+| history – the folders of `runs/`, whoever made them | `workbench.run.RunFolders` reads `result.json` back into the runner's own `RunResult` | [0030](0030-workbench-api-and-live-events.md) |
+| result, the communication viewer, the report, the log | `/runs/{id}`, `…/exchanges/{requestId}`, `…/report`, `…/effective-config`, `…/log` | [0030](0030-workbench-api-and-live-events.md), [0031](0031-workbench-security.md) |
+| the page *Runs* | `testrunner-workbench-ui` (`wb-runs`, `wb-run-start`, `wb-run-detail`) | [0030](0030-workbench-api-and-live-events.md) |
+| the flow in a real browser | `testrunner-workbench-e2e` (`RunsIT`) | [0039](0039-browser-tests-of-the-workbench.md) |
+
+* **Left for later, on purpose:** the link from a failed `autocreate` to the *fixture* ([0038](0038-fixture-management-in-the-workbench.md)) – the exchange is
+  linked, because the request id in the message of the Setup phase is a button; the structured editor, generation from a CapabilityStatement, the several-servers
+  mapping (P4); several runs at once (still one, [0030](0030-workbench-api-and-live-events.md)); the selection and options of the last run in `workbench.yml`; importing and
+  exporting a runner configuration; paging of the history (the newest 200 folders are listed, older ones stay on disk); the events of a run of an earlier start (the
+  folder is the record). **The lab still calls `Probe` and `LabScript`.**
+* **Found on the way, fixed because it is tightly coupled:** a run needed a validator of the runner's kind that routes as authoring does (`Validators.forRun`); the
+  security filter answered every response with `frame-ancestors 'none'`, which would have made the report unframeable, so the one report route has its own policy
+  ([0031](0031-workbench-security.md)); `OpenApiContractTest` could not see the record of a server-sent event, so it names `RunEvent` once.
+* **Verified:** `RunsTest` (the service: preview, problems, a run, events, reconnecting, selection, a failing assertion, an exchange, check, one at a time and cancel, secrets
+  written nowhere, history and a reread after a restart, ids that are not folders), `RunValidatorTest`, `YamlTest`, `RunsApiTest` (real HTTP, the report's frame policy, the
+  `testrunner.log` of the application's listener, and the effective configuration bound by Spring's `Binder` to the configuration the run ran with), the front end's tests and
+  `RunsIT` in a browser under the strict CSP.
+

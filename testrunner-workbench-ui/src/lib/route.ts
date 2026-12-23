@@ -1,6 +1,6 @@
-export type Route = 'explore' | 'author' | 'validators' | 'servers' | 'igs' | 'suites';
+export type Route = 'explore' | 'author' | 'runs' | 'validators' | 'servers' | 'igs' | 'suites';
 
-export const ROUTES: readonly Route[] = ['explore', 'author', 'validators', 'servers', 'igs', 'suites'];
+export const ROUTES: readonly Route[] = ['explore', 'author', 'runs', 'validators', 'servers', 'igs', 'suites'];
 
 /** The page the address names (`#/servers`); the explorer if it names none that exists. */
 export function parseRoute(hash: string): Route {
@@ -35,6 +35,17 @@ export function authorHash(suite: string | undefined, section: AuthorSection = '
   const parts = ['author', suite, section];
   if (id) parts.push(id);
   return `#/${parts.map(encodeURIComponent).join('/')}`;
+}
+
+/** `#/runs/<id>`: the id of the run whose detail is open, if the address names one. */
+export function parseRunsRoute(hash: string): { id: string | undefined } {
+  const parts = hash.replace(/^#\/?/, '').split('?')[0]?.split('/') ?? [];
+  const id = parts[1] === undefined ? '' : safeDecode(parts[1]);
+  return { id: id ? id : undefined };
+}
+
+export function runsHash(id?: string): string {
+  return id ? `#/runs/${encodeURIComponent(id)}` : '#/runs';
 }
 
 function safeDecode(part: string): string {

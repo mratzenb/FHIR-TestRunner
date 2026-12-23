@@ -29,7 +29,7 @@ At start the log says `The workbench is running. Open http://127.0.0.1:8100/?tok
 (`OpenApiContractTest`) fails if a mapped route is not in it or the reverse, or if a schema does not have the properties of the
 record a controller uses (required where the record says `@Nonnull`). Errors are problem details with the type
 `urn:testrunner:problem:<kind>` (`validation`, `not-found`, `conflict`, `server-unreachable`, `request-outside-server`,
-`path-outside-workspace`, `evaluation-timeout`, `evaluation-busy`, `workspace-invalid`, `check-failed`, `generation-active`, `generator-failed`, `unauthorized`, `forbidden-host`,
+`path-outside-workspace`, `evaluation-timeout`, `evaluation-busy`, `workspace-invalid`, `check-failed`, `generation-active`, `run-active`, `generator-failed`, `unauthorized`, `forbidden-host`,
 `forbidden-origin`, `internal`), a `problems` list for `validation` and the `requestId` of `server-unreachable`. Optional values are
 absent, not `null`.
 
@@ -46,6 +46,7 @@ absent, not `null`.
 | `WorkspaceController` | `GET /workspace/files` – what a file of the workspace could be imported as (read only) |
 | `GeneratorsController` | `GET /generators` – the generators, their options and whether they are on |
 | `GenerationsController` | `POST /generations` (`202`), `GET /generations/{id}`, `POST …/cancel`, `GET …/events` (server-sent events, `Last-Event-ID`) |
+| `RunsController` | `POST /runs/preview` (what a run would do), `POST /runs` (`202`, the run, its id is the folder name), `GET /runs`, `GET /runs/{id}`, `POST …/cancel`, `GET …/events` (server-sent events, `Last-Event-ID`, ends with `run-finished`, `run-stopped` or `run-failed`), `GET …/exchanges/{requestId}`, `GET …/report`, `GET …/effective-config`, `GET …/log` |
 | `DraftsController` | `/drafts` (`?suite=`), `/drafts/{id}` (`?validate=true`), `PUT /drafts/{id}/artifacts/{artifactId}`, `POST /drafts/{id}/save` |
 
 ## Security ([ADR-0031](../../adr/0031-workbench-security.md)) – each rule has a test
@@ -53,7 +54,7 @@ absent, not `null`.
 `SecurityFilter` runs before everything: `Host` must be a loopback or configured name (DNS rebinding), `Origin` too if there is one
 (other sites; no CORS headers are ever sent), the token must be the cookie `workbench-token` (`HttpOnly; SameSite=Strict`, set by
 the printed link, which is answered with a redirect that drops the token from the address), compared in constant time. Every
-response has `nosniff`, `X-Frame-Options`, `Referrer-Policy` and a CSP; the API is `no-store`. `IndexController` serves `index.html`
+response has `nosniff`, `X-Frame-Options`, `Referrer-Policy` and a CSP; the API is `no-store`. The one exception is the HTML report of a run, which may be shown in a frame of this application (`frame-ancestors 'self'`, `SAMEORIGIN`, a policy that allows no script). `IndexController` serves `index.html`
 with a **new nonce per response** in the header (`style-src 'self' 'nonce-…'`) and in `<meta name="csp-nonce">` – scripts have no
 nonce, because the front end is a bundle of files. `SecurityStartupCheck` refuses a bind address that is not loopback.
 
@@ -61,7 +62,7 @@ nonce, because the front end is a bundle of files. `SecurityStartupCheck` refuse
 
 `WebTestSupport` starts the application on a random port with a workspace and a package registry of the tests' own; real HTTP, and a
 raw socket where `Host` or `Origin` must be anything (`SecurityTest`, 14 tests), `ApiTest` (servers, IGs, suites, explore; a secret
-never in a response), `AuthoringApiTest` (real HTTP through add, check, validate, fixtures, generate, draft, save and the events), `OpenApiContractTest`, `StartupTest` (loopback, remote with a token), `WorkbenchArchitectureTest` (ArchUnit:
+never in a response), `AuthoringApiTest` (real HTTP through add, check, validate, fixtures, generate, draft, save and the events), `RunsApiTest` (preview, start, the events, cancel, 409, the result, an exchange, the report's frame policy, the `testrunner.log` of the application's listener, and the effective configuration **bound by Spring's `Binder` to the configuration the run ran with**), `OpenApiContractTest`, `StartupTest` (loopback, remote with a token), `WorkbenchArchitectureTest` (ArchUnit:
 the services use no Spring, servlet or HAPI class and only the core API – and from `validation..` two classes; Spring MVC only here; the generator API knows nothing of the services or Spring; nullness; no package cycles),
 `NoParticularIgTest`.
 

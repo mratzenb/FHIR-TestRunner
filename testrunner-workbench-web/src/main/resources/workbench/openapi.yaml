@@ -6,6 +6,7 @@ info:
     The API of the workbench (ADR-0030), the contract between `testrunner-workbench-web` and `testrunner-workbench-ui`.
     P1 – Explore: servers, IG entries and their binding to suites, and exploring a server.
     P2 – Author: validators, the TestScripts and fixtures of a suite, generators, generations and drafts.
+    P3 – Run: runs – start, cancel, follow, history, result, exchanges, report, the configuration a run ran with.
 
     * Errors are problem details (RFC 9457) with a stable `type` per kind, `urn:testrunner:problem:<kind>`.
     * Nothing secret is ever returned: a header that carries credentials, and the OAuth2 client secret, are references to
@@ -32,6 +33,7 @@ tags:
   - name: generators
   - name: generations
   - name: drafts
+  - name: runs
   - name: workspace
 
 paths:
@@ -1114,6 +1116,197 @@ paths:
         '409': {$ref: '#/components/responses/Problem'}
         '422': {$ref: '#/components/responses/Problem'}
 
+  /runs/preview:
+    post:
+      tags: [runs]
+      operationId: previewRun
+      summary: What a run would do, said before anything starts
+      description: |
+        The problems that would keep it from starting (as exit code 2 does on the command line – an IG that cannot be resolved, a
+        suite without a server, a server profile that refers to an environment variable that is not set), the environment variables
+        that are missing (they can be given for one run in `secrets`), the TestScripts it would run in order, and the
+        configuration it would write as `effective-config.yml`, credentials as references. Sends nothing, writes nothing and starts
+        nothing; it resolves the suites' IGs as a run does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StartRun'}
+      responses:
+        '200':
+          description: The preview; `ready` is false while there are problems
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunPreview'}
+
+  /runs:
+    get:
+      tags: [runs]
+      operationId: listRuns
+      summary: The runs of the workspace, newest first – the folders of `runs/`, whoever made them
+      description: At most 200. A run of the command line shows up as well; a folder without a result is `incomplete`.
+      responses:
+        '200':
+          description: The runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/RunSummary'}
+    post:
+      tags: [runs]
+      operationId: startRun
+      summary: Start a run; the answer is at once, with the run's id – the name of its folder
+      description: |
+        The runner's own run (or check) with a configuration built from the profiles of the workspace. One at a time: while one
+        runs, a second is `run-active`. What keeps it from starting – the problems of the preview, or what the runner refuses – is a
+        `validation` problem. Follow it with `…/events`, cancel it with `…/cancel`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StartRun'}
+      responses:
+        '202':
+          description: The run, running
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [runs]
+      operationId: getRun
+      summary: A run – while it runs its TestScripts waiting, running or finished; when it has ended the result
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/cancel:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [runs]
+      operationId: cancelRun
+      summary: Cancel a running run; cancelling one that has ended changes nothing
+      description: |
+        No further TestScript starts, the running ones stop before their next action, their teardown runs and the reports are written
+        (ADR-0013). The answer is `stopping` until the run has ended; its last event is `run-stopped`.
+      responses:
+        '200':
+          description: The run
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RunView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [runs]
+      operationId: getRunEvents
+      summary: The events of a run as server-sent events
+      description: |
+        Those after `Last-Event-ID`, then new ones until the run ends. The event name is `run-started`, `testscript-started`,
+        `action-finished`, `testscript-finished`, and one of `run-finished`, `run-stopped` and `run-failed`, which ends the stream; the
+        event id is its sequence number; the data is a `RunEvent` as JSON. Only a run of this session has events; for another the
+        folder is the record (`not-found`).
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: The sequence number of the last event the client has
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The event stream
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/exchanges/{requestId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - name: requestId
+        in: path
+        required: true
+        description: The request id of an action, e.g. `REQ-0007`
+        schema: {type: string}
+    get:
+      tags: [runs]
+      operationId: getRunExchange
+      summary: The bytes of an exchange of a run, as the communication log wrote them
+      description: Headers that carry credentials are masked, as in the files.
+      responses:
+        '200':
+          description: The request and the response
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawExchange'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/report:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [runs]
+      operationId: getRunReport
+      summary: report.html of a run
+      description: |
+        Served as it is. The page has no script and its policy allows none; the response's own policy lets it be shown in a frame of
+        this application and nowhere else (ADR-0031). Its links to the communication log do not lead anywhere here: the exchange of a
+        request id is `…/exchanges/{requestId}`.
+      responses:
+        '200':
+          description: The page
+          content:
+            text/html:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/effective-config:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [runs]
+      operationId: getRunEffectiveConfig
+      summary: The configuration the run ran with, as `effective-config.yml`
+      description: |
+        The `testrunner.*` tree, credentials as references. `java -jar testrunner-app.jar --config=effective-config.yml` with the same
+        environment variables repeats the run from a command line.
+      responses:
+        '200':
+          description: The file
+          content:
+            text/plain:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /runs/{id}/log:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [runs]
+      operationId: getRunLog
+      summary: testrunner.log of a run
+      responses:
+        '200':
+          description: The log
+          content:
+            text/plain:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Problem'}
+
 components:
   securitySchemes:
     cookieAuth:
@@ -1152,7 +1345,7 @@ components:
         A problem (RFC 9457). `type` is `urn:testrunner:problem:` and one of: validation, not-found, conflict,
         server-unreachable, path-outside-workspace, request-outside-server, ig-unresolvable, evaluation-timeout,
         evaluation-busy, workspace-invalid, check-failed (nothing was written, `problems` says what is wrong),
-        generation-active, generator-failed, internal, forbidden-host, forbidden-origin, unauthorized.
+        generation-active, run-active, generator-failed, internal, forbidden-host, forbidden-origin, unauthorized.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -2223,3 +2416,230 @@ components:
         kind: {type: string, enum: [testscript, fixture]}
         file: {type: string}
         replaced: {type: boolean}
+
+    RunOptions:
+      type: object
+      description: The limits and switches of a run; what is absent has the runner's default
+      properties:
+        parallelism: {type: integer, format: int32, minimum: 1, maximum: 32, description: 'How many TestScripts run at the same time; default 1'}
+        timeoutSeconds: {type: integer, format: int64, minimum: 1, description: A limit for the whole run; default none}
+        testScriptTimeoutSeconds: {type: integer, format: int64, minimum: 1, description: A limit for each TestScript; default none}
+        failFast: {type: boolean, description: 'Start no further TestScript after the first that fails or errors; default false'}
+        validateTestScripts: {type: boolean, description: 'Validate each TestScript against its FHIR version before it runs; default true where a validator is available'}
+
+    StartRun:
+      type: object
+      required: [suites, mode, testScripts, tests, options, secrets]
+      properties:
+        suites:
+          type: array
+          description: The suites to run, by name, in this order; at least one
+          items: {type: string}
+        server:
+          type: string
+          description: The server profile every suite runs against; if absent each suite runs against the server it is bound to
+        mode:
+          type: string
+          enum: [run, check]
+          description: '`check` loads and checks the TestScripts and sends nothing (ADR-0014); needs no server'
+        testScripts:
+          type: array
+          description: Globs that select TestScripts by file name, name or url; empty selects all
+          items: {type: string}
+        tests:
+          type: array
+          description: Globs that select tests by name; setup and teardown always run; empty selects all
+          items: {type: string}
+        options: {$ref: '#/components/schemas/RunOptions'}
+        secrets:
+          type: object
+          description: |
+            The values of environment variables that a server profile refers to and the environment does not have, for this run only:
+            kept in memory, never returned, never written. A value given here wins over the environment.
+          additionalProperties: {type: string}
+
+    PlannedSuite:
+      type: object
+      required: [name, fhirVersion, igs]
+      properties:
+        name: {type: string}
+        fhirVersion: {type: string, enum: [AUTO, R4, R5]}
+        server: {type: string, description: The server profile it runs against}
+        serverUrl: {type: string}
+        igs:
+          type: array
+          description: 'What the validator is told to load: `name#version` with the version found, or an absolute path'
+          items: {type: string}
+        validatorCost: {type: string, description: What validating this suite costs, said before it starts}
+
+    ListedTestScript:
+      type: object
+      required: [index, suite, file, tests, testCount]
+      properties:
+        index: {type: integer, format: int32}
+        suite: {type: string}
+        file: {type: string}
+        fhirVersion: {type: string}
+        name: {type: string}
+        url: {type: string}
+        tests:
+          type: array
+          description: The names of the tests that would run
+          items: {type: string}
+        testCount: {type: integer, format: int32}
+        problem: {type: string, description: Why the file cannot be read; the run reports it as an error}
+
+    RunPreview:
+      type: object
+      required: [ready, mode, problems, warnings, missingEnvironment, suites, testScripts]
+      properties:
+        ready: {type: boolean}
+        mode: {type: string, enum: [run, check]}
+        problems:
+          type: array
+          description: What keeps the run from starting, one per thing
+          items: {type: string}
+        warnings:
+          type: array
+          description: What to know before it starts
+          items: {type: string}
+        missingEnvironment:
+          type: array
+          description: The environment variables a server profile refers to and that are not set; give them in `secrets` for this run
+          items: {type: string}
+        suites:
+          type: array
+          items: {$ref: '#/components/schemas/PlannedSuite'}
+        testScripts:
+          type: array
+          items: {$ref: '#/components/schemas/ListedTestScript'}
+        effectiveConfig: {type: string, description: 'The configuration the run would write, credentials as references'}
+
+    RunCounts:
+      type: object
+      required: [total, running, finished, pass, fail, error, skip]
+      properties:
+        total: {type: integer, format: int32}
+        running: {type: integer, format: int32}
+        finished: {type: integer, format: int32}
+        pass: {type: integer, format: int32}
+        fail: {type: integer, format: int32}
+        error: {type: integer, format: int32}
+        skip: {type: integer, format: int32}
+
+    ActionView:
+      type: object
+      required: [kind, description, outcome, warning]
+      properties:
+        kind: {type: string, enum: [operation, assert]}
+        description: {type: string}
+        outcome: {type: string, enum: [pass, fail, error, skip]}
+        message: {type: string}
+        requestId: {type: string, description: 'The request behind the action, e.g. REQ-0007: `…/exchanges/{requestId}`'}
+        warning: {type: boolean, description: The assertion holds but the run has something to say}
+
+    PhaseView:
+      type: object
+      required: [kind, name, outcome, durationMs, assertionCount, messages, actions]
+      properties:
+        kind: {type: string, enum: [load, setup, test, teardown]}
+        name: {type: string}
+        outcome: {type: string, enum: [pass, fail, error, skip]}
+        durationMs: {type: integer, format: int64}
+        assertionCount: {type: integer, format: int32}
+        messages:
+          type: array
+          description: What the run says about the phase as a whole
+          items: {type: string}
+        actions:
+          type: array
+          items: {$ref: '#/components/schemas/ActionView'}
+
+    TestScriptView:
+      type: object
+      required: [index, suite, file, state, servers, phases]
+      properties:
+        index: {type: integer, format: int32}
+        suite: {type: string}
+        file: {type: string}
+        name: {type: string}
+        url: {type: string}
+        fhirVersion: {type: string}
+        state: {type: string, enum: [waiting, running, finished]}
+        outcome: {type: string, enum: [pass, fail, error, skip]}
+        durationMs: {type: integer, format: int64}
+        servers:
+          type: array
+          items: {type: string}
+        phases:
+          type: array
+          description: Once it has finished
+          items: {$ref: '#/components/schemas/PhaseView'}
+
+    RunSummary:
+      type: object
+      required: [id, mode, state, startedAt, counts, suites]
+      properties:
+        id: {type: string, description: 'The folder name, `run_<time>` or `check_<time>`'}
+        mode: {type: string, enum: [run, check]}
+        state:
+          type: string
+          enum: [running, stopping, finished, stopped, failed, incomplete]
+          description: '`stopped` was cancelled in the workbench; `failed` is a failure of the runner; `incomplete` is a folder without a result'
+        startedAt: {type: string}
+        endedAt: {type: string}
+        durationMs: {type: integer, format: int64}
+        outcome: {type: string, enum: [pass, fail, error, skip]}
+        counts: {$ref: '#/components/schemas/RunCounts'}
+        suites:
+          type: array
+          items: {type: string}
+
+    RunView:
+      type: object
+      required: [id, mode, state, startedAt, counts, suites, servers, testScripts, report, effectiveConfig, log]
+      properties:
+        id: {type: string, description: 'The folder name, `run_<time>` or `check_<time>`'}
+        mode: {type: string, enum: [run, check]}
+        state: {type: string, enum: [running, stopping, finished, stopped, failed, incomplete]}
+        startedAt: {type: string}
+        endedAt: {type: string}
+        durationMs: {type: integer, format: int64}
+        outcome: {type: string, enum: [pass, fail, error, skip], description: The worst outcome of its TestScripts, once it has a result}
+        error: {type: string, description: Why the runner failed}
+        counts: {$ref: '#/components/schemas/RunCounts'}
+        suites:
+          type: array
+          items: {type: string}
+        servers:
+          type: array
+          description: The base URLs of the servers it ran against
+          items: {type: string}
+        testScripts:
+          type: array
+          description: In the order of the run
+          items: {$ref: '#/components/schemas/TestScriptView'}
+        report: {type: boolean, description: Whether `report.html` exists}
+        effectiveConfig: {type: boolean, description: Whether `effective-config.yml` exists}
+        log: {type: boolean, description: Whether `testrunner.log` exists}
+
+    RunEvent:
+      type: object
+      required: [sequence, type, run, at, message, counts]
+      properties:
+        sequence: {type: integer, format: int64}
+        type: {type: string, enum: [run-started, testscript-started, action-finished, testscript-finished, run-finished, run-stopped, run-failed]}
+        run: {type: string}
+        at: {type: string}
+        message: {type: string}
+        counts: {$ref: '#/components/schemas/RunCounts'}
+        index: {type: integer, format: int32, description: 'The TestScript''s position in the run'}
+        suite: {type: string}
+        testScript: {type: string, description: Its file name}
+        phase: {type: string, enum: [load, setup, test, teardown]}
+        phaseName: {type: string}
+        kind: {type: string, enum: [operation, assert]}
+        description: {type: string}
+        outcome: {type: string, enum: [pass, fail, error, skip]}
+        requestId: {type: string}
+        warning: {type: boolean}

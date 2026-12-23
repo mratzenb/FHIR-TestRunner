@@ -51,8 +51,22 @@ public final class WorkbenchFixture implements AutoCloseable {
         this(workspace, cache, EvaluationLimits.defaults(), backends, adapters, generation);
     }
 
+    /**
+     * A workbench with the clock given: the default is a fixed instant, and a run's folder is named after its start, so a test that
+     * runs twice needs a clock that moves.
+     */
+    public WorkbenchFixture(Path workspace, Path cache, ValidatorBackends backends, Clock clock) {
+        this(workspace, cache, EvaluationLimits.defaults(), backends, List.of(), null, clock);
+    }
+
     private WorkbenchFixture(Path workspace, Path cache, EvaluationLimits limits, ValidatorBackends backends,
                              List<Generator> adapters, GenerationSettings generation) {
+        this(workspace, cache, limits, backends, adapters, generation,
+                Clock.fixed(Instant.parse("2026-12-23T10:00:00Z"), ZoneOffset.UTC));
+    }
+
+    private WorkbenchFixture(Path workspace, Path cache, EvaluationLimits limits, ValidatorBackends backends,
+                             List<Generator> adapters, GenerationSettings generation, Clock clock) {
         this.workspace = workspace;
         this.cache = cache;
         packages.publish("example.ig", "1.0.0", exampleIg("1.0.0", "4.0.1"));
@@ -61,9 +75,8 @@ public final class WorkbenchFixture implements AutoCloseable {
         WorkbenchConfig config = new WorkbenchConfig(workspace, new PackagesConfig(cache, packages.registry(),
                 packages.ciBuild()), HttpConfig.defaults(), null, limits, null, generation);
         JdkHttpTransport transport = new JdkHttpTransport(new HttpConfig(null, null, false));
-        workbench = Workbench.create(config, transport, FhirVersionRegistry.fromServiceLoader(),
-                Clock.fixed(Instant.parse("2026-12-23T10:00:00Z"), ZoneOffset.UTC), environment::get, transport,
-                backends, adapters);
+        workbench = Workbench.create(config, transport, FhirVersionRegistry.fromServiceLoader(), clock, environment::get,
+                transport, backends, adapters);
     }
 
     public static String definition(String id, String url, String name, String type, String kind, String derivation) {

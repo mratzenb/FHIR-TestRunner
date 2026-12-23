@@ -35,6 +35,8 @@ public final class WorkbenchException extends RuntimeException {
         CHECK_FAILED("check-failed"),
         /** A generation is running; one at a time (ADR-0030). */
         GENERATION_ACTIVE("generation-active"),
+        /** A run is running; one at a time (ADR-0030). */
+        RUN_ACTIVE("run-active"),
         /** A generator could not generate, or does not exist or is off. */
         GENERATOR_FAILED("generator-failed");
 

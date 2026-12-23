@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import at.hl7.testing.runner.workbench.run.RunEvent;
 import jakarta.annotation.Nonnull;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,6 +98,9 @@ class OpenApiContractTest extends WebTestSupport {
                 }
             }
         }
+
+        // what a server-sent event carries is not in any signature (the handler returns an emitter): named here, once
+        records.put("RunEvent", RunEvent.class);
 
         List<String> problems = new ArrayList<>();
         records.forEach((name, type) -> {

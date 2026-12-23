@@ -116,4 +116,23 @@ entry are not kept – the file is the workbench's). A broken file is a `workspa
   an IG may be listed once, an entry that a suite uses cannot be deleted. An id may be left empty when an entry is created: it is made
   from the name (`my-hapi`, `my-hapi-2`).
 * **Not yet:** importing a runner configuration, `effective-config.yml` and secrets "asked for at the start of a run" (P3, where a
-  run is built from the profiles), export.
+  run is built from the profiles), export. (`effective-config.yml` and the secrets are P3 now, see the update below.)
+
+## Update 2026-12: P3 – a run is built from the profiles, and writes what it ran with
+* **`RunConfigurations` builds the configuration** of a run from the chosen suites and the server: the suite's folder, its FHIR version, its IGs as `Suites.use` resolved them (`name#version` found, or an absolute path), the server
+  profile with its references resolved, the workbench's HTTP, package and redaction settings, the options of the request, and `reporting.output-dir = <workspace>/runs` with every format. The server is written as one writes
+  a configuration: if every suite uses one server (or the request names one) it is `fhir-server`, else each suite that differs has its own. Everything that keeps the run from starting is a **problem before anything starts**, in
+  the words of the workbench: no suite chosen, a suite without a folder or `Test_Scripts`, an IG that cannot be resolved (a run validates against all the suite's IGs or none), AUTO with IGs, a suite without a server, an
+  environment variable that is not set; then those of `RunConfiguration.problems()` that these words do not already say, and what the runner itself refuses at its start. `POST /runs/preview` shows them without starting.
+* **`effective-config.yml`** is written into the folder of every run, `run_<time>` and `check_<time>`, when the runner has started it. It is the `testrunner.*` tree of the run's `RunConfiguration` – `fhir-server`, `suites` with
+  `base-dir`, `fhir-version` and `igs`, `http`, `execution`, `validation`, `reporting`, `select`, `packages` – with credentials as references (`${NAME}`) and a comment per IG that says what the entry asked for and what it
+  resolved to (a moving `#current` or `#dev` is said to be moving; the package cache holds the build the run used). It is written by a small YAML writer that quotes every string, so text of any origin is a value and never structure, and
+  rendered from a configuration built with every variable left as a reference. A test binds the file with Spring's `Binder` to a `RunConfiguration` and finds the one the run ran with, `problems()` empty
+  (`RunsApiTest.theConfigurationARunRanWithIsOneTheCommandLineBindsToTheSame`): `java -jar testrunner-app.jar --config=effective-config.yml`, with the same environment variables, repeats the run (add `--check` for a check).
+  The validators of the workbench are routed per request ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)), which one configuration cannot say: the file describes the managed validator, else the first attached
+  one, and a comment lists the others.
+* **Secrets for one run** (`StartRun.secrets`): the preview names the environment variables that a profile refers to and that are not set; the form asks for them, the value wins over the environment for this run, lives in the
+  configuration of that run, and is written nowhere – not to `workbench.yml`, not to the effective configuration, not to the log, not in an answer ([ADR-0031](0031-workbench-security.md)). The open point of where to keep them is
+  settled: in the request, for the one run, nowhere else; the next run asks again.
+* **Not yet:** importing a runner configuration, export, and the selection and options of the last run in `workbench.yml` (the form starts empty).
+

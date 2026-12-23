@@ -55,6 +55,7 @@ A **failed test** writes a trace and a screenshot to `target/e2e/<Class>.<method
 | `FixturesIT` | who uses a fixture, add, delete of a used one, "meant to be invalid" |
 | `ValidatorsIT` | attach, the negative control (the fake validator is *not ready* – it validates nothing), invalid is marked and not written, valid is saved with the validator's answer |
 | `GenerateFromExchangeIT` | a POST of the explorer → suggestions → generation → draft → saved to a suite → its check is `ok` |
+| `RunsIT` | preview → start → live → result → an exchange, the report in a sandboxed frame, the effective configuration, the history; the selection and a check; a variable that is not set, given for one run and written nowhere; a run that is cancelled |
 
 ## Writing a test
 

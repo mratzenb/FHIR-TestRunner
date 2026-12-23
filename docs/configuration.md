@@ -411,6 +411,12 @@ the configuration of a process, not of a run. Servers, IG entries and suites are
 Credentials in a server profile are **references**: `Authorization: Bearer ${FHIR_TOKEN}`, `clientSecret: ${FHIR_CLIENT_SECRET}`. The
 variable is read when a request is sent; nothing secret is written to the workspace, a log or an API response.
 
+**A run from the workbench has no `testrunner.*` file of its own** – it is built from the profiles at its start and writes the configuration it ran with as
+`<workspace>/runs/run_<timestamp>/effective-config.yml` ([ADR-0032](adr/0032-workspace-and-server-configuration.md)): the `testrunner.*` tree above, credentials still as `${NAME}`, each
+suite's IGs as `name#version` with the version found. `java -jar testrunner-app.jar --config=runs/run_…/effective-config.yml` (add `--check` for a check) repeats the run with the same environment variables.
+The workbench's own settings feed it: `workbench.http.*`, `workbench.packages.*`, `workbench.redact-headers` and – as the managed validator – `workbench.validation.*`; the options of a run (parallelism,
+time limits, fail-fast, validating the TestScripts) are chosen in the form.
+
 ## Using it as a library
 
 ```java

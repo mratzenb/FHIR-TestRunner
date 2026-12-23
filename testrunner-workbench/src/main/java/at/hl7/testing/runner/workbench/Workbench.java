@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.workbench;
 
 import at.hl7.testing.runner.core.config.HttpConfig;
+import at.hl7.testing.runner.core.engine.RunListener;
 import at.hl7.testing.runner.core.http.HttpTransport;
 import at.hl7.testing.runner.core.http.JdkHttpTransport;
 import at.hl7.testing.runner.core.model.FhirVersion;
@@ -20,6 +21,7 @@ import at.hl7.testing.runner.workbench.generate.Generators;
 import at.hl7.testing.runner.workbench.generate.Suggestions;
 import at.hl7.testing.runner.workbench.generator.Generator;
 import at.hl7.testing.runner.workbench.ig.IgEntries;
+import at.hl7.testing.runner.workbench.run.Runs;
 import at.hl7.testing.runner.workbench.server.ServerConnection;
 import at.hl7.testing.runner.workbench.server.ServerProfiles;
 import at.hl7.testing.runner.workbench.suite.Suites;
@@ -43,10 +45,10 @@ import java.util.function.Function;
 
 /**
  * The services of the workbench, wired (ADR-0029): servers, IG entries, suites and the explorer (P1), validators, the
- * TestScripts and fixtures of a suite, generators, generations and drafts (P2), on one workspace. No Spring and no HTTP
- * server: a front end calls these, and so could a CLI or an IDE plugin. The services have no static state
+ * TestScripts and fixtures of a suite, generators, generations and drafts (P2), runs (P3), on one workspace. No Spring and no
+ * HTTP server: a front end calls these, and so could a CLI or an IDE plugin. The services have no static state
  * ({@code ADR-0004}); this object owns what has to be closed – the HTTP client, the evaluation pool, the validators it
- * started and the generations that run.
+ * started, the generations and the run that run.
  */
 public final class Workbench implements AutoCloseable {
 
@@ -66,13 +68,15 @@ public final class Workbench implements AutoCloseable {
     private final Drafts drafts;
     private final Suggestions suggestions;
     private final ExchangeValidator exchangeValidator;
+    private final Runs runs;
     private final List<String> redactHeaders;
     private final AutoCloseable transport;
 
     private Workbench(Workspace workspace, FhirVersionRegistry versions, ServerProfiles servers, IgEntries igs,
                       Suites suites, Explorer explorer, Validators validators, TestScripts testScripts, Fixtures fixtures,
                       Generators generators, Generations generations, Drafts drafts, Suggestions suggestions,
-                      ExchangeValidator exchangeValidator, List<String> redactHeaders, AutoCloseable transport) {
+                      ExchangeValidator exchangeValidator, Runs runs, List<String> redactHeaders,
+                      AutoCloseable transport) {
         this.workspace = workspace;
         this.versions = versions;
         this.servers = servers;
@@ -87,6 +91,7 @@ public final class Workbench implements AutoCloseable {
         this.drafts = drafts;
         this.suggestions = suggestions;
         this.exchangeValidator = exchangeValidator;
+        this.runs = runs;
         this.redactHeaders = redactHeaders;
         this.transport = transport;
     }
@@ -115,10 +120,22 @@ public final class Workbench implements AutoCloseable {
     public static Workbench create(@Nonnull WorkbenchConfig config, @Nonnull HttpTransport transport,
                                    @Nonnull FhirVersionRegistry versions, @Nonnull Clock clock,
                                    @Nonnull Function<String, String> environment, @Nullable AutoCloseable closeable) {
+        return create(config, transport, versions, clock, environment, closeable, List.of());
+    }
+
+    /**
+     * As above, with listeners that are told about every run besides the workbench's own – the application's, e.g. the one that
+     * writes {@code testrunner.log} into the run's folder (P3).
+     */
+    @Nonnull
+    public static Workbench create(@Nonnull WorkbenchConfig config, @Nonnull HttpTransport transport,
+                                   @Nonnull FhirVersionRegistry versions, @Nonnull Clock clock,
+                                   @Nonnull Function<String, String> environment, @Nullable AutoCloseable closeable,
+                                   @Nonnull List<RunListener> runListeners) {
         List<Generator> adapters = new ArrayList<>();
         ServiceLoader.load(Generator.class).forEach(adapters::add);
         return create(config, transport, versions, clock, environment, closeable,
-                ValidatorBackends.of(config.validation()), adapters);
+                ValidatorBackends.of(config.validation()), adapters, runListeners, JdkHttpTransport::new);
     }
 
     /**
@@ -132,6 +149,24 @@ public final class Workbench implements AutoCloseable {
                                    @Nonnull FhirVersionRegistry versions, @Nonnull Clock clock,
                                    @Nonnull Function<String, String> environment, @Nullable AutoCloseable closeable,
                                    @Nonnull ValidatorBackends backends, @Nonnull List<Generator> adapters) {
+        return create(config, transport, versions, clock, environment, closeable, backends, adapters, List.of(),
+                JdkHttpTransport::new);
+    }
+
+    /**
+     * A workbench with, besides what the others take, what a run is given (P3).
+     *
+     * @param runListeners told about every run besides the workbench's own, e.g. the listener that writes {@code testrunner.log}
+     * @param runTransports sends the requests of a run, given the HTTP settings of its configuration, which follow redirects as
+     *                      the command line does; closed after the run if it is {@link AutoCloseable}
+     */
+    @Nonnull
+    public static Workbench create(@Nonnull WorkbenchConfig config, @Nonnull HttpTransport transport,
+                                   @Nonnull FhirVersionRegistry versions, @Nonnull Clock clock,
+                                   @Nonnull Function<String, String> environment, @Nullable AutoCloseable closeable,
+                                   @Nonnull ValidatorBackends backends, @Nonnull List<Generator> adapters,
+                                   @Nonnull List<RunListener> runListeners,
+                                   @Nonnull Function<HttpConfig, HttpTransport> runTransports) {
         Workspace workspace = new Workspace(config.workspace());
         WorkbenchStore store = new WorkbenchStore(workspace);
         String session = "session_" + SESSION.format(LocalDateTime.now(clock.withZone(ZoneId.systemDefault())));
@@ -153,9 +188,11 @@ public final class Workbench implements AutoCloseable {
         Drafts drafts = new Drafts(workspace, suites, files, checker, fixtures, validators, versions, clock);
         Generations generations = new Generations(generators, suites, files, explorer, drafts, versions,
                 config.generation(), clock, () -> secrets(servers, environment));
+        Runs runs = new Runs(workspace, suites, servers, igs, validators, versions, config, runListeners, runTransports,
+                clock, environment);
         return new Workbench(workspace, versions, servers, igs, suites, explorer, validators, testScripts, fixtures,
                 generators, generations, drafts, new Suggestions(explorer), new ExchangeValidator(explorer, validators),
-                config.redactHeaders(), closeable);
+                runs, config.redactHeaders(), closeable);
     }
 
     /** The values of the credentials the server profiles refer to: what a generator's result must not contain. */
@@ -254,8 +291,14 @@ public final class Workbench implements AutoCloseable {
         return exchangeValidator;
     }
 
+    @Nonnull
+    public Runs runs() {
+        return runs;
+    }
+
     @Override
     public void close() {
+        runs.close();
         generations.close();
         validators.close();
         explorer.close();

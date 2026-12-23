@@ -42,7 +42,7 @@ does, run in CI, are worth more now than later.
 * **Every test is also a test of the policy.** A browser context records `securitypolicyviolation` events, uncaught exceptions and console errors (a *failed request* is
   not one: a test that expects a refusal sees it on the page); a test that ends with one fails, whatever it asserted. A test that provokes one asks for it
   (`takeViolations()`) – `ShellIT` does: it injects an inline script and an inline handler and expects the browser to refuse both.
-* **The flows** (25 tests, about 40 s): the way in – the link with the token, a wrong or missing token, every page from the navigation, the policy header and what it refuses
+* **The flows** (25 tests at first, 29 with P3, about 45 s): the way in – the link with the token, a wrong or missing token, every page from the navigation, the policy header and what it refuses
   (`ShellIT`); servers and the explorer – add, check, send, evaluate as you type, a credential that is not a reference is refused and never repeated (`ServersAndExploreIT`);
   authoring – paste, check, add, a name that is no file name, a TestScript a run would reject, delete, a read-only suite (`AuthorTestScriptsIT`); fixtures – who uses each, add,
   delete of a used one, "meant to be invalid" with its reason (`FixturesIT`); validators – attach, the negative control, a TestScript called invalid is marked and not written
@@ -77,7 +77,7 @@ does, run in CI, are worth more now than later.
 * **Firefox and WebKit** are supported by the switch and run by nobody; Chromium is where the CodeMirror and CSP behaviour was proven.
 * **The `browser` job of CI has not run yet** (it uses the Chrome of `ubuntu-latest` and `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`); the tests ran on macOS with the installed Chrome and with
   Playwright's Chromium, three times in a row without a failure.
-* **The runs of P3** (live events of a run in a browser) will need a test of their own; the harness (`RunningWorkbench`, `BrowserTest`) is built for it.
+* **The runs of P3** (live events of a run in a browser) needed a test of their own, and got `RunsIT` (see the update at the end); the harness (`RunningWorkbench`, `BrowserTest`) was built for it.
 * Visual regressions, accessibility checks (`axe`) and performance are not covered; an accessibility scan is the natural next use once the labels are associated.
 
 ## Revised 2026-12-23: the module is in every build
@@ -87,3 +87,15 @@ a test is written and repaired – was a detour; and it **was not compiled by th
 imported and compiled like every other, and a test is run from the IDE with `WORKBENCH_E2E=true` in its run configuration (the shared ones in `.run/` have it; for the JUnit template of the IDE:
 *Run › Edit Configurations › Edit configuration templates › JUnit › Environment variables*). The price is the download for every fresh checkout, which the *Consequences* name with the way out.
 The first thing to know when a test is skipped in the IDE: the switch is not set.
+
+## Update 2026-12: P3 – `RunsIT`
+Four flows, 29 in all: a run **previewed, started, watched and read down to the exchange** (the preview lists the TestScripts and the configuration; the live view ends `finished` / `pass`; a request id opens the bytes of the exchange; the report
+is in an `<iframe sandbox="">` that the browser did not refuse; the effective configuration is shown; the history row opens the run); **the selection and a check** (a glob narrows the run, a check sends nothing and its id is `check_…`);
+**what keeps a run from starting and a variable that is not set** (the problem is named, a password field asks for the value, the run passes with it, and **no file the run wrote holds it**, nor does the page show it again); **a run that is
+going and is cancelled** (the second Start is off, *stopping* says that the running request finishes first, the run ends `stopped` with its report).
+
+* **The sandbox is tested by what it refuses.** `BrowserTest`'s init script (it listens for CSP violations) runs in every frame, so the browser logs that the sandboxed frame of the report refused it – "Blocked script execution … allow-scripts is
+  not set". The test says so (`takeViolations()` must hold only that message, about that frame); the report itself has no script. A locator **inside** that frame is not used for the same reason: Playwright injects a script to find an element.
+  The frame is shown to have *loaded* by its URL (a frame the policy refused is `chrome-error://`), and its text is read through the API.
+* A cancel test needs a server that does not answer: `InMemoryFhirServer.beforeAnswer` blocks on a latch the test releases (no sleeps).
+

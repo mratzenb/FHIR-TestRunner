@@ -156,15 +156,25 @@ describe('wb-app', () => {
     window.location.hash = '';
   });
 
-  it('has the pages Author and Validators in its navigation', async () => {
+  it('has the pages Author, Runs and Validators in its navigation', async () => {
     window.location.hash = '#/validators';
     const app = mount<WbApp>('wb-app');
     await flush(app);
 
     const pills = findAll<HTMLAnchorElement>(app, 'nav a');
-    expect(pills.map((p) => p.textContent)).toEqual(['Explore', 'Author', 'Validators', 'Servers', 'IGs', 'Suites']);
+    expect(pills.map((p) => p.textContent)).toEqual(['Explore', 'Author', 'Runs', 'Validators', 'Servers', 'IGs', 'Suites']);
     expect(pills.map((p) => p.getAttribute('href'))).toContain('#/author');
+    expect(pills.map((p) => p.getAttribute('href'))).toContain('#/runs');
     expect(find(app, 'wb-validators')).toBeDefined();
+  });
+
+  it('shows the runs page for #/runs and for the address of one run', async () => {
+    window.location.hash = '#/runs/run_1';
+    const app = mount<WbApp>('wb-app');
+    await flush(app);
+
+    expect(find(app, 'wb-runs')).toBeDefined();
+    expect((find(app, 'wb-run-detail') as HTMLElement & { runId: string }).runId).toBe('run_1');
   });
 });
 
