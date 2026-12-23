@@ -29,6 +29,7 @@
         <module>testrunner-validation-cli</module>
         <module>testrunner-spring-boot-autoconfigure</module>
         <module>testrunner-app</module>
+        <module>testrunner-workbench-generator-api</module>
         <module>testrunner-workbench</module>
         <module>testrunner-workbench-ui</module>
         <module>testrunner-workbench-web</module>
@@ -109,6 +110,19 @@
                 <groupId>${project.groupId}</groupId>
                 <artifactId>testrunner-spring-boot-autoconfigure</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>testrunner-workbench-generator-api</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <!-- the contract test kit and the fake generator, for the tests of generators and their adapters -->
+                <groupId>${project.groupId}</groupId>
+                <artifactId>testrunner-workbench-generator-api</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+                <classifier>tests</classifier>
             </dependency>
             <dependency>
                 <groupId>${project.groupId}</groupId>

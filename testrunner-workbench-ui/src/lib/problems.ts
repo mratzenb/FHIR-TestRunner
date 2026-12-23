@@ -19,6 +19,8 @@ export function describeError(error: unknown): Failure {
         return { kind: error.kind, title: 'Refused', messages };
       case 'server-unreachable':
         return { kind: error.kind, title: 'The server does not answer', messages: error.requestId ? [...messages, `The request is ${error.requestId} in the communication log.`] : messages };
+      case 'generation-active':
+        return { kind: error.kind, title: 'Another generation is running', messages: ['Wait for it to end, or cancel it, then start this one.', ...messages] };
       default:
         return { kind: error.kind, title: titleOf(error.kind), messages };
     }

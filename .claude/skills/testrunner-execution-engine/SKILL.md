@@ -274,6 +274,12 @@ interfere – that is why the default is 1. Remedies: `${testrunner.testScriptId
 own), or `suites[n].parallel: false` (`SuiteConfig.parallel`): with parallelism > 1, `RunScheduler.runAll` runs those
 TestScripts one after the other first, then the rest in the pool.
 
+## Checking without running (`TestScriptInspector`, ADR-0038)
+The public facade for tools: `inspect(body, pinnedVersion, exampleFolders)` reads a TestScript with the version's reader and applies the checks of a run (`TestScriptChecks`, `ActionRules`) – **all** problems at once,
+each naming its place, where `TestScriptLoader` stops at the first missing fixture – and returns the fixtures (`Origin`: example instance / contained / missing, the file), the order warnings and the
+`Use`s (where an element names a fixture). It uses `ExampleInstanceResolver.locate/files`, so the resolution is the run's. A run is not started, nothing is sent. A TestScript that is valid in R4 and R5 is
+detected as the **newest**; pin the version to read it as another.
+
 ## Where to look
 
 `TestScriptExecution` (rules), `ActionRules` (what an action needs, before and during the run),

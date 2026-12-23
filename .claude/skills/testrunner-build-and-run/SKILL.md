@@ -59,7 +59,7 @@ overrides). `-Dfrontend.skip=true` skips all of it (no Node, no UI in the jar �
 tests. The module alone: `mvn -B -pl testrunner-workbench-ui verify`. Run the workbench: `java -jar
 testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar --workspace=<dir>` and open the printed link; always smoke-test
 this jar after changing dependencies (a test-scoped declaration in its POM once dropped a library from the jar while every test passed).
-`testrunner-workbench` (services) is tested by `mvn -B -pl testrunner-workbench -am test`; the web module by `-pl testrunner-workbench-web -am`.
+`testrunner-workbench` (services) is tested by `mvn -B -pl testrunner-workbench -am test`; the generator contract (and its kit) by `-pl testrunner-workbench-generator-api -am test`; the web module by `-pl testrunner-workbench-web -am` (add `-Dfrontend.skip=true` to leave the UI out). The compiler is `-Werror` with `-Xlint:all` (Jackson's `JsonNode.fields()` is deprecated – use `properties()`).
 
 The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI servers
 (R4 and R5) with the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
@@ -223,7 +223,7 @@ docker compose down
 * The front end: `frontend-maven-plugin.version`, `node.version`, `node.download.root`, `npm.registry` and `frontend.skip` are properties of the root POM;
   the module `testrunner-workbench-ui` binds the plugin's executions (`install-node`, `npm-ci`, `npm-typecheck`, `npm-lint`, `npm-build` at `compile`,
   `npm-test`, `npm-sbom` at `prepare-package`). `testrunner-workbench-web` is the second executable jar (`…-exec.jar`, notices, `bom.json`, its own
-  `report-aggregate`); it names `testrunner-core` and `testrunner-workbench` as direct dependencies for that report. Dependabot has an `npm` entry for the UI;
+  `report-aggregate`); it names `testrunner-core`, `testrunner-workbench`, `testrunner-workbench-generator-api` and `testrunner-validation-cli` as direct dependencies for that report. Dependabot has an `npm` entry for the UI;
   the Node version is the one thing it cannot raise.
 
 ## Typical failures

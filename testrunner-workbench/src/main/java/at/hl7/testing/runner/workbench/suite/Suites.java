@@ -5,6 +5,7 @@ import at.hl7.testing.runner.workbench.common.Identifiers;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.ig.IgEntries;
 import at.hl7.testing.runner.workbench.ig.IgView;
+import at.hl7.testing.runner.workbench.ig.UsedIg;
 import at.hl7.testing.runner.workbench.workspace.IgEntry;
 import at.hl7.testing.runner.workbench.workspace.Section;
 import at.hl7.testing.runner.workbench.workspace.ServerProfile;
@@ -16,6 +17,9 @@ import jakarta.annotation.Nullable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,6 +28,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The suites in use: folders of TestScripts with the IGs they are validated against and the server they run against
@@ -32,14 +37,91 @@ import java.util.Set;
  */
 public final class Suites {
 
+    /** How long the IGs of a suite stay resolved for authoring and validation. */
+    static final Duration KEEP = Duration.ofSeconds(30);
+
     private final Workspace workspace;
     private final WorkbenchStore store;
     private final IgEntries igEntries;
+    private final Clock clock;
+    private final Map<String, Kept> kept = new ConcurrentHashMap<>();
 
     public Suites(@Nonnull Workspace workspace, @Nonnull WorkbenchStore store, @Nonnull IgEntries igEntries) {
+        this(workspace, store, igEntries, Clock.systemUTC());
+    }
+
+    public Suites(@Nonnull Workspace workspace, @Nonnull WorkbenchStore store, @Nonnull IgEntries igEntries,
+                  @Nonnull Clock clock) {
         this.workspace = workspace;
         this.store = store;
         this.igEntries = igEntries;
+        this.clock = clock;
+    }
+
+    private record Kept(Instant at, SuiteUse use, String key) {
+    }
+
+    /**
+     * Where the files of the suite are.
+     *
+     * @throws WorkbenchException {@code not-found}
+     */
+    @Nonnull
+    public SuiteFolders folders(@Nonnull String name) {
+        return folders(find(store.list(Section.SUITES), name)
+                .orElseThrow(() -> WorkbenchException.notFound("suite", name)));
+    }
+
+    /**
+     * The suite as authoring and validation use it: its folders and its IGs resolved as a run would. The answer is kept for
+     * {@link #KEEP} as long as the suite and the entries it uses do not change, so that typing does not resolve the IGs
+     * again on every pause; an IG that could not be resolved is resolved again the next time.
+     *
+     * @throws WorkbenchException {@code not-found}
+     */
+    @Nonnull
+    public SuiteUse use(@Nonnull String name) {
+        Suite suite = find(store.list(Section.SUITES), name)
+                .orElseThrow(() -> WorkbenchException.notFound("suite", name));
+        List<IgEntry> entries = store.list(Section.IGS);
+        List<IgEntry> used = new ArrayList<>();
+        for (String id : suite.igs()) {
+            entries.stream().filter(e -> e.id().equals(id)).findFirst().ifPresent(used::add);
+        }
+        String key = name + "|" + suite.fhirVersion() + "|" + used;
+        Kept cached = kept.get(name);
+        Instant now = clock.instant();
+        if (cached != null && cached.key().equals(key) && Duration.between(cached.at(), now).compareTo(KEEP) < 0) {
+            return cached.use();
+        }
+        List<UsedIg> igs = igEntries.use(used);
+        List<String> problems = new ArrayList<>(igEntries.inspect(used, suite.fhirVersion()).problems());
+        for (String id : suite.igs()) {
+            if (used.stream().noneMatch(e -> e.id().equals(id))) {
+                problems.add("The suite lists the IG entry '" + id + "', which does not exist");
+            }
+        }
+        SuiteFolders folders = folders(suite);
+        UsedIg profilesFolder = Files.isDirectory(folders.profiles())
+                ? igEntries.useFolder("profiles-folder", "Profiles folder of the suite", folders.profiles()) : null;
+        SuiteUse use = new SuiteUse(folders, igs, profilesFolder, problems);
+        if (igs.stream().allMatch(UsedIg::resolved)) {
+            kept.put(name, new Kept(now, use, key));
+        } else {
+            kept.remove(name);
+        }
+        return use;
+    }
+
+    private SuiteFolders folders(Suite suite) {
+        Path root = workspace.locate(suite.path());
+        boolean writable = !Path.of(suite.path()).isAbsolute();
+        FhirVersion pinned = null;
+        if (!Suite.AUTO.equalsIgnoreCase(suite.fhirVersion())) {
+            pinned = FhirVersion.parse(suite.fhirVersion());
+        }
+        return new SuiteFolders(suite.name(), root, Files.isDirectory(root), writable, root.resolve("Test_Scripts"),
+                root.resolve("Example_Instances"), root.resolve("Profiles"), pinned, suite.igs());
     }
 
     @Nonnull

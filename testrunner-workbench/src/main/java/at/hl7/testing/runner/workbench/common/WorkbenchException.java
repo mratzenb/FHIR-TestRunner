@@ -30,7 +30,13 @@ public final class WorkbenchException extends RuntimeException {
         EVALUATION_TIMEOUT("evaluation-timeout"),
         EVALUATION_BUSY("evaluation-busy"),
         /** {@code workbench.yml} cannot be read. */
-        WORKSPACE_INVALID("workspace-invalid");
+        WORKSPACE_INVALID("workspace-invalid"),
+        /** What was to be saved fails the checks that everything entering a suite passes (ADR-0034); nothing was written. */
+        CHECK_FAILED("check-failed"),
+        /** A generation is running; one at a time (ADR-0030). */
+        GENERATION_ACTIVE("generation-active"),
+        /** A generator could not generate, or does not exist or is off. */
+        GENERATOR_FAILED("generator-failed");
 
         private final String type;
 
@@ -72,6 +78,12 @@ public final class WorkbenchException extends RuntimeException {
         return invalid(List.of(problem));
     }
 
+    /** A {@link Kind} with the problems that are the reason, one message per thing that is wrong. */
+    @Nonnull
+    public static WorkbenchException of(@Nonnull Kind kind, @Nonnull String message, @Nonnull List<String> problems) {
+        return new WorkbenchException(kind, message, problems, null, null);
+    }
+
     @Nonnull
     public static WorkbenchException notFound(@Nonnull String what, @Nonnull String id) {
         return of(Kind.NOT_FOUND, "There is no " + what + " '" + id + "'");
@@ -99,7 +111,7 @@ public final class WorkbenchException extends RuntimeException {
         return kind;
     }
 
-    /** What is wrong, one entry per problem; empty unless the kind is {@link Kind#VALIDATION}. */
+    /** What is wrong, one entry per problem; empty unless the kind is {@link Kind#VALIDATION} or {@link Kind#CHECK_FAILED}. */
     @Nonnull
     public List<String> problems() {
         return problems;

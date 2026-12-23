@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.workbench.web;
 
+import at.hl7.testing.runner.core.config.ValidatorMode;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -8,6 +9,7 @@ import java.net.URI;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What is global to the process, bound from {@code workbench.*} (ADR-0032): the workspace, the access token, the package
@@ -25,12 +27,19 @@ import java.util.List;
  * @param redactHeaders the headers whose values are masked and that a server profile may only set by reference; default
  *                      {@code Authorization, Proxy-Authorization, Cookie, Set-Cookie}
  * @param evaluation    the bounds of an evaluation
+ * @param validation    the managed validator (ADR-0035): the jar and how it runs; without {@code validator-jar} there is none and
+ *                      validation needs a validator that is attached
+ * @param generation    the limits of a generation (ADR-0037)
+ * @param generators    the settings of each generator by its id ({@code workbench.generators.<id>.*}): a path of a command, the
+ *                      URL of a service; {@code enabled} turns on one that does not work on this machine only
  */
 @ConfigurationProperties("workbench")
 public record WorkbenchProperties(@Nullable Path workspace, @Nullable String token, boolean allowRemote,
                                   @Nullable List<String> allowedHosts, @Nullable Packages packages,
                                   @Nullable Http http, @Nullable List<String> redactHeaders,
-                                  @Nullable Evaluation evaluation) {
+                                  @Nullable Evaluation evaluation, @Nullable Validation validation,
+                                  @Nullable Generation generation,
+                                  @Nullable Map<String, Map<String, String>> generators) {
 
     /**
      * @param cacheDir the package cache, default {@code ~/.fhir/packages}
@@ -56,6 +65,29 @@ public record WorkbenchProperties(@Nullable Path workspace, @Nullable String tok
      */
     public record Evaluation(@Nullable Duration timeout, int threads, int maxValues, int maxCharacters,
                              int maxBodyShown) {
+    }
+
+    /**
+     * @param enabled           default true; {@code false} switches validation off
+     * @param mode              {@code server} (default) or {@code process}; {@code attach} is a validator profile of the workspace
+     * @param validatorJar      the {@code validator_cli.jar}; none means no managed validator
+     * @param javaExecutable    the java to start it with, default the one running the workbench
+     * @param jvmArguments      arguments of the validator's JVM, e.g. {@code -Xmx4g}
+     * @param terminologyServer the value of {@code -tx}, default {@code n/a}
+     * @param locale            the language of the messages, default {@code en}
+     * @param timeout           how long one validation may take, default 5 minutes
+     */
+    public record Validation(@Nullable Boolean enabled, @Nullable ValidatorMode mode, @Nullable Path validatorJar,
+                             @Nullable Path javaExecutable, @Nullable List<String> jvmArguments,
+                             @Nullable String terminologyServer, @Nullable String locale, @Nullable Duration timeout) {
+    }
+
+    /**
+     * @param timeout               how long a generation may take before it is cancelled, default 2 minutes
+     * @param maxArtifacts          the most artifacts a result may have, default 50
+     * @param maxArtifactCharacters the most characters an artifact may have, default 1,000,000
+     */
+    public record Generation(@Nullable Duration timeout, int maxArtifacts, int maxArtifactCharacters) {
     }
 
     /** The workspace folder. */

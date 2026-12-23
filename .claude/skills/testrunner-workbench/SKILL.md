@@ -1,31 +1,58 @@
 ---
 name: testrunner-workbench
-description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0037, phase P1 Explore) – the three modules testrunner-workbench (services), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
+description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0038, phases P1 Explore and P2 Author) – the modules testrunner-workbench (services), testrunner-workbench-generator-api (generator contract + test kit), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), authoring (TestScripts, fixtures, validators, profile coverage, generation from an exchange, drafts), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
 ---
 
-# Workbench (ADR-0028 … 0037; P0 foundations and P1 Explore are implemented)
+# Workbench (ADR-0028 … 0038; P0 foundations, P1 Explore and P2 Author are implemented)
 
 A local web application: **explore** a server (request, exchange, evaluate FHIRPath/JSONPath/XPath as you type, preview an
-assertion), **configure** servers, IG entries and suites. Authoring (P2), running (P3) and more (P4) are not built. One engine – the
+assertion), **configure** servers, IG entries and suites, **author** (add, edit, check, validate TestScripts and fixtures, generate from an exchange, drafts). Running (P3) and more (P4) are not built. One engine – the
 workbench calls `FhirHttpClient`, `ExpressionEvaluator`, the version's `readTestScript`, `AssertionPreview`, `ImplementationGuides`;
 it reimplements nothing. Wiki: `docs/wiki/modules/testrunner-workbench*.md`.
 
 ## Modules and layering
 | Module | Package | Rule |
 |---|---|---|
-| `testrunner-workbench` | `workbench.{common,workspace,server,ig,suite,explore}` + `Workbench`, `WorkbenchConfig` | no Spring, no servlet, no HAPI, **core API only**; results are immutable records; no static state |
+| `testrunner-workbench-generator-api` | `workbench.generator` | the generator SPI + the contract kit (test-jar); depends on core only, knows nothing of services/Spring/web – an adapter of another library depends on this and nothing else of the workbench |
+| `testrunner-workbench` | `workbench.{common,workspace,server,ig,suite,explore,validate,author,generate}` + `Workbench`, `WorkbenchConfig` | no Spring, no servlet, no HAPI, **core API only** (+ `ProfileValidators`, `ValidatorAttachedProfileValidator` of `validation.cli`, used in `ValidatorBackends` only); results are immutable records; no static state |
 | `testrunner-workbench-web` | `workbench.web.{api,security,ui}` | the only place of Spring MVC/servlet; controllers call services and map, hold no rule, touch neither the core nor the store |
 | `testrunner-workbench-ui` | npm project, no Java | TypeScript, Lit, CodeMirror 6, Vite; contract = `openapi.yaml` |
 
 Package dependencies are acyclic: `workspace` (store and the **persisted records** `ServerProfile`, `IgEntry`, `Suite`, …) ← `ig`,
-`suite` ← `server` (its *Check* uses suites and IGs) ← `explore`. The IG service is `IgEntries` (`core.ig.ImplementationGuides` is the
+`suite` ← `server` (its *Check* uses suites and IGs) ← `explore`; `suite` ← `validate` ← `author` ← `generate` (which also uses `explore`). The IG service is `IgEntries` (`core.ig.ImplementationGuides` is the
 core's). `WorkbenchArchitectureTest` (in the web module) enforces it, plus nullness of every public type and "nothing of the old modules knows the
 workbench". The core API list is **repeated** there (and in `testrunner-app`'s `ArchitectureTest`); a new core type used from outside
 goes into both.
 
+## Authoring (P2: ADR-0034, 0035, 0036, 0037, 0038)
+* **One gate for everything that enters a suite** (`TestScriptChecker`): *read* (version reader; `Inspection.readWarnings`) → *check* (`core.engine.TestScriptInspector`:
+  the runner's own `TestScriptChecks` + fixture resolution, **all** problems, each with its place) → *validate* (`Validators`) → *profile coverage* (`ProfileCoverage`, never blocks).
+  Does not read / fails the check / validator says `invalid` ⇒ `check-failed` (422) and **nothing is written**; `not-validated` is written and shown. Tests pin suites to **R4**
+  (AUTO detection takes the newest version a TestScript is valid in; an R4 `profile` Reference object forces R4, `stopTestOnFail` forces R5).
+* **`SuiteFiles` is the only writer**: a name is a plain name (`ArtifactNames`: no folder part, `.json|.xml`, ≤120), atomic temp+move, `NOFOLLOW_LINKS`, an existing file only replaced when
+  the request names it (`replace`), `requireWritable` refuses a suite outside the workspace (read-only) *before* any other problem is reported. Never concatenate a name to a path
+  anywhere else.
+* **Validators** (`Validators`, `ValidatorBackends`): workspace profiles are **attach only** (`validators` section; loopback unless `allowRemote`), the managed validator is the implicit
+  `managed` from `workbench.validation.validator-jar`. A request is a run's (`ValidationRequest(body, version, profile, suite Profiles dir, IG sources)`, IG source = `name#resolvedVersion` or an
+  absolute path; resolved once per 30 s in `Suites.use`). Routing: attached validators of the version, then managed; **the adapter's own refusal is the reason shown** (never fewer
+  definitions than the suite has). A profile no suite IG defines (and not `http://hl7.org/fhir/`) ⇒ *not validated* without calling the validator. **Negative control**
+  (`POST /validators/{id}/check`): valid for a TestScript with `url`/`name`/`status`, invalid without `name`/`status`, else *not ready*. Tests: `ValidatorsTest` (stub `StubBackends`),
+  `ValidatorsAttachTest` (real adapter vs `FakeValidatorServer`).
+* **Fixtures** (`Fixtures`, `FixtureMark` in section `fixtures` of `workbench.yml`): list = who uses each file (inspector), claimed profiles, problems; check = one validation per claimed profile
+  with the suite's IGs, read with the **expectation** (`valid`/`invalid` + reason; `invalid` inverts: invalid is as meant, valid is a non-blocking finding); delete of a used fixture is a
+  `conflict` unless `force`. A JSON array (JSON Patch) is listed, not validated, no error.
+* **Generation** (`Generators`, `Generations`, `Drafts`, `ExchangeGenerator`, `Suggestions`): generators = own + `ServiceLoader` adapters; not-local ones are off until
+  `workbench.generators.<id>.enabled=true`. `Generations`: one at a time (`generation-active` 409), thread of its own, time limit, limits on artifacts, events with a sequence number
+  (replay; SSE at `/generations/{id}/events`), `cancel`; a result that contains the value of a credential is thrown away. A draft is **text** in `<workspace>/.workbench/drafts/<id>/`
+  (`Test_Scripts/`, `Example_Instances/`, `draft.json`); *save* re-checks every artifact, refuses the whole result on one failure or an unnamed overwrite, writes fixtures first.
+  The generator `exchange` takes one exchange, Only the status assertion is ticked by default; every suggestion carries its `AssertionPreview` verdict.
+* **A new generator or adapter**: implement `Generator`, extend `GeneratorContractTest` (it already caught a generator ignoring `maxArtifacts`), declare options (the form is generic).
+  `FakeGenerator` (generator-api test-jar) is the double of `GenerationsTest`/`DraftsTest`.
+* **Core additions** you may meet: `TestScriptInspector`, `ValidationResult.Issue.line/col`, `ExampleInstanceResolver.locate/files`, `ExecutionFactory.builtInNames`.
+
 ## The workspace and its file
 `<workspace>/.workbench/workbench.yml`, owned by `WorkbenchStore`: read afresh per operation, written atomically (temp + move), under a lock,
-sections it does not know kept, entries rewritten from the records. Sections are `Section<T>` keys (`servers`, `igs`, `suites`); a service
+sections it does not know kept, entries rewritten from the records. Sections are `Section<T>` keys (`servers`, `igs`, `suites`, `validators`, `fixtures`); a service
 reads and writes through `store.list(Section.X)` / `store.update(doc -> …)` – a cross-section check (an IG that a suite uses cannot be
 deleted) happens inside one `update`. Persisted records have an explicit canonical constructor with `@Nullable` parameters that defaults
 nulls (as the core's config records); `IgSource` writes `package` (a JSON name on a record component *and* its constructor parameter).
@@ -65,13 +92,18 @@ Loopback bind (`server.address` default `127.0.0.1`; anything else refused at st
 page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`StartupTest`/`ExplorerTest`/`ApiTest`.
 
 ## Tests
-* Services: `WorkbenchFixture` (temp workspace, `FakePackageServer` with two IGs of the tests' own – **none is AT Core**, an env map),
-  one test class per service; `NoParticularIgTest` scans `src/main` for AT Core names (also in the web module).
-* Web: `WebTestSupport` (`@SpringBootTest` on a random port, one shared context; `LocalServerPort` is `org.springframework.boot.test.web.server`),
+* Services: `WorkbenchFixture` (temp workspace, `FakePackageServer` with two IGs of the tests' own – **none is AT Core**, an env map), `Samples` (TestScripts/resources R4+R5),
+  one test class per service (P2: `ValidatorsTest`, `ValidatorsAttachTest`, `TestScriptsTest`, `FixturesTest`, `ExchangeGeneratorTest` (extends the contract kit), `DraftsTest`, `GenerationsTest`);
+  `Workspace.root()` is the real path – on macOS `/var` vs `/private/var`, compare against `fixture.workbench.workspace().root()`; `NoParticularIgTest` scans `src/main` for AT Core names (also in the web module).
+* Web: `AuthoringApiTest` (P2, real HTTP: add → check → validate → fixtures → generate → draft → save, SSE events), `WebTestSupport` (`@SpringBootTest` on a random port, one shared context; `LocalServerPort` is `org.springframework.boot.test.web.server`),
   real HTTP with the cookie, and **`raw(...)` on a socket** for `Host`/`Origin` (the JDK client refuses `Host`). A raw request with `Content-Length`
   must send its body, else the server waits for it (minutes). `ApplicationBuilder.properties(...)` are *default* properties – use arguments to
   override `application.yml`. A test-scoped dependency in the web POM **overrides** a compile dependency that arrives transitively (it once
   dropped `jackson-dataformat-yaml` from the exec jar while all tests passed): smoke-test the exec jar after changing dependencies.
+* Front end P2: routes `#/validators` and `#/author/<suite>/<testscripts|fixtures|drafts|generate>/<draftId>`; the generator form is drawn from the declared options (`lib/options`), a
+  generation is followed by `lib/follow` (`EventSource`, polling fallback, injectable in tests), file names are checked client-side with the rules of ADR-0031 (`lib/names`) and again by the server;
+  `wb-editor` has `markers` (line findings). Known contract gaps: `SuiteView` has no `writable` (a read-only suite is learned from a 400), `GET /drafts` has no suite filter (filtered client-side), a
+  CapabilityStatement text is sent as `TargetSpec.reference`. Not verified in a real browser yet.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
   A browser run (Chrome headless + puppeteer-core, `pierce` selectors do not cross a descendant combinator – walk shadow roots by hand) is how
   the whole was verified once; it is not part of `verify`.

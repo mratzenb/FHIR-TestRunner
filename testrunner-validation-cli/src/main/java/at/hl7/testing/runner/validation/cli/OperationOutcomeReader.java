@@ -17,6 +17,8 @@ import java.util.Locale;
 final class OperationOutcomeReader {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    private static final String LINE = "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-line";
+    private static final String COLUMN = "http://hl7.org/fhir/StructureDefinition/operationoutcome-issue-col";
 
     private OperationOutcomeReader() {
     }
@@ -45,8 +47,20 @@ final class OperationOutcomeReader {
                 continue;
             }
             String location = issue.path("expression").path(0).asText(issue.path("location").path(0).asText(null));
-            issues.add(new ValidationResult.Issue(severity(issue.path("severity").asText()), location, text));
+            issues.add(new ValidationResult.Issue(severity(issue.path("severity").asText()), location, text,
+                    position(issue, LINE), position(issue, COLUMN)));
         }
+    }
+
+    /** The line or column the validator put into an extension of the issue, if it did. */
+    private static Integer position(JsonNode issue, String url) {
+        for (JsonNode extension : issue.path("extension")) {
+            if (url.equals(extension.path("url").asText()) && extension.path("valueInteger").canConvertToInt()) {
+                int value = extension.path("valueInteger").asInt();
+                return value > 0 ? value : null;
+            }
+        }
+        return null;
     }
 
     /** The validator reports a clean result as a single information issue "All OK". */

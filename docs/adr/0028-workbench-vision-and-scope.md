@@ -1,6 +1,6 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed; P0 and P1 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+**Status: proposed; P0, P1 and P2 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
 the [server lab](0027-server-lab-module.md).
 
 ## Context
@@ -67,7 +67,7 @@ Two things are certain to change, and the design must not stand in their way:
   |---|---|---|
   | P0 Foundations – **implemented 2026-12** ([note](#update-2026-12-p0-foundations-are-implemented)) | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
   | P1 Explore – **implemented 2026-12** ([note](#update-2026-12-p1-explore-is-implemented)) | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
-  | P2 Author | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, to be designed in an ADR of its own before P2 starts ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
+  | P2 Author – **implemented 2026-12** ([note](#update-2026-12-p2-author-is-implemented)) | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, designed in [ADR-0038](0038-fixture-management-in-the-workbench.md) before P2 started ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
   | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md); the effective configuration with the IGs of every run | P1 |
   | P4 More | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image | P2, P3 |
   | when its API is known | the adapter of the **external generator** ([ADR-0037](0037-external-generators.md)); not on the critical path, possible from P2 on | P2 |
@@ -156,3 +156,30 @@ jar) and `testrunner-workbench-ui` (the npm project, built by Maven). Everything
   checked, a request, CodeMirror showing the response, an expression and an assertion evaluated as typed, an IG folder added and
   checked, a suite bound to it – with no CSP violation and no console error.
 
+## Update 2026-12: P2 Author is implemented
+One module is added – `testrunner-workbench-generator-api`, the contract of a generator ([ADR-0029](0029-workbench-modules-and-layering.md#update-2026-12-p2--the-generator-api-module-and-the-authoring-packages)) –
+and the services, the API and the front end grow; the CLI and its images change in nothing. Fixture management was designed first, in
+[ADR-0038](0038-fixture-management-in-the-workbench.md), as the phase table required.
+
+| P2 item | Where | Decided in |
+|---|---|---|
+| what a run says about a TestScript, without a run | core `engine.TestScriptInspector` (all problems at once, fixtures resolved in the folders given) | [0038](0038-fixture-management-in-the-workbench.md) |
+| validators: managed, attached, routing by version and IGs, the negative control, four visible states | `workbench.validate` (`Validators`, `ValidatorBackends`); `ValidationResult.Issue` gets `line` and `col` | [0035](0035-validating-testscripts-with-a-local-validator.md) |
+| add, edit, check, validate, delete a TestScript; the same gates for everything that enters a suite | `workbench.author` (`TestScripts`, `TestScriptChecker`, `SuiteFiles`) | [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| profile coverage | `workbench.author.ProfileCoverage` | [0036](0036-implementation-guides-and-profiles-in-the-workbench.md) |
+| fixture management; fixtures validated against the suite's IGs; expectations | `workbench.author.Fixtures`, the section `fixtures` of `workbench.yml` | [0038](0038-fixture-management-in-the-workbench.md) |
+| the generator contract with fixtures, text results, long-running generations, drafts; tested with a fake generator and a contract kit | module `testrunner-workbench-generator-api`; `workbench.generate` (`Generators`, `Generations`, `Drafts`) | [0037](0037-external-generators.md) |
+| generate from an exchange, with suggested assertions and their preview | `workbench.generate` (`ExchangeGenerator`, `Suggestions`) | [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| validate an exchange of the explorer | `workbench.explore.ExchangeValidator` | [0035](0035-validating-testscripts-with-a-local-validator.md) |
+| the API and the pages *Author* and *Validators*, additions to *Explore* | `testrunner-workbench-web`, `testrunner-workbench-ui` | [0030](0030-workbench-api-and-live-events.md) |
+
+* **Left for later, on purpose:** runs, their events and the effective configuration (P3); the structured editor, generation from a
+  CapabilityStatement and from a profile, the several-servers mapping (P4); an **adapter of an external generator** – its API is not
+  known, so no module of that kind exists (the contract and the kit do); re-targeting a draft to another FHIR version and renaming a
+  fixture with its references (see the notes of [0037](0037-external-generators.md) and [0038](0038-fixture-management-in-the-workbench.md));
+  the `validateProfileId` of an assertion *preview* stays *not validated* – the validation of what the explorer shows is the `validate`
+  route of an exchange. **The lab still calls `Probe` and `LabScript`.**
+* **Found on the way, fixed because it is tightly coupled:** the checks a run applies before sending were not reachable without a suite
+  and stopped at the first missing fixture – hence the inspector; the contract kit found that the generator of this repository ignored the limit of artifacts.
+* **Not verified here:** the managed validator was exercised against the fake validator (process and server), not the real
+  `validator_cli.jar` in CI – `RealValidatorIT` covers the managed modes, and the negative control of a validator is a test of its own.

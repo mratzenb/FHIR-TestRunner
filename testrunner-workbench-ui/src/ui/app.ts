@@ -5,13 +5,15 @@ import { parseRoute, ROUTES, type Route } from '../lib/route';
 import { readNonce } from '../lib/nonce';
 import { describeError, type Failure } from '../lib/problems';
 import { base } from './common';
+import './author';
 import './explore';
 import './igs';
 import './problem';
 import './servers';
 import './suites';
+import './validators';
 
-const TITLES: Record<Route, string> = { explore: 'Explore', servers: 'Servers', igs: 'IGs', suites: 'Suites' };
+const TITLES: Record<Route, string> = { explore: 'Explore', author: 'Author', validators: 'Validators', servers: 'Servers', igs: 'IGs', suites: 'Suites' };
 
 /** The workbench: a page per job, chosen by the address (`#/servers`), so the server serves one page only. */
 export class WbApp extends LitElement {
@@ -68,6 +70,10 @@ export class WbApp extends LitElement {
 
   private page() {
     switch (this.route) {
+      case 'author':
+        return html`<wb-author .cspNonce=${this.cspNonce}></wb-author>`;
+      case 'validators':
+        return html`<wb-validators></wb-validators>`;
       case 'servers':
         return html`<wb-servers .info=${this.info}></wb-servers>`;
       case 'igs':

@@ -136,6 +136,14 @@ security numbers (`Patient.identifier:socialSecurityNumber: max allowed = 1, but
 2.1.0). The PoC's original control (missing name/gender) passed silently because 2.1.0 dropped those cardinalities.
 `EndToEndIT.negativeControlFailsBecauseValidationRuns` and `RealValidatorIT` guard it.
 
+## In the workbench (ADR-0035, P2)
+`workbench.validate.Validators` routes a validation by FHIR version and the suite's IGs through the core's `ProfileValidator` (attached profiles of the workspace first, then the managed
+one from `workbench.validation.*`); the adapter's own refusal is the reason shown, so *not validated* never means "validated against fewer definitions". The request is a run's
+(`ValidationRequest` with the IGs as `name#resolvedVersion` and the suite's `Profiles/`); a profile no suite IG defines is *not validated* without calling the validator. `ValidationResult.Issue` has
+`line`/`col` (from `operationoutcome-issue-line/-col`, `OperationOutcomeReaderTest`). The **negative control** of a workbench validator is `POST /validators/{id}/check`: valid for a TestScript with
+`url`/`name`/`status`, invalid without `name`/`status` – a validator that is valid for both is *not ready*. Only `ProfileValidators` and `ValidatorAttachedProfileValidator` may be used by the services
+(`ValidatorBackends`; architecture rule). Skill `testrunner-workbench` › Authoring.
+
 ## Tests
 
 * `PackageCacheGateTest` (latches and barriers, no jar), the `ValidatorCliProfileValidatorTest` cold-cache tests (a

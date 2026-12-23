@@ -18,6 +18,7 @@ import at.hl7.testing.runner.core.spi.FhirVersionSupport;
 import at.hl7.testing.runner.core.spi.TestScriptFormatException;
 import at.hl7.testing.runner.core.spi.TestScriptRead;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
+import at.hl7.testing.runner.workbench.generator.ExchangeData;
 import at.hl7.testing.runner.workbench.server.ServerConnection;
 import at.hl7.testing.runner.workbench.server.ServerProfiles;
 import at.hl7.testing.runner.workbench.workspace.ServerProfile;
@@ -26,6 +27,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -48,6 +50,9 @@ import java.util.stream.Collectors;
 public final class Explorer implements AutoCloseable {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+    /** The request headers a generator sees: those that say what the content is. */
+    private static final List<String> CONTENT_HEADERS = List.of("Accept", "Content-Type", "Prefer", "If-None-Exist",
+            "If-Match", "If-None-Match");
 
     private final ServerConnection connection;
     private final ServerProfiles servers;
@@ -120,6 +125,37 @@ public final class Explorer implements AutoCloseable {
         return view(sent(id));
     }
 
+    /**
+     * An exchange of this session as data for a generator (ADR-0037, ADR-0031): the path relative to the server's base – no URL,
+     * no server –, the headers that say what the content is, the response headers with every secret masked, and the bodies as
+     * text. A generator is never given a credential.
+     *
+     * @throws WorkbenchException {@code not-found} if it is not one of the last of this session, or its server no longer exists
+     */
+    @Nonnull
+    public ExchangeData exchangeData(@Nonnull String id) {
+        ServerConnection.Sent sent = sent(id);
+        Exchange exchange = sent.exchange();
+        ServerProfile server = servers.list().stream().filter(s -> s.id().equals(sent.serverId())).findFirst()
+                .orElseThrow(() -> WorkbenchException.notFound("server of the exchange, server", sent.serverId()));
+        String base = server.baseUrl().replaceAll("/+$", "");
+        String uri = exchange.request().uri().toString();
+        String path = uri.startsWith(base) ? uri.substring(base.length()).replaceFirst("^/+", "") : uri;
+        Map<String, List<String>> requestHeaders = new LinkedHashMap<>();
+        for (String name : CONTENT_HEADERS) {
+            exchange.request().headers().first(name).ifPresent(value -> requestHeaders.put(name, List.of(value)));
+        }
+        Map<String, List<String>> responseHeaders = new LinkedHashMap<>();
+        connection.redact(exchange.response().headers()).asMap().forEach((name, values) ->
+                responseHeaders.put(name, List.copyOf(values)));
+        Body requestBody = exchange.request().body();
+        Body responseBody = exchange.response().body();
+        return new ExchangeData(exchange.requestId(), exchange.request().method().name(), path, requestHeaders,
+                requestBody == null || requestBody.length() == 0 || !requestBody.isText() ? null : requestBody.text(),
+                exchange.response().status(), responseHeaders,
+                responseBody.length() == 0 || !responseBody.isText() ? null : responseBody.text());
+    }
+
     /** The bytes of an exchange as the communication log of this session wrote them. */
     @Nonnull
     public RawExchange raw(@Nonnull String id) {
@@ -189,6 +225,29 @@ public final class Explorer implements AutoCloseable {
                 AssertionPreview.Subject.of(sent.exchange())));
         return new PreviewView(verdict.outcome().name().toLowerCase(Locale.ROOT), verdict.description(),
                 verdict.message(), verdict.warning(), verdict.requestId(), version.name(), notes);
+    }
+
+    /** The FHIR version an exchange is handled in: the one asked for, else that of its server, else the newest. */
+    @Nonnull
+    public FhirVersion versionOf(@Nonnull String exchangeId, @Nullable String asked) {
+        return version(asked, Optional.of(sent(exchangeId)));
+    }
+
+    /** The FHIR version module for a version. */
+    @Nonnull
+    public FhirVersionSupport supportFor(@Nonnull FhirVersion version) {
+        return support(version);
+    }
+
+    /**
+     * Runs a task that evaluates expressions on the explorer's bounded pool, with its time limit (ADR-0030): what a tool on top
+     * of the explorer does with the engine is bounded like what the explorer does.
+     *
+     * @throws WorkbenchException {@code evaluation-timeout}, {@code evaluation-busy}
+     */
+    @Nonnull
+    public <T> T bounded(@Nonnull java.util.function.Supplier<T> task) {
+        return evaluator.run(task);
     }
 
     @Override

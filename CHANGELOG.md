@@ -27,6 +27,28 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **The workbench, phase P2: Author** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md), fixture management in
+  [ADR-0038](docs/adr/0038-fixture-management-in-the-workbench.md); one new module, the CLI and its images stay as they are):
+  * **Add, edit, check, validate and delete TestScripts** of a suite: every text that enters a suite passes the same gates – read by
+    the FHIR version's reader, the checks a run applies before it sends (all problems at once, each with its place), the validator
+    (`valid`, `invalid`, or *not validated* with the reason) and the profile coverage (is a declared profile defined by the suite's IGs?).
+    Nothing is written when a gate fails; names are plain file names, writes are atomic, links are not followed, a suite outside the
+    workspace is read-only ([ADR-0031](docs/adr/0031-workbench-security.md)).
+  * **Validators**: attached validator profiles in the workspace and the managed validator, routed by FHIR version and the suite's IGs;
+    a **negative control** proves that a validator reports a TestScript that is not valid; `ValidationResult.Issue` carries `line` and `col`
+    ([ADR-0035](docs/adr/0035-validating-testscripts-with-a-local-validator.md)). An exchange of the explorer can be validated.
+  * **Fixtures**: the list of `Example_Instances/` with who uses each file, the profiles it claims, validation against those profiles with the
+    suite's IGs, and an expectation kept in the workspace for fixtures that are meant to be invalid; delete says who is affected.
+  * **Generate from an exchange** with the assertions the author ticks, each with a preview of what the runner would decide; a result is a
+    **draft** (`<workspace>/.workbench/drafts/`) that is checked again and saved to the suite as a whole, fixtures first.
+  * **`testrunner-workbench-generator-api`** (new module): the contract of a generator ([ADR-0037](docs/adr/0037-external-generators.md)) –
+    fixtures, text results, long-running generations with progress and cancel – with a **contract test kit** and a fake generator in its
+    test-jar, so a library of another project can be adapted without depending on the services. No adapter exists yet.
+  * **API and front end**: the routes under `/validators`, `/suites/{suite}/testscripts|fixtures`, `/generators`, `/generations` (server-sent
+    events), `/drafts` and `/workspace/files`, in `openapi.yaml`; new pages *Author* and *Validators*, additions to *Explore*
+    ([configuration](docs/configuration.md#workbench): `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`).
+  * Core, additive: **`TestScriptInspector`** – what a run would say about a TestScript, without a run and without stopping at the first
+    problem; `ExampleInstanceResolver.locate/files`.
 * **The workbench, phase P1: Explore** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); three new modules, nothing
   of the runner or its images changes – the CLI and the container images get no web dependency):
   * **`testrunner-workbench`** (the services, no Spring, no HTTP server): servers, IG entries and suites of a *workspace*

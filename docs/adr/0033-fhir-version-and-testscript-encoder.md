@@ -105,3 +105,15 @@ and R5, `Patient.text.div` without a value in R5, several values where one was e
 with a prefix that finds nothing, `string-length` on a FHIR XML element. Each has a pattern, the versions, when it applies (always, only
 if nothing or several values were found), the text and **the tests that pin it** (`pinnedBy`, shown with the note). `ofType` and the
 narrative are pinned in the version modules' tests as well; the others in the lab.
+
+## Update 2026-12: P2 – the encoder in use, and the version of a draft
+* The generator `exchange` writes its TestScript with `FhirVersionSupport.writeTestScript` and `AuthoringInfo` (status `draft`, the date, a description that
+  says what generated it from which exchange and when, a `urn:workbench:testscript:<slug>` url and a name). The generated text is read back by the version's
+  reader and passes the runner's checks – the contract kit asserts it for every sample, for R4 and R5.
+* **Simplification of the two forms of a draft:** a draft is stored as the *text* of its artifacts, for the workbench's own generator too – the modelled
+  TestScript is encoded when it is generated, not kept as a model. What this costs is **re-targeting** a draft to another FHIR version, which would need the model:
+  not implemented; another version is another generation (the generator is deterministic, the request is in the draft). Nothing else of the ADR changes: editing
+  never goes through the model, and a text draft is never re-encoded.
+* **The version of a TestScript in the workbench** is the suite's pin, else the detection of the runner (`FhirVersionRegistry.detect`: where a TestScript reads in
+  several versions, **the newest** – a sample written in R4 elements only is R5 in an `AUTO` suite, as it is in a run); of a fixture, that of the TestScripts that use
+  it, else the suite's pin, else the newest ([ADR-0038](0038-fixture-management-in-the-workbench.md)); of a draft, chosen at generation and shown.

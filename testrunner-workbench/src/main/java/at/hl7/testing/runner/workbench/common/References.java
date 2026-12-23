@@ -21,6 +21,17 @@ public final class References {
     private References() {
     }
 
+    /** The names of the environment variables a value refers to, in order. */
+    @Nonnull
+    public static java.util.List<String> names(@Nonnull String value) {
+        Matcher matcher = REFERENCE.matcher(value);
+        java.util.List<String> names = new java.util.ArrayList<>();
+        while (matcher.find()) {
+            names.add(matcher.group(1));
+        }
+        return names;
+    }
+
     /** Whether the whole value is one reference, e.g. {@code ${FHIR_CLIENT_SECRET}}. */
     public static boolean isReference(@Nonnull String value) {
         return value.matches("\\$\\{[A-Za-z_][A-Za-z0-9_]*}");

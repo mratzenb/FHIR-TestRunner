@@ -1,6 +1,6 @@
 # ADR-0035: Validating TestScripts against a local validator – managed or attached, by version, never a silent pass
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+**Status: proposed; attach mode (P0) and the validators of the workbench (P2) implemented 2026-12** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
 [ADR-0006](0006-validator-cli.md) and [ADR-0011](0011-validator-server-mode.md); works with the IGs of
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md).
 
@@ -115,3 +115,26 @@ pass.
   is already running, which the adapter must not stop); `EndToEndIT` runs the negative control through the application, once with the
   profiles folder declared (it fails as it must) and once without (an `error`, nothing validated). Against the real validator:
   not run yet (`RealValidatorIT` covers the managed modes).
+
+## Update 2026-12: P2 – the validators of the workbench
+`Validators` (`workbench.validate`), the page *Validators*, `POST …/testscripts/validate`, `POST /explore/exchanges/{id}/validate` and the validation of fixtures and drafts.
+As decided, with these details and simplifications:
+
+* **What is a validator profile.** The workspace holds **attached** validators only (`validators` of `workbench.yml`: id, name, `mode: attach`, one FHIR version, url, the IGs it
+  was started with, `allowRemote`, note); a non-loopback URL is refused unless `allowRemote` says so, visibly. The **managed** validator is *one* for every FHIR version, made from the
+  settings (`workbench.validation.*`, a jar) – listed as `managed`, built in, never changed here – and exists only if a jar is configured; the ADR's per-version managed profiles in the
+  workspace are not needed (the managed server is already one per version × IGs) and not built.
+* **Routing** (`Validators.validate`): the attached validators of the request's FHIR version in list order, then the managed one; each is asked through the core's `ProfileValidator`
+  and **its own refusal** – the attach adapter says *not validated: …does not declare the IG x* – is the reason shown, so the router copies no rule and never validates against fewer
+  definitions. The author can name the validator. One request at a time per validator.
+* **The request is a run's:** `ValidationRequest(resource, version, profile, the suite's Profiles folder, the IGs)`, the IGs as **`name#version found`** (a moving `2.1.x` is what it was
+  resolved to, which is in the shared package cache, and what ADR-0032 says a run records) or the absolute path of a folder or file; the suite's `Profiles/` folder is read as an IG too
+  (it is how a profile in a local copy counts as defined). The suite's IGs are resolved once per 30 s (`Suites.use`) so typing does not resolve them at every pause.
+* **Three states and the reason**, `valid`, `invalid` (with the issues) and `not-validated` (no validator for this version, none that has the suite's IGs, **an IG of the suite that
+  cannot be resolved**, **a profile no IG of the suite defines** – a profile of `http://hl7.org/fhir/` is left to the validator –, unreachable, disabled); the fourth state, *validating*, is the
+  UI's. `ValidationResult.Issue` has `line` and `col` (`operationoutcome-issue-line`, `-col`), read by the adapters, and an editor marks the line.
+* **The negative control** (`POST /validators/{id}/check`): a TestScript with `url`, `name` and `status` must come back valid and one without `name` and `status` must come back invalid,
+  for the validator's version, or for every version that has a module for the managed one (a validator is started for each). A validator that is valid for both is *not ready* and
+  the message says it validates nothing. For the profiles of an IG nothing is proven yet (open point stays): a profile validation is shown as validated against the IGs.
+* **Tests:** `ValidatorsTest` (routing, refusals, IGs, the control) with a stub of the validators; `ValidatorsAttachTest` through the real attach adapter against the fake validator server
+  that is already running – never started or stopped by the workbench –, including the negative control catching a validator that never says invalid.

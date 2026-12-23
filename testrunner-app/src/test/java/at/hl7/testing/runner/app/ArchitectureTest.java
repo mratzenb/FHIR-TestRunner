@@ -86,6 +86,8 @@ class ArchitectureTest {
             at.hl7.testing.runner.core.engine.RunListener.class,
             at.hl7.testing.runner.core.engine.RunInfo.class,
             at.hl7.testing.runner.core.engine.AssertionPreview.class,
+            // what the workbench's authoring checks a TestScript with, without a run (ADR-0038)
+            at.hl7.testing.runner.core.engine.TestScriptInspector.class,
             at.hl7.testing.runner.core.engine.ConfigurationException.class,
             at.hl7.testing.runner.core.http.HttpTransport.class,
             at.hl7.testing.runner.core.http.JdkHttpTransport.class,

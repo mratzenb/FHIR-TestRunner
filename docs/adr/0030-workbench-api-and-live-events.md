@@ -112,3 +112,22 @@ As decided, with these details:
 * **The assertion of a preview** is the JSON of `TestScript.test.action.assert` in the FHIR version, read by that version's reader
   (the answer of the open point of [0034](0034-authoring-testscripts-add-edit-generate.md)); an evaluation says which engine it used.
 * Not yet: `validate` of an exchange, `/suites/{s}/testscripts`, generators, drafts, validators, runs and every event stream (P2, P3).
+
+## Update 2026-12: P2 – the resources that exist
+Added to P1's: `/validators[/{id}][/{id}/check]`, `/suites/{suite}/testscripts[/check|/validate|/{file}]`, `/suites/{suite}/fixtures[/check|/{file}|
+/{file}/expectation]`, `/workspace/files`, `/generators`, `/generations[/{id}][/{id}/cancel|/{id}/events]`, `/drafts[/{id}][/{id}/artifacts/{artifactId}|
+/{id}/save]`, `POST /explore/exchanges/{id}/validate` and `GET …/assertion-suggestions` – in `openapi.yaml`, with `OpenApiContractTest`, and over real
+HTTP in `AuthoringApiTest`. As decided, with these details:
+
+* **New problem types:** `check-failed` (422: nothing was written; `problems` lists what is wrong in the order of the gates – `Read:`, `Check:`,
+  `Validate:`), `generation-active` (409), `generator-failed` (422: no such generator, off, or its settings cannot be used).
+* **Add and edit are different routes:** `POST …/testscripts` adds a new file (a name that exists is a `conflict` unless `replace`), `PUT
+  …/testscripts/{file}` replaces the file it names. **A check is a route, not a side effect:** `POST …/check` takes a text or a file and writes
+  nothing, so an editor can call it as the author types. `GET /drafts/{id}` does not validate unless `?validate=true` – a validation takes as long as
+  the validator does.
+* **Generations** answer `202` with the generation; `GET` gives its state (`running`, `finished` with the draft id, `failed`, `cancelled`); **the
+  events** are `text/event-stream` – `generation-started|progress|finished|failed|stopped`, the event id the sequence number, a client that
+  reconnects sends `Last-Event-ID` and gets what it missed; the stream ends with the generation. One at a time (`409`), a time limit after
+  which it is cancelled and failed, a limit on the number and size of artifacts.
+* **Not yet:** runs and their events (P3), a `…/testscripts` listing with the validation state of each file (a list says nothing about
+  validation, on purpose).

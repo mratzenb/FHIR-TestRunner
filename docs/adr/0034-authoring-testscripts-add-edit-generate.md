@@ -1,11 +1,11 @@
 # ADR-0034: Creating TestScripts in the workbench – add, edit and generate, always through check and validation
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
+**Status: proposed; the assertion preview (P1) and add, edit, check, validate, generate from an exchange and drafts (P2) implemented 2026-12** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
 [ADR-0033](0033-fhir-version-and-testscript-encoder.md), [ADR-0035](0035-validating-testscripts-with-a-local-validator.md) and
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md); the external generators are
 [ADR-0037](0037-external-generators.md).
 
-> **Important – do not forget when P2 starts: fixture management.** Next to evaluating assertions against a real response, the
+> **Done – fixture management is [ADR-0038](0038-fixture-management-in-the-workbench.md).** *(Was: do not forget when P2 starts.)* Next to evaluating assertions against a real response, the
 > management of **fixtures** is the most important part of writing TestScripts, and this ADR so far treats it only as a by-product of
 > generation. It needs its own design, **an ADR of its own before P2 is implemented**; what it has to cover is collected in
 > [Fixture management](#fixture-management-important-to-design-before-p2) at the end of this page.
@@ -154,3 +154,29 @@ the version's reader (so what is accepted is what the runner accepts, and what i
 `pass`, `fail` with the engine's message, `error`, or a pass with a warning. An assertion with a variable (`${id}`) is an `error` that
 says a run supplies it; `validateProfileId` is *not validated* until the explorer has a validator (P2). Fixtures to refer to
 (`sourceId`) are not offered yet. The page tries an assertion as it is typed, against the response of the last request.
+
+## Update 2026-12: P2 – add, edit, check, validate, generate from an exchange
+Implemented as decided (`TestScripts`, `TestScriptChecker`, `Drafts`, `ExchangeGenerator`, `Suggestions`), with these details and answers to the open points:
+
+* **The gates, in the order of the ADR, with their words.** *Read* (the version and what the version module ignored), *check* (the messages of the runner's own
+  `TestScriptChecks` through the core's `TestScriptInspector` – **all** of them at once, each naming the place, `Test 'read', action 2: …`), *validate*
+  ([ADR-0035](0035-validating-testscripts-with-a-local-validator.md)), *profiles* ([ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md)).
+  Saving refuses (`check-failed`) a TestScript that does not read, does not pass the check or that the validator calls invalid; it writes one that was **not
+  validated** and returns that state with it; an undefined profile is shown and does not keep it out. The same code gates what is added, edited and generated.
+* **Check needs the draft's own files** (open point): a TestScript of a draft finds its fixtures **among the draft's artifacts first, then in the suite's Example
+  Instances** – the inspector takes a list of folders – so a TestScript whose fixture is neither is a problem shown, not a file written.
+* **Add is import:** paste, upload (the front end reads the file as text) or point at a file of the workspace (`GET /workspace/files`); the check shows the detected version,
+  the suggested name (`TestScript-<id>.json`) and whether it exists; nothing is written until the author saves. **Edit** saves the text as it is; a file keeps its format.
+* **Keep as a draft** is a text kept in `<workspace>/.workbench/drafts/<id>/` in the runner's layout, with a `draft.json` for the provenance; the runner does not see it.
+  *Save to suite* checks **every** artifact again (with validation), refuses the whole result if one fails or would overwrite a file that `replace` does not name, writes the
+  fixtures first and the TestScripts after, and keeps the draft marked as saved.
+* **Generate from an exchange** (the generator `exchange`, deterministic, local): the method and path become the operation – read, vread, search, create, update, patch, delete,
+  history, capabilities, transaction/batch and `$operations`; anything else is refused with the list of what is known –, the body of the request a fixture
+  `<Type>-<id>.json` (a body from a response drops `meta.versionId`, `lastUpdated` and `source` unless the author says otherwise; a patch document is a `JSONPatch-…` fixture),
+  and **the assertions the author chose**: the response suggests the status, the content type, the resource type, the value of each scalar element (as a FHIRPath
+  expression, up to 24) and an id kept in a variable. **Only the status is ticked by default, and every suggestion comes with its preview** – what the runner would decide on
+  this very exchange, by `AssertionPreview` – so a suggestion that would fail or be an error says so before it is written. It takes one exchange (several are a later step).
+* **Answers to the open points:** the shape of `AssertionPreview` (P1); whether check needs the other files of the suite (above); naming (`TestScript-<slug>.json`, fixtures
+  `<Type>-<id>`; a taken name gets `-2`, and the fixture's reference follows its file); how a deliberately invalid fixture is marked – an **expectation in the workspace**
+  (`fixtures` of `workbench.yml`), not in the resource and not something the runner reads ([ADR-0038](0038-fixture-management-in-the-workbench.md)).
+* **Not done:** the editor's structured form (P4), generation from a CapabilityStatement (P4) and from a profile (later), the `validateProfileId` of a *preview*.

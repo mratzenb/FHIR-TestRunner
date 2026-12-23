@@ -105,8 +105,8 @@ parallelism 4, R5 on `:8081`, second R4 for destination 2 on `:8082`), `negative
 ## The workbench's own properties (`workbench.*`, `testrunner-workbench-web`)
 Bound by `WorkbenchProperties` (a record, `@ConfigurationProperties("workbench")`), not by `testrunner.*`: `workspace` (`--workspace=<dir>`), `token`,
 `allow-remote`, `allowed-hosts`, `packages.{cache-dir,registry,ci-build}`, `http.{connect-timeout,request-timeout}`, `redact-headers`,
-`evaluation.{timeout,threads,max-values,max-characters,max-body-shown}`; plus Boot's `server.address` (default `127.0.0.1`, anything else refused
-unless `allow-remote` + a token) and `server.port` (`8100`). Servers, IG entries and suites are **not** properties: they are in the workspace's
+`evaluation.{timeout,threads,max-values,max-characters,max-body-shown}`, `validation.{validator-jar,mode,java-executable,jvm-arguments,terminology-server,locale,timeout,enabled}` (the **managed validator** of the workbench; none without a jar), `generation.{timeout,max-artifacts,max-artifact-characters}`, `generators.<id>.*` (a map handed to the generator once; `enabled=true` turns on a non-local one); plus Boot's `server.address` (default `127.0.0.1`, anything else refused
+unless `allow-remote` + a token) and `server.port` (`8100`). Servers, IG entries, suites, attached validators and fixture expectations are **not** properties: they are in the workspace's
 `.workbench/workbench.yml` (skill `testrunner-workbench`). Reference: `docs/configuration.md#workbench`.
 
 ## Adding a setting
@@ -154,6 +154,8 @@ destroyed – `stop(control, shutdownGrace)`: cancel, `awaitFinished`, else `rep
 warning).
 
 ## Library use (no Spring)
+
+`TestScriptInspector` (`engine`) tells what a run would say about a TestScript without a run: `new TestScriptInspector(versions).inspect(Body, pinnedVersionOrNull, exampleFolders)` ⇒ `Inspection` (problems, warnings, fixtures with their files, uses).
 
 ```java
 RunConfiguration configuration = new RunConfiguration(FhirServerConfig.of("http://localhost:8080/fhir"),

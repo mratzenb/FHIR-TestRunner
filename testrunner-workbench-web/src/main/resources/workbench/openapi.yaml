@@ -5,6 +5,7 @@ info:
   description: |
     The API of the workbench (ADR-0030), the contract between `testrunner-workbench-web` and `testrunner-workbench-ui`.
     P1 – Explore: servers, IG entries and their binding to suites, and exploring a server.
+    P2 – Author: validators, the TestScripts and fixtures of a suite, generators, generations and drafts.
 
     * Errors are problem details (RFC 9457) with a stable `type` per kind, `urn:testrunner:problem:<kind>`.
     * Nothing secret is ever returned: a header that carries credentials, and the OAuth2 client secret, are references to
@@ -25,6 +26,13 @@ tags:
   - name: igs
   - name: suites
   - name: explore
+  - name: validators
+  - name: testscripts
+  - name: fixtures
+  - name: generators
+  - name: generations
+  - name: drafts
+  - name: workspace
 
 paths:
   /workbench:
@@ -448,6 +456,658 @@ paths:
         '422': {$ref: '#/components/responses/Problem'}
         '503': {$ref: '#/components/responses/Problem'}
 
+  /explore/exchanges/{id}/validate:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [explore]
+      operationId: validateExchange
+      summary: Validate the body of an exchange against the base specification or a profile of the IGs of a suite
+      description: |
+        The same port and the same request a run builds (the suite's IGs and profiles folder), so what is said here is what
+        `validateProfileId` would say. A validation that could not be done is `not-validated`, with the reason – never `valid`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ValidateExchange'}
+      responses:
+        '200':
+          description: What validation said
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /explore/exchanges/{id}/assertion-suggestions:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [explore]
+      operationId: getAssertionSuggestions
+      summary: What the response of an exchange suggests to assert, each with what the runner would decide about it
+      description: |
+        The status, the content type, the resource type, the values of its elements and an id to keep in a variable. None is
+        on by default beyond the status; each assertion comes with its preview, decided by the engine's own evaluation.
+      parameters:
+        - name: version
+          in: query
+          required: false
+          description: R4 or R5; the version of the exchange's server, else the newest, if absent
+          schema: {type: string}
+      responses:
+        '200':
+          description: The suggestions
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/SuggestionView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /validators:
+    get:
+      tags: [validators]
+      operationId: listValidators
+      summary: The validators in the order they are tried
+      description: |
+        The attached validators of the workspace, then the managed one if the settings configure one (`workbench.validation.*`).
+      responses:
+        '200':
+          description: The validators
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/ValidatorView'}
+    post:
+      tags: [validators]
+      operationId: createValidator
+      summary: Add a validator that is already running; it is never started or stopped by the workbench
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ValidatorProfile'}
+      responses:
+        '201':
+          description: The validator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidatorView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /validators/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    put:
+      tags: [validators]
+      operationId: updateValidator
+      summary: Replace a validator; the id cannot change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ValidatorProfile'}
+      responses:
+        '200':
+          description: The validator
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidatorView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [validators]
+      operationId: deleteValidator
+      summary: Take a validator out of the workspace; the validator itself keeps running
+      responses:
+        '204':
+          description: Deleted
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /validators/{id}/check:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [validators]
+      operationId: checkValidator
+      summary: Whether the validator proves that it validates
+      description: |
+        The negative control (ADR-0035): a valid TestScript must come back valid and one without the elements the specification
+        requires must come back invalid, for each FHIR version the validator is for. For the managed validator that is every
+        version that has a module here, which starts a validator for each.
+      responses:
+        '200':
+          description: The control
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidatorCheck'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /workspace/files:
+    get:
+      tags: [workspace]
+      operationId: getWorkspaceFile
+      summary: Read a JSON or XML file of the workspace, to import it into a suite
+      description: |
+        Only below the workspace, through no link that leads out of it, and only `.json` and `.xml` (ADR-0031). Nothing is written.
+      parameters:
+        - name: path
+          in: query
+          required: true
+          description: The path below the workspace
+          schema: {type: string}
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportedFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/testscripts:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    get:
+      tags: [testscripts]
+      operationId: listTestScripts
+      summary: The TestScript files of the suite, each read and checked
+      description: |
+        Says nothing about validation: it is done on request, and a TestScript is never shown as valid because it was not.
+      responses:
+        '200':
+          description: The files, by name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/TestScriptEntry'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [testscripts]
+      operationId: addTestScript
+      summary: Add a TestScript to the suite as a new file, after it passed the gates
+      description: |
+        The text is read, checked by the runner's own checks and validated; it is written as it is. A TestScript that does not
+        read or does not pass the check, or that the validator calls invalid, is not written (`check-failed`, with every
+        problem); one that could not be validated is written and shown as not validated. A file that exists is replaced only
+        when `replace` says so.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveTestScript'}
+      responses:
+        '201':
+          description: What was written
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedTestScript'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/testscripts/check:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    post:
+      tags: [testscripts]
+      operationId: checkTestScript
+      summary: Read and check a TestScript – a text as it is being written, or a file of the suite; nothing is written
+      description: |
+        What a run would say before it sends anything: the version, what the version module ignored, the messages of the
+        runner's checks (each naming the place), the fixtures and the file each resolves to, and whether the profiles it names
+        are defined by the suite's IGs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckTestScript'}
+      responses:
+        '200':
+          description: The check
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CheckedTestScript'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/testscripts/validate:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    post:
+      tags: [testscripts]
+      operationId: validateTestScript
+      summary: Validate a TestScript against the base specification of its version
+      description: |
+        With the validator that fits (an attached one for the version, else the managed one). A validation that could not be
+        done is `not-validated` with the reason, never `valid`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ValidateTestScript'}
+      responses:
+        '200':
+          description: What validation said
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ValidationView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/testscripts/{file}:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+      - {$ref: '#/components/parameters/File'}
+    get:
+      tags: [testscripts]
+      operationId: getTestScript
+      summary: A TestScript file as it is
+      responses:
+        '200':
+          description: The file
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TestScriptFile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [testscripts]
+      operationId: replaceTestScript
+      summary: Replace a TestScript file with the text of the editor, after it passed the gates
+      description: |
+        The text is written as it is – never through the model, which would delete what the runner ignores. The file keeps its
+        format.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveTestScript'}
+      responses:
+        '200':
+          description: What was written
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedTestScript'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [testscripts]
+      operationId: deleteTestScript
+      summary: Delete a TestScript file
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/fixtures:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    get:
+      tags: [fixtures]
+      operationId: listFixtures
+      summary: The fixtures of the suite – the files of its Example_Instances – with who uses each
+      responses:
+        '200':
+          description: The fixtures, by file name
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/FixtureEntry'}
+        '404': {$ref: '#/components/responses/Problem'}
+    post:
+      tags: [fixtures]
+      operationId: addFixture
+      summary: Add a fixture to the suite as a new file, after it passed the gate
+      description: |
+        The text parses, is validated against the profiles it claims with the IGs of the suite, and is written as it is. One that
+        is invalid though meant to be valid is not written (`check-failed`); one meant to be invalid is written and marked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveFixture'}
+      responses:
+        '201':
+          description: What was written
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedFixture'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/fixtures/check:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    post:
+      tags: [fixtures]
+      operationId: checkFixture
+      summary: Whether a fixture is a resource and valid, read together with what the author means it to be
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CheckFixture'}
+      responses:
+        '200':
+          description: The check
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FixtureCheck'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/fixtures/{file}:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+      - {$ref: '#/components/parameters/File'}
+    get:
+      tags: [fixtures]
+      operationId: getFixture
+      summary: A fixture with its text
+      responses:
+        '200':
+          description: The fixture
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FixtureDetail'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [fixtures]
+      operationId: replaceFixture
+      summary: Replace a fixture with the text of the editor, after it passed the gate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveFixture'}
+      responses:
+        '200':
+          description: What was written
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedFixture'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [fixtures]
+      operationId: deleteFixture
+      summary: Delete a fixture; one that a TestScript uses is a conflict that names the users, unless forced
+      parameters:
+        - name: force
+          in: query
+          required: false
+          description: Delete it although TestScripts use it; they then fail with 'No Example Instance found'
+          schema: {type: boolean, default: false}
+      responses:
+        '204':
+          description: Deleted
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /suites/{suite}/fixtures/{file}/expectation:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+      - {$ref: '#/components/parameters/File'}
+    put:
+      tags: [fixtures]
+      operationId: setFixtureExpectation
+      summary: What the author means a fixture to be – valid, or meant to be invalid, with the reason
+      description: |
+        A workspace mark (`fixtures` of workbench.yml): the resource carries none, because it would be sent to the server.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FixtureExpectation'}
+      responses:
+        '200':
+          description: The fixture
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FixtureEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /generators:
+    get:
+      tags: [generators]
+      operationId: listGenerators
+      summary: The generators and the options each asks for
+      description: |
+        The workbench's own and the adapters on the class path. The options are declared so that a form can be drawn for a
+        generator the front end has never seen.
+      responses:
+        '200':
+          description: The generators
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/GeneratorView'}
+
+  /generations:
+    get:
+      tags: [generations]
+      operationId: listGenerations
+      summary: The generations of this session, newest first
+      responses:
+        '200':
+          description: The generations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/GenerationView'}
+    post:
+      tags: [generations]
+      operationId: startGeneration
+      summary: Start a generation; the answer is at once, the result is a draft
+      description: |
+        Long-running work with progress and cancel. One at a time: while one runs, a second is `generation-active`. A generator
+        is given the version, the suite's IGs resolved, the target, the options and a seed – never a credential or a URL of a
+        server – and what it returns is untrusted text that goes through the gates before it enters a suite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StartGeneration'}
+      responses:
+        '202':
+          description: The generation, running
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GenerationView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
+  /generations/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [generations]
+      operationId: getGeneration
+      summary: A generation – its state and, when it has finished, the draft that holds the result
+      responses:
+        '200':
+          description: The generation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GenerationView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /generations/{id}/cancel:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [generations]
+      operationId: cancelGeneration
+      summary: Cancel a running generation; cancelling one that has ended changes nothing
+      responses:
+        '200':
+          description: The generation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GenerationView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /generations/{id}/events:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [generations]
+      operationId: getGenerationEvents
+      summary: The events of a generation as server-sent events
+      description: |
+        Those after `Last-Event-ID`, then new ones until the generation ends. The event name is `generation-started`,
+        `generation-progress`, `generation-finished`, `generation-failed` or `generation-stopped`; the event id is its
+        sequence number; the data is JSON: `{sequence, type, generation, message, fraction?, draftId?}`.
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          description: The sequence number of the last event the client has
+          schema: {type: integer, format: int64}
+      responses:
+        '200':
+          description: The event stream
+          content:
+            text/event-stream:
+              schema: {type: string}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /drafts:
+    get:
+      tags: [drafts]
+      operationId: listDrafts
+      summary: The drafts, newest first
+      responses:
+        '200':
+          description: The drafts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/DraftSummary'}
+    post:
+      tags: [drafts]
+      operationId: keepDraft
+      summary: Keep text as a draft – a TestScript that did not pass the check, a fixture that is not valid yet
+      description: Nothing is checked, nothing is lost, nothing enters the suite.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewDraft'}
+      responses:
+        '201':
+          description: The draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DraftView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /drafts/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [drafts]
+      operationId: getDraft
+      summary: A draft with the state of each artifact for the gates
+      parameters:
+        - name: validate
+          in: query
+          required: false
+          description: Ask a validator about each artifact, which takes as long as the validator does
+          schema: {type: boolean, default: false}
+      responses:
+        '200':
+          description: The draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DraftView'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [drafts]
+      operationId: deleteDraft
+      summary: Throw a draft away; what it was saved as stays in the suite
+      responses:
+        '204':
+          description: Deleted
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /drafts/{id}/artifacts/{artifactId}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+      - name: artifactId
+        in: path
+        required: true
+        schema: {type: string}
+    put:
+      tags: [drafts]
+      operationId: updateDraftArtifact
+      summary: Change an artifact of a draft – the text, the file name, what a fixture is meant to be
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/UpdateArtifact'}
+      responses:
+        '200':
+          description: The draft
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/DraftView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /drafts/{id}/save:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [drafts]
+      operationId: saveDraft
+      summary: Save the whole result to the suite – fixtures first, nothing overwritten that is not named
+      description: |
+        Every artifact passes the gates; if one does not, or one would overwrite a file that `replace` does not name, nothing is
+        written (`check-failed`, `conflict`). A name is checked by the rules of ADR-0031 and never used as a path.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SaveDraft'}
+      responses:
+        '200':
+          description: What was written
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SavedDraft'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+
 components:
   securitySchemes:
     cookieAuth:
@@ -467,13 +1127,26 @@ components:
       in: path
       required: true
       schema: {type: string}
+    Suite:
+      name: suite
+      in: path
+      required: true
+      description: The name of the suite
+      schema: {type: string}
+    File:
+      name: file
+      in: path
+      required: true
+      description: A file name, no folder; letters, digits, '.', '_' and '-', ending in .json or .xml
+      schema: {type: string}
 
   responses:
     Problem:
       description: |
         A problem (RFC 9457). `type` is `urn:testrunner:problem:` and one of: validation, not-found, conflict,
         server-unreachable, path-outside-workspace, request-outside-server, ig-unresolvable, evaluation-timeout,
-        evaluation-busy, workspace-invalid, internal, forbidden-host, forbidden-origin, unauthorized.
+        evaluation-busy, workspace-invalid, check-failed (nothing was written, `problems` says what is wrong),
+        generation-active, generator-failed, internal, forbidden-host, forbidden-origin, unauthorized.
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -962,3 +1635,580 @@ components:
         notes:
           type: array
           items: {type: string}
+
+    ValidateExchange:
+      type: object
+      properties:
+        target: {type: string, enum: [response, request], description: Whose body is validated; the response if absent}
+        suite: {type: string, description: The suite whose IGs and profiles folder are used}
+        profile: {type: string, description: The canonical URL of a profile of an IG of the suite; the base specification if absent}
+        validatorId: {type: string, description: The validator to use; routed by version and IGs if absent}
+        version: {type: string, description: R4 or R5; the version of the exchange's server, else the newest, if absent}
+
+    ValidationView:
+      type: object
+      required: [state, version, igs, issues, warnings]
+      properties:
+        state:
+          type: string
+          enum: [valid, invalid, not-validated]
+          description: |
+            Never mixed up: `not-validated` is never shown, counted or saved as `valid`.
+        version: {type: string}
+        profile: {type: string}
+        validator: {type: string, description: The id of the validator that answered}
+        igs:
+          type: array
+          description: What the validator was told to load besides the suite's profiles folder
+          items: {type: string}
+        issues:
+          type: array
+          items: {$ref: '#/components/schemas/IssueView'}
+        reason: {type: string, description: Why nothing was validated}
+        warnings:
+          type: array
+          items: {type: string}
+
+    IssueView:
+      type: object
+      required: [severity, message]
+      properties:
+        severity: {type: string, enum: [fatal, error, warning, information]}
+        message: {type: string}
+        expression: {type: string}
+        line: {type: integer, description: The line of the text, 1-based, where the validator placed the issue}
+        col: {type: integer, description: The column of the line, 1-based}
+
+    ValidatorProfile:
+      type: object
+      required: [id, name, mode, fhirVersion, igs, allowRemote]
+      properties:
+        id: {type: string, description: Empty when a validator is added; it is made from the name then}
+        name: {type: string}
+        mode: {type: string, enum: [attach], description: A validator that is already running; never started or stopped}
+        fhirVersion: {type: string, description: The one FHIR version it was started for}
+        url: {type: string, example: 'http://localhost:8082'}
+        igs:
+          type: array
+          description: The IGs it was started with; it is used only for suites whose IGs it declares
+          items: {type: string}
+        allowRemote: {type: boolean, description: Whether the URL may name another machine; what is validated is sent there}
+        note: {type: string}
+
+    ValidatorView:
+      type: object
+      required: [id, name, mode, igs, allowRemote, builtIn, problems]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        mode: {type: string, enum: [managed, attach]}
+        fhirVersion: {type: string, description: Absent for the managed validator, which is for any version}
+        url: {type: string}
+        igs:
+          type: array
+          items: {type: string}
+        allowRemote: {type: boolean}
+        note: {type: string}
+        builtIn: {type: boolean, description: Whether it comes from the settings and cannot be changed here}
+        problems:
+          type: array
+          description: What keeps it from being used now
+          items: {type: string}
+
+    ValidatorCheck:
+      type: object
+      required: [id, ready, versions, problems]
+      properties:
+        id: {type: string}
+        ready: {type: boolean}
+        versions:
+          type: array
+          items: {$ref: '#/components/schemas/VersionCheck'}
+        problems:
+          type: array
+          items: {type: string}
+
+    VersionCheck:
+      type: object
+      required: [version, valid, invalid, ready]
+      properties:
+        version: {type: string}
+        valid: {$ref: '#/components/schemas/ValidationView'}
+        invalid: {$ref: '#/components/schemas/ValidationView'}
+        ready: {type: boolean}
+
+    ImportedFile:
+      type: object
+      required: [path, name, format, text]
+      properties:
+        path: {type: string}
+        name: {type: string}
+        format: {type: string, enum: [json, xml]}
+        text: {type: string}
+
+    TestScriptEntry:
+      type: object
+      required: [file, state, tests, problems, warnings, size, modified]
+      properties:
+        file: {type: string}
+        state: {type: string, enum: [ok, problems, unreadable]}
+        name: {type: string}
+        url: {type: string}
+        version: {type: string}
+        tests: {type: integer}
+        problems: {type: integer, description: How many problems a run would report}
+        warnings: {type: integer}
+        message: {type: string, description: The first problem}
+        size: {type: integer, format: int64}
+        modified: {type: string, format: date-time}
+
+    TestScriptFile:
+      type: object
+      required: [file, format, text, size, modified, writable]
+      properties:
+        file: {type: string}
+        format: {type: string, enum: [json, xml]}
+        text: {type: string}
+        size: {type: integer, format: int64}
+        modified: {type: string, format: date-time}
+        writable: {type: boolean, description: Whether the workbench may write it – the suite is below the workspace}
+
+    CheckTestScript:
+      type: object
+      properties:
+        file: {type: string, description: A file of the suite to read when there is no text; with a text, the name it is checked as}
+        text: {type: string}
+
+    ValidateTestScript:
+      type: object
+      properties:
+        file: {type: string}
+        text: {type: string}
+        validatorId: {type: string}
+
+    SaveTestScript:
+      type: object
+      required: [text, replace]
+      properties:
+        name: {type: string, description: 'TestScript-<name>.json or .xml; for an edit the file that is replaced; the suggested name if absent'}
+        text: {type: string}
+        replace: {type: boolean, description: 'For an add: whether an existing file of that name may be replaced'}
+
+    SavedTestScript:
+      type: object
+      required: [file, check, validation]
+      properties:
+        file: {type: string}
+        check: {$ref: '#/components/schemas/CheckedTestScript'}
+        validation: {$ref: '#/components/schemas/ValidationView'}
+
+    CheckedTestScript:
+      type: object
+      required: [state, format, tests, readWarnings, problems, warnings, fixtures, profiles, exists]
+      properties:
+        state:
+          type: string
+          enum: [ok, problems, unreadable]
+          description: '`problems`: a run would report a Load error. `unreadable`: it is no TestScript of any available version.'
+        name: {type: string}
+        url: {type: string}
+        version: {type: string}
+        format: {type: string, enum: [json, xml]}
+        tests: {type: integer}
+        readWarnings:
+          type: array
+          description: What the version module ignored while reading
+          items: {type: string}
+        problems:
+          type: array
+          description: What a run reports as an error, each naming the place
+          items: {type: string}
+        warnings:
+          type: array
+          description: What a run reports before sending and goes on with
+          items: {type: string}
+        fixtures:
+          type: array
+          items: {$ref: '#/components/schemas/FixtureLink'}
+        profiles:
+          type: array
+          items: {$ref: '#/components/schemas/ProfileCoverageView'}
+        suggestedName: {type: string}
+        file: {type: string}
+        exists: {type: boolean}
+
+    FixtureLink:
+      type: object
+      required: [id, origin, tried, autocreate, autodelete, usedBy, notes]
+      properties:
+        id: {type: string}
+        reference: {type: string}
+        origin: {type: string, enum: [example-instance, contained, none, missing]}
+        file: {type: string}
+        location: {type: string, enum: [suite, draft]}
+        tried:
+          type: array
+          description: For a missing fixture, the file names the runner looked for
+          items: {type: string}
+        autocreate: {type: boolean}
+        autodelete: {type: boolean}
+        resourceType: {type: string}
+        resourceId: {type: string}
+        usedBy:
+          type: array
+          items: {type: string}
+        notes:
+          type: array
+          description: What this runner does that the specification does not – information, never a block
+          items: {type: string}
+
+    ProfileCoverageView:
+      type: object
+      required: [id, canonical, status, definedBy, alsoDefined, message]
+      properties:
+        id: {type: string}
+        canonical: {type: string}
+        status: {type: string, enum: [defined, undefined, no-igs]}
+        definedBy:
+          type: array
+          items: {type: string}
+        alsoDefined:
+          type: array
+          items: {$ref: '#/components/schemas/Similar'}
+        message: {type: string}
+
+    Similar:
+      type: object
+      required: [ig, url, name, inSuite]
+      properties:
+        ig: {type: string}
+        url: {type: string}
+        name: {type: string}
+        inSuite: {type: boolean}
+
+    FixtureEntry:
+      type: object
+      required: [file, format, claims, expectation, usedBy, unused, versions, problems, size, modified]
+      properties:
+        file: {type: string}
+        format: {type: string, enum: [json, xml]}
+        resourceType: {type: string}
+        resourceId: {type: string}
+        claims:
+          type: array
+          description: The profiles it claims (meta.profile)
+          items: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+        usedBy:
+          type: array
+          items: {$ref: '#/components/schemas/FixtureUse'}
+        unused: {type: boolean}
+        versions:
+          type: array
+          description: The FHIR versions of the TestScripts that use it
+          items: {type: string}
+        problems:
+          type: array
+          items: {type: string}
+        size: {type: integer, format: int64}
+        modified: {type: string, format: date-time}
+
+    FixtureUse:
+      type: object
+      required: [testScript, fixtureId, places]
+      properties:
+        testScript: {type: string}
+        fixtureId: {type: string}
+        places:
+          type: array
+          items: {type: string}
+
+    FixtureDetail:
+      type: object
+      required: [entry, text, writable]
+      properties:
+        entry: {$ref: '#/components/schemas/FixtureEntry'}
+        text: {type: string}
+        writable: {type: boolean}
+
+    CheckFixture:
+      type: object
+      properties:
+        file: {type: string}
+        text: {type: string}
+        version: {type: string, description: The FHIR version to validate as; the suite's pin, else the newest, if absent}
+        expectation: {type: string, enum: [valid, invalid]}
+
+    FixtureCheck:
+      type: object
+      required: [claims, version, expectation, state, validations, findings, problems, notes, savable, exists]
+      properties:
+        resourceType: {type: string}
+        resourceId: {type: string}
+        claims:
+          type: array
+          items: {type: string}
+        version: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+        state: {type: string, enum: [valid, invalid, not-validated]}
+        validations:
+          type: array
+          items: {$ref: '#/components/schemas/ValidationView'}
+        findings:
+          type: array
+          description: What to act on – it is invalid and should not be, or valid though meant not to be
+          items: {type: string}
+        problems:
+          type: array
+          description: What is wrong with the file itself – no JSON or XML; nothing is validated then
+          items: {type: string}
+        notes:
+          type: array
+          items: {type: string}
+        savable: {type: boolean}
+        exists: {type: boolean}
+
+    SaveFixture:
+      type: object
+      required: [name, text, replace]
+      properties:
+        name: {type: string, description: '<Type>-<id>.json or .xml; for an edit the file that is replaced'}
+        text: {type: string}
+        replace: {type: boolean}
+        version: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string, description: Why a fixture is meant to be invalid; required for that}
+
+    SavedFixture:
+      type: object
+      required: [file, check]
+      properties:
+        file: {type: string}
+        check: {$ref: '#/components/schemas/FixtureCheck'}
+
+    FixtureExpectation:
+      type: object
+      required: [expectation]
+      properties:
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+
+    OptionView:
+      type: object
+      required: [name, label, description, type, allowedValues, required]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [string, text, boolean, integer, choice]}
+        defaultValue: {type: string}
+        allowedValues:
+          type: array
+          items: {type: string}
+        required: {type: boolean}
+
+    GeneratorView:
+      type: object
+      required: [id, label, description, version, accepts, versions, options, deterministic, local, enabled, builtIn]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        description: {type: string}
+        version: {type: string}
+        accepts:
+          type: array
+          items: {type: string, enum: [profile, resource-type, capability-statement, server, exchange]}
+        versions:
+          type: array
+          items: {type: string}
+        options:
+          type: array
+          items: {$ref: '#/components/schemas/OptionView'}
+        deterministic: {type: boolean}
+        local: {type: boolean, description: Whether it works on this machine only; one that does not is off until it is turned on}
+        enabled: {type: boolean}
+        builtIn: {type: boolean}
+        problem: {type: string, description: Why it is not enabled}
+
+    TargetSpec:
+      type: object
+      required: [kind, exchangeIds]
+      properties:
+        kind: {type: string, enum: [profile, resource-type, capability-statement, server, exchange]}
+        reference: {type: string, description: 'The canonical URL of a profile, a resource type, the id of a server profile'}
+        exchangeIds:
+          type: array
+          description: The exchanges of the explorer's session the author chose
+          items: {type: string}
+
+    StartGeneration:
+      type: object
+      required: [generator, suite, target]
+      properties:
+        generator: {type: string}
+        suite: {type: string}
+        version: {type: string, description: R4 or R5; the suite's pin, else the newest the generator and the workbench share, if absent}
+        target: {$ref: '#/components/schemas/TargetSpec'}
+        options:
+          type: object
+          description: The values of the generator's options by name; what is absent has its default
+          additionalProperties: {type: string}
+        seed: {type: integer, format: int64}
+
+    GenerationView:
+      type: object
+      required: [id, generator, suite, state, startedAt, progress]
+      properties:
+        id: {type: string}
+        generator: {type: string}
+        suite: {type: string}
+        state: {type: string, enum: [running, finished, failed, cancelled]}
+        startedAt: {type: string}
+        endedAt: {type: string}
+        progress:
+          type: array
+          items: {type: string}
+        fraction: {type: number, format: double}
+        draftId: {type: string, description: The draft that holds the result, once finished}
+        error: {type: string}
+
+    SuggestionView:
+      type: object
+      required: [id, label, kind, defaultOn]
+      properties:
+        id: {type: string, description: What to give the generator as an assertion to make}
+        label: {type: string}
+        kind: {type: string, enum: [assertion, variable]}
+        defaultOn: {type: boolean, description: Only the status is on by default}
+        outcome: {type: string, enum: [pass, fail, error], description: What the runner would decide about it on this exchange}
+        message: {type: string}
+        described: {type: string}
+
+    DraftSummary:
+      type: object
+      required: [id, suite, generator, label, version, createdAt, testScripts, fixtures]
+      properties:
+        id: {type: string}
+        suite: {type: string}
+        generator: {type: string}
+        label: {type: string}
+        version: {type: string}
+        createdAt: {type: string}
+        testScripts: {type: integer}
+        fixtures: {type: integer}
+        savedAt: {type: string}
+
+    DraftView:
+      type: object
+      required: [id, suite, generator, generatorVersion, label, version, createdAt, options, target, notes, artifacts, savedFiles]
+      properties:
+        id: {type: string}
+        suite: {type: string}
+        generator: {type: string, description: '`manual` for text the author kept'}
+        generatorVersion: {type: string}
+        label: {type: string}
+        version: {type: string}
+        createdAt: {type: string}
+        options:
+          type: object
+          additionalProperties: {type: string}
+        seed: {type: integer, format: int64}
+        target: {type: string, description: What it was generated for, in words}
+        notes:
+          type: array
+          description: What the generator skipped, assumed or invented, as a whole
+          items: {type: string}
+        artifacts:
+          type: array
+          items: {$ref: '#/components/schemas/ArtifactView'}
+        savedAt: {type: string}
+        savedFiles:
+          type: array
+          items: {type: string}
+
+    ArtifactView:
+      type: object
+      required: [id, kind, name, version, format, content, expectation, notes, exists, savable, reasons]
+      properties:
+        id: {type: string}
+        kind: {type: string, enum: [testscript, fixture]}
+        name: {type: string}
+        nameNote: {type: string, description: Why the name is not the one the generator proposed}
+        version: {type: string}
+        format: {type: string, enum: [json, xml]}
+        content: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+        notes:
+          type: array
+          items: {type: string}
+        exists: {type: boolean, description: Whether a file of that name is in the suite already}
+        check: {$ref: '#/components/schemas/CheckedTestScript'}
+        validation: {$ref: '#/components/schemas/ValidationView'}
+        fixture: {$ref: '#/components/schemas/FixtureCheck'}
+        savable: {type: boolean}
+        reasons:
+          type: array
+          description: Why it is not savable
+          items: {type: string}
+
+    NewDraft:
+      type: object
+      required: [suite, artifacts]
+      properties:
+        suite: {type: string}
+        version: {type: string}
+        label: {type: string}
+        artifacts:
+          type: array
+          items: {$ref: '#/components/schemas/NewArtifact'}
+
+    NewArtifact:
+      type: object
+      required: [kind, content]
+      properties:
+        kind: {type: string, enum: [testscript, fixture]}
+        name: {type: string}
+        content: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+
+    UpdateArtifact:
+      type: object
+      properties:
+        name: {type: string}
+        content: {type: string}
+        expectation: {type: string, enum: [valid, invalid]}
+        reason: {type: string}
+
+    SaveDraft:
+      type: object
+      properties:
+        names:
+          type: object
+          description: The file name of an artifact by its id, where the author chose another than the draft's
+          additionalProperties: {type: string}
+        replace:
+          type: array
+          description: The names of files of the suite that may be replaced
+          items: {type: string}
+
+    SavedDraft:
+      type: object
+      required: [draft, files]
+      properties:
+        draft: {$ref: '#/components/schemas/DraftView'}
+        files:
+          type: array
+          items: {$ref: '#/components/schemas/SavedFile'}
+
+    SavedFile:
+      type: object
+      required: [artifact, kind, file, replaced]
+      properties:
+        artifact: {type: string}
+        kind: {type: string, enum: [testscript, fixture]}
+        file: {type: string}
+        replaced: {type: boolean}

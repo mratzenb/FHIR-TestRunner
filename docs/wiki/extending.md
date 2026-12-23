@@ -148,6 +148,17 @@ Full recipe: [fhir-versions.md](../fhir-versions.md#adding-r6).
    the version that differs.
 4. Use it in the engine.
 
+## Add a generator of TestScripts (workbench)
+
+A generator is found by `ServiceLoader`; the contract and its test kit are in
+[testrunner-workbench-generator-api](modules/testrunner-workbench-generator-api.md#adding-an-adapter):
+
+1. A module that depends on `testrunner-workbench-generator-api` (and its library), never on `testrunner-workbench`.
+2. Implement `Generator` (declare the options; they draw the form), register it in
+   `META-INF/services/at.hl7.testing.runner.workbench.generator.Generator`.
+3. Extend `GeneratorContractTest` – it reads what you generate with the version modules and applies the checks of a run.
+4. A generator that does not work on this machine only is off until `workbench.generators.<id>.enabled=true`.
+
 ## Add a test double
 
 See [test-support](modules/testrunner-test-support.md#adding-a-double).

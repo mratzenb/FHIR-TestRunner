@@ -154,3 +154,13 @@ the IG.
   the rest. Information, never a block.
 * The services and the tests name no IG; `NoParticularIgTest` (twice) scans what ships, and the tests use `example.ig` and `other.ig`.
 * Profile coverage and the validation of fixtures are P2; the effective configuration of a run is P3.
+
+## Update 2026-12: P2 – coverage, and what validation is told
+* **Profile coverage** (`ProfileCoverage`, part of every TestScript check): for each profile a TestScript declares, `defined` (by which IG of the suite, or its profiles folder),
+  `undefined` – with where a profile of **the same name or the same last part of its URL** is defined: in an IG of the suite under another URL, or in another IG of the workspace (resolved only
+  when needed, one that cannot be resolved is left out) – or `no-igs` (the suite has none, so only the validator's own definitions count and nothing can be said). The message says
+  that a run would make `validateProfileId` an error and that **the URL is not changed for you**. An undefined profile does not keep the file out.
+* **What the validator is told** is one resolution that validation, coverage and generation share: `IgEntries.use` → `UsedIg` (what to load, the folder, the profiles, the problems), kept for
+  30 s per suite by `Suites.use`. A generator is given the same IGs as locations ([ADR-0037](0037-external-generators.md)). An IG that cannot be resolved stops a validation (*not validated*) and a
+  generation (`ig-unresolvable`): never fewer definitions than the suite has.
+* **Fixtures are validated against the profiles they claim** with these IGs ([ADR-0038](0038-fixture-management-in-the-workbench.md)).

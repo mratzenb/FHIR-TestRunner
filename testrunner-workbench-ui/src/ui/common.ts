@@ -1,4 +1,5 @@
-import { css } from 'lit';
+import { css, html, nothing, type TemplateResult } from 'lit';
+import type { Pill } from '../lib/validation';
 
 /** The value of the input, select or textarea an event came from. */
 export function val(event: Event): string {
@@ -9,6 +10,34 @@ export function val(event: Event): string {
 export function checked(event: Event): boolean {
   return (event.target as HTMLInputElement).checked;
 }
+
+/** A state as a pill: the colour and the words come from `lib/validation`, so no view decides them again. */
+export function pill(p: Pill): TemplateResult {
+  return html`<span class="pill ${p.tone}">${p.label}</span>`;
+}
+
+/** The messages as a list of text, or nothing if there are none. */
+export function messageList(messages: readonly string[] | undefined, tone = ''): TemplateResult | typeof nothing {
+  if (!messages || messages.length === 0) return nothing;
+  return html`<ul class="plain ${tone}">${messages.map((m) => html`<li>${m}</li>`)}</ul>`;
+}
+
+/** The file read by a File input, as text. */
+export function readFileText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error ?? new Error('The file could not be read'));
+    reader.readAsText(file);
+  });
+}
+
+/** The editor of a text that is worked on gets more room than one that is looked at. */
+export const tallEditor = css`
+  wb-editor {
+    --editor-max-height: 34rem;
+  }
+`;
 
 /** The styles every view shares; a view adds its own. Constructable stylesheets: no inline style, as the CSP wants. */
 export const base = css`
@@ -136,6 +165,16 @@ export const base = css`
   }
   .bad {
     color: var(--bad);
+  }
+  .neutral {
+    color: color-mix(in srgb, currentColor 70%, transparent);
+  }
+  button.link {
+    border: none;
+    background: none;
+    padding: 0;
+    color: var(--accent);
+    text-decoration: underline;
   }
   ul.plain {
     list-style: none;

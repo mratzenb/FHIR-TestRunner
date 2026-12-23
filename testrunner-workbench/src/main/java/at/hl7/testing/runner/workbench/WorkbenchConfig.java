@@ -3,7 +3,9 @@ package at.hl7.testing.runner.workbench;
 import at.hl7.testing.runner.core.config.HttpConfig;
 import at.hl7.testing.runner.core.config.PackagesConfig;
 import at.hl7.testing.runner.core.config.ReportingConfig;
+import at.hl7.testing.runner.core.config.ValidationConfig;
 import at.hl7.testing.runner.workbench.explore.EvaluationLimits;
+import at.hl7.testing.runner.workbench.generate.GenerationSettings;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
@@ -22,18 +24,32 @@ import java.util.List;
  *                      a server profile may only set by a reference to an environment variable; default
  *                      {@link ReportingConfig#DEFAULT_REDACT_HEADERS}
  * @param evaluation    the bounds of an evaluation
+ * @param validation    the settings of the managed validator ({@code workbench.validation.*}): the jar, its mode and arguments,
+ *                      the terminology server; without a jar there is no managed validator, and what is validated needs a
+ *                      validator that is attached (ADR-0035)
+ * @param generation    the limits of a generation and the settings of each generator (ADR-0037)
  */
 public record WorkbenchConfig(@Nonnull Path workspace, @Nonnull PackagesConfig packages, @Nonnull HttpConfig http,
-                              @Nonnull List<String> redactHeaders, @Nonnull EvaluationLimits evaluation) {
+                              @Nonnull List<String> redactHeaders, @Nonnull EvaluationLimits evaluation,
+                              @Nonnull ValidationConfig validation, @Nonnull GenerationSettings generation) {
 
     public WorkbenchConfig(@Nonnull Path workspace, @Nullable PackagesConfig packages, @Nullable HttpConfig http,
-                           @Nullable List<String> redactHeaders, @Nullable EvaluationLimits evaluation) {
+                           @Nullable List<String> redactHeaders, @Nullable EvaluationLimits evaluation,
+                           @Nullable ValidationConfig validation, @Nullable GenerationSettings generation) {
         this.workspace = workspace;
         this.packages = packages == null ? PackagesConfig.defaults() : packages;
         this.http = http == null ? HttpConfig.defaults() : http;
         this.redactHeaders = redactHeaders == null ? ReportingConfig.DEFAULT_REDACT_HEADERS
                 : List.copyOf(redactHeaders);
         this.evaluation = evaluation == null ? EvaluationLimits.defaults() : evaluation;
+        this.validation = validation == null ? ValidationConfig.defaults() : validation;
+        this.generation = generation == null ? GenerationSettings.defaults() : generation;
+    }
+
+    /** A workbench without validation settings and generation settings of its own: no managed validator, no limits changed. */
+    public WorkbenchConfig(@Nonnull Path workspace, @Nullable PackagesConfig packages, @Nullable HttpConfig http,
+                           @Nullable List<String> redactHeaders, @Nullable EvaluationLimits evaluation) {
+        this(workspace, packages, http, redactHeaders, evaluation, null, null);
     }
 
     /** The defaults for a workspace. */

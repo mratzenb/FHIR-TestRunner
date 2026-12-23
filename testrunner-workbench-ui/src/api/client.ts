@@ -1,21 +1,51 @@
 import type {
   AssertionPreviewBody,
+  CheckFixture,
+  CheckTestScript,
+  CheckedTestScript,
+  DraftSummary,
+  DraftView,
   EvaluationRequest,
   EvaluationView,
   ExchangeView,
   ExploreRequest,
+  FixtureCheck,
+  FixtureDetail,
+  FixtureEntry,
+  FixtureExpectation,
+  GenerationView,
+  GeneratorView,
   IgCheck,
   IgEntry,
   IgProfileView,
+  ImportedFile,
   Info,
+  NewDraft,
   PreviewView,
   Problem,
   RawExchange,
+  SaveDraft,
+  SaveFixture,
+  SaveTestScript,
+  SavedDraft,
+  SavedFixture,
+  SavedTestScript,
   ServerCheck,
   ServerProfile,
+  StartGeneration,
+  SuggestionView,
   Suite,
   SuiteIgs,
   SuiteView,
+  TestScriptEntry,
+  TestScriptFile,
+  UpdateArtifact,
+  ValidateExchange,
+  ValidateTestScript,
+  ValidationView,
+  ValidatorCheck,
+  ValidatorProfile,
+  ValidatorView,
 } from './types';
 import { PROBLEM_PREFIX } from './types';
 
@@ -163,6 +193,118 @@ export class ApiClient {
   previewAssertion(body: AssertionPreviewBody): Promise<PreviewView> {
     return this.request('POST', '/explore/assertion-previews', body);
   }
+  validateExchange(id: string, body: ValidateExchange): Promise<ValidationView> {
+    return this.request('POST', `/explore/exchanges/${encodeURIComponent(id)}/validate`, body);
+  }
+  assertionSuggestions(id: string, version?: string): Promise<SuggestionView[]> {
+    const query = version ? `?version=${encodeURIComponent(version)}` : '';
+    return this.request('GET', `/explore/exchanges/${encodeURIComponent(id)}/assertion-suggestions${query}`);
+  }
+
+  listValidators(): Promise<ValidatorView[]> {
+    return this.request('GET', '/validators');
+  }
+  createValidator(profile: ValidatorProfile): Promise<ValidatorView> {
+    return this.request('POST', '/validators', profile);
+  }
+  updateValidator(id: string, profile: ValidatorProfile): Promise<ValidatorView> {
+    return this.request('PUT', `/validators/${encodeURIComponent(id)}`, profile);
+  }
+  deleteValidator(id: string): Promise<void> {
+    return this.request('DELETE', `/validators/${encodeURIComponent(id)}`);
+  }
+  checkValidator(id: string): Promise<ValidatorCheck> {
+    return this.request('POST', `/validators/${encodeURIComponent(id)}/check`);
+  }
+
+  workspaceFile(path: string): Promise<ImportedFile> {
+    return this.request('GET', `/workspace/files?path=${encodeURIComponent(path)}`);
+  }
+
+  listTestScripts(suite: string): Promise<TestScriptEntry[]> {
+    return this.request('GET', `${suitePath(suite)}/testscripts`);
+  }
+  getTestScript(suite: string, file: string): Promise<TestScriptFile> {
+    return this.request('GET', `${suitePath(suite)}/testscripts/${encodeURIComponent(file)}`);
+  }
+  checkTestScript(suite: string, body: CheckTestScript): Promise<CheckedTestScript> {
+    return this.request('POST', `${suitePath(suite)}/testscripts/check`, body);
+  }
+  validateTestScript(suite: string, body: ValidateTestScript): Promise<ValidationView> {
+    return this.request('POST', `${suitePath(suite)}/testscripts/validate`, body);
+  }
+  addTestScript(suite: string, body: SaveTestScript): Promise<SavedTestScript> {
+    return this.request('POST', `${suitePath(suite)}/testscripts`, body);
+  }
+  replaceTestScript(suite: string, file: string, body: SaveTestScript): Promise<SavedTestScript> {
+    return this.request('PUT', `${suitePath(suite)}/testscripts/${encodeURIComponent(file)}`, body);
+  }
+  deleteTestScript(suite: string, file: string): Promise<void> {
+    return this.request('DELETE', `${suitePath(suite)}/testscripts/${encodeURIComponent(file)}`);
+  }
+
+  listFixtures(suite: string): Promise<FixtureEntry[]> {
+    return this.request('GET', `${suitePath(suite)}/fixtures`);
+  }
+  getFixture(suite: string, file: string): Promise<FixtureDetail> {
+    return this.request('GET', `${suitePath(suite)}/fixtures/${encodeURIComponent(file)}`);
+  }
+  checkFixture(suite: string, body: CheckFixture): Promise<FixtureCheck> {
+    return this.request('POST', `${suitePath(suite)}/fixtures/check`, body);
+  }
+  addFixture(suite: string, body: SaveFixture): Promise<SavedFixture> {
+    return this.request('POST', `${suitePath(suite)}/fixtures`, body);
+  }
+  replaceFixture(suite: string, file: string, body: SaveFixture): Promise<SavedFixture> {
+    return this.request('PUT', `${suitePath(suite)}/fixtures/${encodeURIComponent(file)}`, body);
+  }
+  /** A fixture that TestScripts use is a `conflict` that names them, unless `force` is set. */
+  deleteFixture(suite: string, file: string, force = false): Promise<void> {
+    return this.request('DELETE', `${suitePath(suite)}/fixtures/${encodeURIComponent(file)}${force ? '?force=true' : ''}`);
+  }
+  setFixtureExpectation(suite: string, file: string, body: FixtureExpectation): Promise<FixtureEntry> {
+    return this.request('PUT', `${suitePath(suite)}/fixtures/${encodeURIComponent(file)}/expectation`, body);
+  }
+
+  listGenerators(): Promise<GeneratorView[]> {
+    return this.request('GET', '/generators');
+  }
+  listGenerations(): Promise<GenerationView[]> {
+    return this.request('GET', '/generations');
+  }
+  startGeneration(body: StartGeneration): Promise<GenerationView> {
+    return this.request('POST', '/generations', body);
+  }
+  getGeneration(id: string): Promise<GenerationView> {
+    return this.request('GET', `/generations/${encodeURIComponent(id)}`);
+  }
+  cancelGeneration(id: string): Promise<GenerationView> {
+    return this.request('POST', `/generations/${encodeURIComponent(id)}/cancel`);
+  }
+
+  listDrafts(): Promise<DraftSummary[]> {
+    return this.request('GET', '/drafts');
+  }
+  keepDraft(body: NewDraft): Promise<DraftView> {
+    return this.request('POST', '/drafts', body);
+  }
+  /** With `validate`, a validator is asked about each artifact, which takes as long as the validator does. */
+  getDraft(id: string, validate = false): Promise<DraftView> {
+    return this.request('GET', `/drafts/${encodeURIComponent(id)}${validate ? '?validate=true' : ''}`);
+  }
+  deleteDraft(id: string): Promise<void> {
+    return this.request('DELETE', `/drafts/${encodeURIComponent(id)}`);
+  }
+  updateDraftArtifact(id: string, artifactId: string, body: UpdateArtifact): Promise<DraftView> {
+    return this.request('PUT', `/drafts/${encodeURIComponent(id)}/artifacts/${encodeURIComponent(artifactId)}`, body);
+  }
+  saveDraft(id: string, body: SaveDraft): Promise<SavedDraft> {
+    return this.request('POST', `/drafts/${encodeURIComponent(id)}/save`, body);
+  }
+}
+
+function suitePath(suite: string): string {
+  return `/suites/${encodeURIComponent(suite)}`;
 }
 
 function isProblem(value: unknown): value is Problem {

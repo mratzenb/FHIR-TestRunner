@@ -9,8 +9,10 @@ import './assertion';
 import './editor';
 import './evaluation';
 import './exchange';
+import './exchange-validate';
 import './header-rows';
 import './problem';
+import './suggestions';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
 
@@ -92,7 +94,9 @@ export class WbExplore extends LitElement {
       ${this.exchange
         ? html`<wb-exchange .exchange=${this.exchange} .cspNonce=${this.cspNonce} .api=${this.api}></wb-exchange>
             <wb-evaluation .exchange=${this.exchange} .api=${this.api}></wb-evaluation>
-            <wb-assertion .exchange=${this.exchange} .api=${this.api} .cspNonce=${this.cspNonce}></wb-assertion>`
+            <wb-assertion .exchange=${this.exchange} .api=${this.api} .cspNonce=${this.cspNonce}></wb-assertion>
+            <wb-exchange-validate .exchange=${this.exchange} .api=${this.api}></wb-exchange-validate>
+            <wb-suggestions .exchange=${this.exchange} .api=${this.api}></wb-suggestions>`
         : nothing}`;
   }
 

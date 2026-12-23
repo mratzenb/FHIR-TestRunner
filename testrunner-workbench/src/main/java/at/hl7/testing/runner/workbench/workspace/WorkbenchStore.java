@@ -37,7 +37,8 @@ import java.util.function.Function;
 public final class WorkbenchStore {
 
     /** The sections the workbench writes first, in this order. */
-    private static final List<String> ORDER = List.of(Section.SERVERS.key(), Section.IGS.key(), Section.SUITES.key());
+    private static final List<String> ORDER = List.of(Section.SERVERS.key(), Section.IGS.key(), Section.SUITES.key(),
+            Section.VALIDATORS.key(), Section.FIXTURES.key());
 
     private static final ObjectMapper YAML = new ObjectMapper(new YAMLFactory()
             .disable(YAMLGenerator.Feature.WRITE_DOC_START_MARKER)

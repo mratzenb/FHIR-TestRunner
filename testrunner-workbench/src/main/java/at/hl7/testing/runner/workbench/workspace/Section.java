@@ -15,4 +15,6 @@ public record Section<T>(@Nonnull String key, @Nonnull Class<T> type) {
     public static final Section<ServerProfile> SERVERS = new Section<>("servers", ServerProfile.class);
     public static final Section<IgEntry> IGS = new Section<>("igs", IgEntry.class);
     public static final Section<Suite> SUITES = new Section<>("suites", Suite.class);
+    public static final Section<ValidatorProfile> VALIDATORS = new Section<>("validators", ValidatorProfile.class);
+    public static final Section<FixtureMark> FIXTURES = new Section<>("fixtures", FixtureMark.class);
 }

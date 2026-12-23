@@ -1,6 +1,6 @@
 # ADR-0037: External generators – a contract and an adapter per library, for TestScripts and fixtures, before its API is known
 
-**Status: proposed** (2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends the generators of
+**Status: proposed; the contract, the contract kit, the fake generator, the services and the first generator of this repository implemented 2026-12 (P2); no adapter yet** (2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends the generators of
 [ADR-0034](0034-authoring-testscripts-add-edit-generate.md); uses the IGs of [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md).
 
 ## Context
@@ -121,3 +121,24 @@ the core and the CLI free of anything the workbench adds, and a dependency tree 
 * Open points: which binding the library allows; whether it needs the explorer's exchanges or reads a CapabilityStatement itself; how its
   fixtures relate to the examples an IG ships; the licence of the library and its place in the notices of the jar
   ([ADR-0020](0020-published-images.md)); whether the draft store keeps several results of one generator for comparison.
+
+## Update 2026-12: P2 – the contract, the kit and the services
+Built, without the library, as the ADR intended – **no adapter module exists**, because no API is known; every adapter will be one more extension of the kit.
+
+* **`testrunner-workbench-generator-api`** is a module of its own ([ADR-0029 update](0029-workbench-modules-and-layering.md#update-2026-12-p2--the-generator-api-module-and-the-authoring-packages)):
+  `Generator` (`info`, `configure(settings)`, `generate(request, context)`), `GeneratorInfo` (id, label, version, accepted target kinds, FHIR versions, **declared options**, `deterministic`, `local`),
+  `GenerationRequest` (version, the suite's IGs as locations, target, options, seed, the names already in the suite – and nothing else: no credential, no URL), `Target` (`profile`, `resource-type`,
+  `capability-statement`, `server`, `exchange` with `ExchangeData`), `GenerationResult` (artifacts that belong together and notes), `Artifact` (`TESTSCRIPT` or `FIXTURE`, name, version, JSON or XML,
+  **the text as produced**, an expectation `valid`/`invalid` with a reason, notes), `GenerationContext` (progress, cancelled, the limits), `ArtifactNames` (the rules of ADR-0031). A TestScript is the
+  text the generator wrote – never passed through the model.
+* **The contract test kit** (`GeneratorContractTest`, in the test-jar): the info is complete and consistent; every artifact is JSON or XML as it says and its name obeys the rules; a TestScript **reads
+  with its version module and passes the checks of a run with its fixtures among the artifacts**; no credential in a result; a generator that is cancelled does no work; **the limits are honoured**
+  (within them, or a `GenerationException`); progress is within 0 and 1; a deterministic generator repeats itself. `FakeGenerator` is its reference; **the kit already found a defect** –
+  the first version of the `exchange` generator ignored the limit of artifacts.
+* **`Generators`** lists the workbench's own and the adapters of `ServiceLoader`, hands each its settings once, cuts its FHIR versions to those with a module, and refuses one that is not local until
+  `workbench.generators.<id>.enabled=true`. **`Generations`** runs one at a time on a thread of its own: `start` answers at once, progress and events (with replay by sequence number), `cancel`
+  (flag and interrupt), a time limit after which it is failed, limits on the number and size of artifacts, a result with a credential of the workbench thrown away. **`Drafts`** keeps the result
+  with its provenance (generator and version, options, seed, target in words, notes), makes every name safe and unique (the original is said), and saves the whole result ([ADR-0034 update](0034-authoring-testscripts-add-edit-generate.md)).
+* **Simplified:** a draft holds text only (no re-targeting, see [ADR-0033](0033-fhir-version-and-testscript-encoder.md)); a request names one exchange for the generator of this repository; the target kinds
+  `profile`, `capability-statement` and `server` exist in the contract and the API, and no generator of this repository takes them yet.
+* **Open as before:** which binding the library allows; the build profile of the web module that puts an adapter on the class path; the licence of the library in the notices.

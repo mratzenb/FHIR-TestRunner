@@ -73,6 +73,10 @@ A small fixture can live in the TestScript itself. Then the TestScript is comple
 
 If no file matches, the TestScript gets an `error` in the phase `Load`. The message lists every file tried.
 
+In the [workbench](modules/testrunner-workbench.md) the same resolution shows which TestScripts use each file, whether the file is valid against the
+profiles it claims (with the IGs of the suite) and lets you mark a fixture that is **meant** to be invalid:
+[ADR-0038](../adr/0038-fixture-management-in-the-workbench.md).
+
 ## What happens when
 
 ```mermaid
@@ -215,6 +219,7 @@ still runs. The warning appears for every `rewrite-references` value, because th
 | `core.engine.FixtureManager` | `register`, `autocreate`, `resolve` (each use), `sentByOperation` (`all`), `autodelete` |
 | `core.config.ReferenceRewriting` | the setting `none` / `autocreate` / `all` |
 | `core.engine.TestScriptChecks.orderWarnings` | the warning about fixtures in the wrong order |
+| `core.engine.TestScriptInspector` | the fixtures of a TestScript with their files and where they are used, without a run (the workbench's fixture management) |
 | `core.engine.ExecutionState` | keeps the fixtures as written; `find` hands them out resolved |
 | `core.content.ResourceContent` | `replaceText`, `references`, `replaceReferences`, `contained` |
 

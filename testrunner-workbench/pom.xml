@@ -22,6 +22,17 @@
             <artifactId>testrunner-core</artifactId>
         </dependency>
         <dependency>
+            <!-- the factory of the validators and the adapter of an attached one (ADR-0035); the only class of it the
+                 services use is ProfileValidators and ValidatorAttachedProfileValidator -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-validation-cli</artifactId>
+        </dependency>
+        <dependency>
+            <!-- the contract of a generator (ADR-0037): what the services and the adapters of other projects share -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-workbench-generator-api</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>
@@ -53,6 +64,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>testrunner-test-support</artifactId>
+            <type>test-jar</type>
+            <classifier>tests</classifier>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- the contract test kit, which the generators of the workbench pass, and the fake generator -->
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-workbench-generator-api</artifactId>
             <type>test-jar</type>
             <classifier>tests</classifier>
             <scope>test</scope>

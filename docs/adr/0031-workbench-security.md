@@ -116,3 +116,26 @@ the bundle needs an inline script, an inline `style` or `eval`.
 * **Later phases:** writing TestScripts and fixtures (the rest of "files only below the workspace"), generators, the run and its
   report frame. The package archive guard is the core's (`PackageResolver`), unchanged.
 * **Open points as decided for now:** a bearer header for scripts is not accepted; the cookie is a session cookie.
+
+## Update 2026-12: P2 – what is implemented, and tested
+Writing files is now part of the workbench, so the rules of "files only below the workspace" have code (`SuiteFiles`, `Workspace.resolveInside`) and tests
+(`TestScriptsTest`, `FixturesTest`, `DraftsTest`, `AuthoringApiTest`):
+
+* **A name is never a path.** A file the workbench writes or reads for a suite is a plain name: no folder part, letters, digits, `.`, `_`, `-`, ending in
+  `.json` or `.xml` (`ArtifactNames`, a new TestScript `TestScript-<name>.json|xml`, a new fixture `<Type>-<id>.json|xml`, at most 120 characters); `..`,
+  `/`, `\`, a NUL, a space are refused with a `validation` problem and nothing is touched. A name a generator proposes goes through the same check
+  **before** it is shown; one that fails is replaced by a safe name and the draft says so.
+* **Only below the workspace, no link followed.** A suite outside the workspace is read and never written – refused with `path-outside-workspace` **before** the
+  author is asked to fix any problem of the text –; only regular files are listed or read (`NOFOLLOW_LINKS`), a file that is a link is not written through; a write is
+  a temporary file that replaces the target atomically; an existing file is replaced only by a request that names it (`replace`, or the name in `replace` of
+  a draft's save).
+* **Import is reading** (`GET /workspace/files`): a path below the workspace, `.json` and `.xml` only, size-limited, nothing written.
+* **Untrusted content is parsed safely.** A fixture in XML is read without a DTD and without external entities (a `DOCTYPE` is a problem of the file); a text
+  is limited to 5,000,000 characters.
+* **A generator is given no credential and no URL of a server** – an exchange arrives as data with the path relative to the base, the headers that describe
+  content, response headers with every secret masked – and **what it returns is untrusted**: a result with more or larger artifacts than the limits is
+  thrown away, so is one that contains the **value of a credential** the workbench holds (the environment variables the server profiles refer to; the
+  value is never repeated in the message). A generator that does not work on this machine only is **off until it is turned on**
+  (`workbench.generators.<id>.enabled=true`). Generators are on the class path because the application was built with them.
+* **A validator that is attached is a place the content is sent to:** loopback only, another machine needs `allowRemote` on the profile, visibly.
+* **Later phases:** runs, and the report frame.

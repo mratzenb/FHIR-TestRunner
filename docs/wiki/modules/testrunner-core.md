@@ -132,7 +132,7 @@ enforces it; everything else may change without notice.
 |---|---|
 | `model`, `config`, `spi`, `report` | everything: the model the version modules fill, the configuration, the ports, the results, the events of a run (`TestScriptStarted`, `ActionFinished`) and the exchanges of a run folder (`RunExchanges`) |
 | `evaluate`, `ig` | everything: evaluating an expression or path, resolving and describing IGs ([ADR-0028](../../adr/0028-workbench-vision-and-scope.md) P0) |
-| `engine` | `TestRunner` (with `TestRunner.Listed`, the result of `list`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException`, `AssertionPreview` (with its `Subject` and `Verdict`) |
+| `engine` | `TestRunner` (with `TestRunner.Listed`, the result of `list`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException`, `AssertionPreview` (with its `Subject` and `Verdict`), `TestScriptInspector` (what a run would say about a TestScript, without a run: all problems at once, the fixtures with their files, where each is used) |
 | `http` | `HttpTransport`, `JdkHttpTransport`, `FhirRequest`, `FhirResponse`, `Exchange`, `HttpHeaders` – for a transport of your own, and the exchange an assertion is previewed on |
 | `content`, `source` | nothing |
 
@@ -175,6 +175,7 @@ response. Decimals keep their precision (`100.0` ≠ `100`).
 | `AccessTokensTest` | fetching and renewing OAuth2 access tokens |
 | `FhirElementTest`, `PathEvaluatorTest`, `ResourceContentTest`, `UrlEncodingTest` | content helpers |
 | `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
+| `TestScriptInspectorTest` (the problems a run reports, all at once and with their place; fixtures from several folders; where a fixture is used; a pinned version without a module) | the inspector API of the workbench |
 | `RunEventsTest` | `testScriptStarted`, `actionFinished`, `testScriptFinished`: order, parallel TestScripts, check mode, a listener that throws |
 | `ExpressionEvaluatorTest`, `AssertionPreviewTest`, `AssertionPreviewMatchesRunTest` (the same assertions in a real run and in the preview: same outcome, same reason) | the evaluation API; the real FHIRPath engines are tested in `R4SupportTest`/`R5SupportTest` |
 | `ImplementationGuidesTest` (two IGs of its own against `FakePackageServer`; a scan that the `ig` package names no IG), `PackageRefTest` | the IG API: origin, checksum state, wildcards, `#current`, the profiles of a package, a folder and a file, dependencies that cannot be resolved, problems of a suite |

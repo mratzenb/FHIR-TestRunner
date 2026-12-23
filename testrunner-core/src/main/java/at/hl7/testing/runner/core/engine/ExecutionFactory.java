@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -64,6 +65,11 @@ final class ExecutionFactory {
         return new ExecutionEnvironment(new Servers(endpoints, servers.several()), validator,
                 suite.resolvedProfilesDir(), suite.igs(), capabilities, builtIn,
                 run.configuration().execution().rewriteReferences(), warnings, deadline, actions);
+    }
+
+    /** The names of {@link #builtInValues}, for checks that run without a run. */
+    static Set<String> builtInNames() {
+        return Set.of("runId", "testScriptId", "uuid", "timestamp", "date");
     }
 
     /**

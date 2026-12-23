@@ -60,6 +60,7 @@ class WorkbenchArchitectureTest {
             "at.hl7.testing.runner.core.engine.TestRunner", "at.hl7.testing.runner.core.engine.TestRunners",
             "at.hl7.testing.runner.core.engine.RunControl", "at.hl7.testing.runner.core.engine.RunListener",
             "at.hl7.testing.runner.core.engine.RunInfo", "at.hl7.testing.runner.core.engine.AssertionPreview",
+            "at.hl7.testing.runner.core.engine.TestScriptInspector",
             "at.hl7.testing.runner.core.engine.ConfigurationException",
             "at.hl7.testing.runner.core.http.HttpTransport", "at.hl7.testing.runner.core.http.JdkHttpTransport",
             "at.hl7.testing.runner.core.http.Exchange", "at.hl7.testing.runner.core.http.FhirRequest",
@@ -72,8 +73,37 @@ class WorkbenchArchitectureTest {
         noClasses().that().resideInAPackage(WORKBENCH + "..").and().resideOutsideOfPackage(WEB)
                 .should().dependOnClassesThat().resideInAnyPackage("org.springframework..", "jakarta.servlet..",
                         "org.apache.catalina..", "org.apache.tomcat..", "ca.uhn.fhir..", "org.hl7.fhir..",
-                        "at.hl7.testing.runner.fhir..", "at.hl7.testing.runner.validation..",
-                        "at.hl7.testing.runner.autoconfigure..", "at.hl7.testing.runner.app..")
+                        "at.hl7.testing.runner.fhir..", "at.hl7.testing.runner.autoconfigure..",
+                        "at.hl7.testing.runner.app..")
+                .check(classes);
+    }
+
+    /**
+     * ADR-0029: the services depend on {@code validation-cli} for the validators and for nothing else of it – the factory of the
+     * managed validator and the adapter of an attached one, both behind the {@code ProfileValidator} port of the core.
+     */
+    @Test
+    void theServicesUseOfTheValidationModuleIsTheFactoryAndTheAttachAdapterOnly() {
+        noClasses().that().resideInAPackage(WORKBENCH + "..").and().resideOutsideOfPackage(WEB)
+                .should().dependOnClassesThat(resideInAPackage("at.hl7.testing.runner.validation..").and(not(
+                        DescribedPredicate.describe("ProfileValidators or ValidatorAttachedProfileValidator",
+                                type -> type.getName().equals("at.hl7.testing.runner.validation.cli.ProfileValidators")
+                                        || type.getName().equals(
+                                        "at.hl7.testing.runner.validation.cli.ValidatorAttachedProfileValidator")))))
+                .check(classes);
+    }
+
+    /**
+     * ADR-0037: a generator's library is known to its adapter only. The services and the API of generators depend on no library;
+     * the adapter modules, when there are some, are the only code that does – and nothing but an adapter depends on one.
+     */
+    @Test
+    void theGeneratorApiKnowsNothingOfTheServicesOrTheWeb() {
+        noClasses().that().resideInAPackage(WORKBENCH + ".generator..")
+                .should().dependOnClassesThat().resideInAnyPackage(WORKBENCH + ".workspace..", WORKBENCH + ".ig..",
+                        WORKBENCH + ".suite..", WORKBENCH + ".server..", WORKBENCH + ".explore..",
+                        WORKBENCH + ".validate..", WORKBENCH + ".author..", WORKBENCH + ".generate..", WEB,
+                        "org.springframework..", "at.hl7.testing.runner.validation..")
                 .check(classes);
     }
 

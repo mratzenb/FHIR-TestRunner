@@ -20,6 +20,7 @@ import at.hl7.testing.runner.workbench.workspace.Workspace;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -172,6 +173,45 @@ public final class IgEntries {
             igs = List.copyOf(igs);
             problems = List.copyOf(problems);
         }
+    }
+
+    /**
+     * Resolves entries to use them: each as a run would, one after the other. An entry that cannot be resolved is in the answer
+     * with {@code resolved = false} and its problems – the caller says nothing was validated, it never validates with fewer
+     * definitions.
+     */
+    @Nonnull
+    public List<UsedIg> use(@Nonnull List<IgEntry> entries) {
+        List<UsedIg> used = new ArrayList<>();
+        for (IgEntry entry : entries) {
+            IgDescription description;
+            try {
+                description = describe(entry);
+            } catch (WorkbenchException e) {
+                used.add(new UsedIg(entry.id(), entry.name(), entry.source() == null ? "" : entry.source().text()
+                        .orElse(""), null, null, null, List.of(), List.of(), false, List.of(e.getMessage())));
+                continue;
+            }
+            used.add(new UsedIg(entry.id(), entry.name(), description.id(), description.name(), description.version(),
+                    description.directory(), description.fhirVersions(),
+                    description.profiles().stream().map(IgEntries::profile).toList(), description.resolved(),
+                    description.problems()));
+        }
+        return used;
+    }
+
+    /** A folder of definitions read as an IG, as the runner does with a suite's {@code Profiles/} folder. */
+    @Nonnull
+    public UsedIg useFolder(@Nonnull String id, @Nonnull String name, @Nonnull Path folder) {
+        IgDescription description;
+        synchronized (resolving) {
+            try (ImplementationGuides guides = new ImplementationGuides(packages, http)) {
+                description = guides.describe(folder.toAbsolutePath().normalize().toString());
+            }
+        }
+        return new UsedIg(id, name, description.id(), null, null, description.directory(), description.fhirVersions(),
+                description.profiles().stream().map(IgEntries::profile).toList(), description.resolved(),
+                description.problems());
     }
 
     private IgDescription describe(IgEntry entry) {

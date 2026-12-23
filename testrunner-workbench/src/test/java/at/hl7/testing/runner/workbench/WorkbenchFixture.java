@@ -2,10 +2,14 @@ package at.hl7.testing.runner.workbench;
 
 import at.hl7.testing.runner.core.config.HttpConfig;
 import at.hl7.testing.runner.core.config.PackagesConfig;
+import at.hl7.testing.runner.core.config.ValidationConfig;
 import at.hl7.testing.runner.core.http.JdkHttpTransport;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.testsupport.FakePackageServer;
 import at.hl7.testing.runner.workbench.explore.EvaluationLimits;
+import at.hl7.testing.runner.workbench.generate.GenerationSettings;
+import at.hl7.testing.runner.workbench.generator.Generator;
+import at.hl7.testing.runner.workbench.validate.ValidatorBackends;
 
 import java.nio.file.Path;
 import java.time.Clock;
@@ -38,19 +42,31 @@ public final class WorkbenchFixture implements AutoCloseable {
     }
 
     public WorkbenchFixture(Path workspace, Path cache, EvaluationLimits limits) {
+        this(workspace, cache, limits, ValidatorBackends.of(ValidationConfig.disabled()), List.of(), null);
+    }
+
+    /** A workbench whose validators and generator adapters are the ones given. */
+    public WorkbenchFixture(Path workspace, Path cache, ValidatorBackends backends, List<Generator> adapters,
+                            GenerationSettings generation) {
+        this(workspace, cache, EvaluationLimits.defaults(), backends, adapters, generation);
+    }
+
+    private WorkbenchFixture(Path workspace, Path cache, EvaluationLimits limits, ValidatorBackends backends,
+                             List<Generator> adapters, GenerationSettings generation) {
         this.workspace = workspace;
         this.cache = cache;
         packages.publish("example.ig", "1.0.0", exampleIg("1.0.0", "4.0.1"));
         packages.publish("example.ig", "2.0.0", exampleIg("2.0.0", "5.0.0"));
         packages.publish("other.ig", "1.0.0", otherIg("1.0.0"));
         WorkbenchConfig config = new WorkbenchConfig(workspace, new PackagesConfig(cache, packages.registry(),
-                packages.ciBuild()), HttpConfig.defaults(), null, limits);
+                packages.ciBuild()), HttpConfig.defaults(), null, limits, null, generation);
         JdkHttpTransport transport = new JdkHttpTransport(new HttpConfig(null, null, false));
         workbench = Workbench.create(config, transport, FhirVersionRegistry.fromServiceLoader(),
-                Clock.fixed(Instant.parse("2026-12-23T10:00:00Z"), ZoneOffset.UTC), environment::get, transport);
+                Clock.fixed(Instant.parse("2026-12-23T10:00:00Z"), ZoneOffset.UTC), environment::get, transport,
+                backends, adapters);
     }
 
-    static String definition(String id, String url, String name, String type, String kind, String derivation) {
+    public static String definition(String id, String url, String name, String type, String kind, String derivation) {
         return """
                 {"resourceType":"StructureDefinition","id":"%s","url":"%s","version":"1.0.0","name":"%s",
                  "status":"active","kind":"%s","abstract":false,"type":"%s","derivation":"%s",

@@ -21,7 +21,8 @@ import java.net.URI;
  * Errors of the API are problem details (RFC 9457) with a stable {@code type} per kind (ADR-0030): {@code validation},
  * {@code not-found}, {@code conflict}, {@code server-unreachable}, {@code path-outside-workspace},
  * {@code request-outside-server}, {@code ig-unresolvable}, {@code evaluation-timeout}, {@code evaluation-busy},
- * {@code workspace-invalid}, {@code internal}, and – from the security filter – {@code forbidden-host},
+ * {@code workspace-invalid}, {@code check-failed} (nothing was written, {@code problems} says why), {@code generation-active},
+ * {@code generator-failed}, {@code internal}, and – from the security filter – {@code forbidden-host},
  * {@code forbidden-origin}, {@code unauthorized}. Nothing but the problem's own words leaves: no stack trace, and the
  * workbench's messages never contain a secret.
  */
@@ -83,9 +84,9 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return switch (kind) {
             case VALIDATION, PATH_OUTSIDE_WORKSPACE, REQUEST_OUTSIDE_SERVER -> HttpStatus.BAD_REQUEST;
             case NOT_FOUND -> HttpStatus.NOT_FOUND;
-            case CONFLICT -> HttpStatus.CONFLICT;
+            case CONFLICT, GENERATION_ACTIVE -> HttpStatus.CONFLICT;
             case SERVER_UNREACHABLE -> HttpStatus.BAD_GATEWAY;
-            case IG_UNRESOLVABLE, EVALUATION_TIMEOUT -> HttpStatus.UNPROCESSABLE_CONTENT;
+            case IG_UNRESOLVABLE, EVALUATION_TIMEOUT, CHECK_FAILED, GENERATOR_FAILED -> HttpStatus.UNPROCESSABLE_CONTENT;
             case EVALUATION_BUSY -> HttpStatus.SERVICE_UNAVAILABLE;
             case WORKSPACE_INVALID -> HttpStatus.INTERNAL_SERVER_ERROR;
         };

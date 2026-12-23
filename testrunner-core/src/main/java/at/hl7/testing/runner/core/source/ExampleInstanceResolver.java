@@ -52,11 +52,16 @@ public final class ExampleInstanceResolver {
 
     /** Loads the resource a reference or URL points to, e.g. {@code CapabilityStatement/example}, if there is one. */
     public Optional<Body> find(String reference) {
-        return files(reference).stream().filter(Files::isRegularFile).findFirst().map(ExampleInstanceResolver::read);
+        return locate(reference).map(ExampleInstanceResolver::read);
     }
 
-    /** The files a reference may be stored in, most specific first, folder by folder. */
-    private List<Path> files(String reference) {
+    /** The file a reference or URL resolves to, the first of {@link #files}, if there is one. */
+    public Optional<Path> locate(String reference) {
+        return files(reference).stream().filter(Files::isRegularFile).findFirst();
+    }
+
+    /** The files a reference may be stored in, most specific first, folder by folder: what a missing fixture lists. */
+    public List<Path> files(String reference) {
         List<Path> files = new ArrayList<>();
         for (Path folder : folders) {
             for (String stem : candidates(reference)) {

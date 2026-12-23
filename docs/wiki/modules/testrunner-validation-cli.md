@@ -31,7 +31,7 @@ never loaded into the runner's JVM.
 | `ValidatorAttachedProfileValidator` | Attach mode. Declared version and IGs decide whether the validator may be used (else *not validated*, `ValidatorUnavailableException`); never starts or stops anything; `configurationProblems` names `attach.url` when nothing answers. `AutoCloseable` only for its HTTP client. |
 | `ValidatorHttp` | The protocol of `validator_cli.jar server` – the request and the reading of the answer – shared by `ValidatorServer` and the attached validator. |
 | `ValidatorArguments` | Builds the arguments shared by both modes: `-version`, `-tx`, `-locale`, `-ig …`, extra arguments. Also the problems: `configurationProblems` (no `validator-jar`, the run does not start) and `problems` (jar or java missing, each validation is an error). |
-| `OperationOutcomeReader` | Reads the validator's OperationOutcome into a `ValidationResult`. |
+| `OperationOutcomeReader` | Reads the validator's OperationOutcome into a `ValidationResult`, with the line and column of an issue (`operationoutcome-issue-line`, `-col`) when the validator gives them. |
 | `ProcessRunner` | Runs a process with a timeout; replaceable in tests. |
 | `PackageCacheGate` | Lets the first validation of each `EngineKey` run alone, so validators do not install the same packages into an empty `~/.fhir/packages` at once. Used by both modes. |
 | `EngineKey` | FHIR version × profiles folder × IGs: what a server is bound to and what the gate warms up once. |

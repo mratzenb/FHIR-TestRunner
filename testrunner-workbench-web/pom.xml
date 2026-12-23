@@ -17,8 +17,9 @@
         front end. Controllers call the services and map; they hold no rule.</description>
 
     <dependencies>
-        <!-- core and workbench are named because the coverage report (report-aggregate) only looks at direct
-             dependencies; the web module uses them directly as well -->
+        <!-- the workbench's modules are named because the coverage report (report-aggregate) only looks at direct
+             dependencies; the web module uses core and workbench directly, the generator API and the validator
+             adapters come with the workbench -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>testrunner-core</artifactId>
@@ -26,6 +27,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>testrunner-workbench</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-workbench-generator-api</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>testrunner-validation-cli</artifactId>
         </dependency>
         <dependency>
             <!-- the beans of the runner it can reuse: the FHIR version registry (and, from P3, the TestRunner) -->

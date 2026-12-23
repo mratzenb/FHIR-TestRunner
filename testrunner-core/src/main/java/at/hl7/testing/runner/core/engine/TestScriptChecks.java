@@ -83,6 +83,57 @@ final class TestScriptChecks {
         return problems;
     }
 
+    /** The placeholders in the text values of a fixture resource; none if it cannot be read. */
+    static List<String> placeholdersOf(Body body) {
+        return References.placeholders(body);
+    }
+
+    /**
+     * Every place an action or variable names a fixture or a kept response or request by id, in the order the actions
+     * run: {@code sourceId}, {@code targetId}, {@code compareToSourceId}, {@code minimumId} and {@code variable.sourceId}.
+     * What an id is – a fixture, a responseId, nothing – is for the caller to tell.
+     */
+    static List<Use> uses(TestScript testScript) {
+        List<Use> uses = new ArrayList<>();
+        for (VariableDefinition variable : testScript.variables()) {
+            if (variable.sourceId() != null) {
+                uses.add(new Use(variable.sourceId(), "Variable '" + variable.name() + "'", "sourceId"));
+            }
+        }
+        for (Step step : Step.all(testScript)) {
+            switch (step.action()) {
+                case Operation operation -> {
+                    use(uses, operation.sourceId(), step, "sourceId");
+                    use(uses, operation.targetId(), step, "targetId");
+                }
+                case Assertion assertion -> {
+                    use(uses, assertion.sourceId(), step, "sourceId");
+                    use(uses, assertion.compareToSourceId(), step, "compareToSourceId");
+                    if (assertion.check() instanceof Check.MinimumId minimum) {
+                        use(uses, minimum.fixtureId(), step, "minimumId");
+                    }
+                }
+            }
+        }
+        return uses;
+    }
+
+    private static void use(List<Use> uses, String id, Step step, String element) {
+        if (id != null) {
+            uses.add(new Use(id, step.where(), element));
+        }
+    }
+
+    /**
+     * An id named by an action or a variable.
+     *
+     * @param id      the id, possibly with a placeholder
+     * @param where   the place, e.g. {@code Test 'create', action 1}, or {@code Variable 'pid'}
+     * @param element the element that names it, e.g. {@code sourceId}
+     */
+    record Use(String id, String where, String element) {
+    }
+
     /** Where each responseId and requestId of these tests is kept, e.g. {@code Test 'create', action 1}. */
     static Map<String, String> keptBy(List<TestDefinition> tests) {
         Map<String, String> kept = new HashMap<>();

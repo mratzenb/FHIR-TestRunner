@@ -402,6 +402,10 @@ the configuration of a process, not of a run. Servers, IG entries and suites are
 | `workbench.http.connect-timeout`, `.request-timeout` | 10 s, 60 s | requests of the explorer and package downloads; the explorer never follows a redirect |
 | `workbench.redact-headers` | `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` | headers whose values are masked in the communication log and in every exchange the API returns, and that a server profile may only set by a reference (`${NAME}`) to an environment variable |
 | `workbench.evaluation.timeout`, `.threads`, `.max-values`, `.max-characters`, `.max-body-shown` | 5 s, 4, 1000, 1,000,000, 2,000,000 | the bounds of an evaluation and of a body shown |
+| `workbench.validation.validator-jar` | none | the `validator_cli.jar` of the **managed validator** ([ADR-0035](adr/0035-validating-testscripts-with-a-local-validator.md)); without it there is no managed validator, and what is validated needs a validator that is attached (a validator profile of the workspace) |
+| `workbench.validation.mode`, `.java-executable`, `.jvm-arguments`, `.terminology-server`, `.locale`, `.timeout`, `.enabled` | `server`, the running java, none, `n/a`, `en`, 5 min, `true` | how the managed validator runs, as `testrunner.validation.*`; `process` starts one validator per validation, `server` a long-running one per FHIR version and list of IGs. `attach` is not a mode here: a validator that is already running is a validator profile |
+| `workbench.generation.timeout`, `.max-artifacts`, `.max-artifact-characters` | 2 min, 50, 1,000,000 | the bounds of a generation ([ADR-0037](adr/0037-external-generators.md)): after the time it is cancelled and reported as failed, and a result with more or larger artifacts is thrown away |
+| `workbench.generators.<id>.*` | none | the settings of the generator `<id>`, handed to it once (the path of a command, the URL of a service); `enabled=true` turns on a generator that does not work on this machine only – it is off until then |
 | `server.address`, `server.port` | `127.0.0.1`, `8100` | Spring Boot's; loopback only unless remote use is allowed |
 
 Credentials in a server profile are **references**: `Authorization: Bearer ${FHIR_TOKEN}`, `clientSecret: ${FHIR_CLIENT_SECRET}`. The
@@ -455,6 +459,12 @@ try (ImplementationGuides guides = new ImplementationGuides(configuration.packag
     IgDescription ig = guides.describe("example.ig#2.1.x");        // or a folder, or a file
     ig.version(); ig.origin(); ig.checksum(); ig.dependencies(); ig.profiles(); ig.problems();
 }
+
+// what a run would say about a TestScript before it sends anything – without a suite or a run folder, all problems at once
+Inspection inspection = new TestScriptInspector(versions)
+        .inspect(Body.json(text), null /* detect the FHIR version */, List.of(draftExamples, suiteExamples));
+inspection.problems();                  // what a run reports as a Load error, e.g. "No Example Instance found for fixture …"
+inspection.warnings(); inspection.fixtures(); inspection.usesOf("patient");   // order warnings, the file of each fixture, who names it
 
 // follow a run, and find the bytes behind a request id
 runner = new TestRunner(versions, transport, validator, writers, List.of(new RunListener() {

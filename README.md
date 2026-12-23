@@ -48,11 +48,11 @@ a GitHub Action and a GitLab CI template, see [CI integration](docs/wiki/ci-inte
 
 Writing a TestScript of your own: start with the walk-through in [docs/wiki/samples.md](docs/wiki/samples.md).
 
-### The workbench (P1: explore)
+### The workbench (P1: explore, P2: author)
 
 A local web application, in modules of their own, to see what a server answers and what an expression or an assertion makes of
-it, and to configure the servers and the IGs to test against ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); authoring
-and running are the next phases). Nothing but the Java build is needed: `mvn verify` installs the Node it builds the front end with.
+it, to configure the servers and the IGs to test against, and to **author** – add, edit, check and validate TestScripts and their fixtures,
+generate a draft from an exchange ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); running is the next phase). Nothing but the Java build is needed: `mvn verify` installs the Node it builds the front end with.
 
 ```sh
 mvn -DskipTests package
@@ -61,7 +61,9 @@ java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHO
 ```
 
 It listens on loopback only and needs the token of the link; servers (credentials as references to environment variables, never
-values), IG entries and suites are kept in `my-workspace/.workbench/workbench.yml`. Details:
+values), IG entries, suites and attached validators are kept in `my-workspace/.workbench/workbench.yml`; TestScripts and fixtures are written
+into the suites' folders after they pass the checks of a run and the validator, drafts wait in `my-workspace/.workbench/drafts/`. To validate, set
+`workbench.validation.validator-jar` or attach a running validator. Details:
 [workbench modules](docs/wiki/modules/testrunner-workbench-web.md), [security](docs/adr/0031-workbench-security.md).
 `-Dfrontend.skip=true` skips the front end for Java-only work (the jar then has no UI).
 
@@ -81,7 +83,8 @@ testrunner-fhir-r4/  testrunner-fhir-r5/   one FHIR version each (FhirContext + 
 testrunner-validation-cli/              profile validation with validator_cli.jar (process, server or attach mode)
 testrunner-spring-boot-autoconfigure/   pre-defined Spring configuration (testrunner.* properties)
 testrunner-app/                         executable jar, Dockerfile, end-to-end ITs, architecture rules
-testrunner-workbench/                   the workbench's services: servers, IGs, suites, explore – no Spring, no HTTP server
+testrunner-workbench-generator-api/    the contract of a generator of TestScripts and fixtures, with a contract test kit (test-jar)
+testrunner-workbench/                   the workbench's services: servers, IGs, suites, explore, author, validate, generate – no Spring, no HTTP server
 testrunner-workbench-web/               the workbench as an application: REST /api/v1, security, executable jar
 testrunner-workbench-ui/                the workbench's front end: an npm project (TypeScript, Lit, CodeMirror 6), built by Maven
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
@@ -104,7 +107,7 @@ docs/                                   architecture, decisions, configuration, 
 * [Configuration](docs/configuration.md) – all properties, PoC mapping, library use, extending the Spring configuration
 * [Logging](docs/logging.md) – run log, request ids, communication log
 * [Validation](docs/validation.md) – validator setup, process, server and attach mode, silent-pass protection, the negative control
-* [Workbench modules](docs/wiki/modules/README.md) – services, web (REST, security) and front end of the workbench
+* [Workbench modules](docs/wiki/modules/README.md) – services, generator API, web (REST, security) and front end of the workbench
 * [Decisions (ADRs)](docs/adr/README.md)
 * [Changes](CHANGELOG.md) – what changes results of existing TestScripts or the API
 

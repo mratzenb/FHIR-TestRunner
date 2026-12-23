@@ -248,6 +248,17 @@ It is still a cardinality rule, not a terminology rule (terminology is off by de
   `real-validator` of `.github/workflows/build.yml`), so a negative control that stops failing is noticed before the
   change is merged, not at the next manual run.
 
+## Validation in the workbench
+
+The [workbench](wiki/modules/testrunner-workbench.md) validates with the same adapters and the same request as a run – the resource, its FHIR
+version, the profile, the suite's `Profiles/` folder and its IGs as `name#version` – and says it in four states: *validating* (while it waits),
+`valid`, `invalid` (with the issues and their line) and **not validated** with the reason – no validator for this version, none that was started
+with the suite's IGs, an IG of the suite that cannot be resolved, a profile that no IG of the suite defines, unreachable. A TestScript or fixture
+that the validator calls invalid is not saved; one that was not validated is saved and says so. The workbench holds attached validators
+(`workbench.yml`) and, if `workbench.validation.validator-jar` is set, the managed one; before a validator is trusted, its **negative control**
+(`POST /validators/{id}/check`) must show that it reports a TestScript without `name` and `status`
+([ADR-0035](adr/0035-validating-testscripts-with-a-local-validator.md), [ADR-0038](adr/0038-fixture-management-in-the-workbench.md)).
+
 ## What is not validated
 
 * **Terminology** with the default `terminology-server: n/a`. Set it to `https://tx.fhir.org/r4` (or an

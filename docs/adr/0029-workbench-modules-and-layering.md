@@ -172,3 +172,27 @@ flowchart BT
   through a mirror it would name the mirror). Dependabot has an `npm` entry with the groups of this ADR; the CI keeps the SBOMs of the
   runner, of the workbench's Java libraries and of its npm libraries (`bom-npm.json`, in the UI jar). Behind a proxy that intercepts
   TLS the JVM may not trust `nodejs.org`: `node.download.root` takes a mirror (the open point about mirrors, answered with a property).
+
+## Update 2026-12: P2 – the generator API module and the authoring packages
+* **A fourth module, `testrunner-workbench-generator-api`**, which the table above does not have: the generator SPI of
+  [ADR-0037](0037-external-generators.md) (`Generator`, `GeneratorInfo`, `GenerationRequest`, `GenerationResult`, `Artifact`,
+  `GenerationContext`, `ArtifactNames`, …) is **not** in `testrunner-workbench`. *Why:* an adapter of another project's library must depend on
+  the contract and on its library – not on the services, the validator adapters and the whole workbench behind them, which is what a
+  dependency on `testrunner-workbench` would pull in; the contract is the one public interface that is kept stable for people outside this
+  repository, so it gets a jar, a version and tests of its own; and the rule "only an adapter depends on a generator library" becomes
+  checkable (`WorkbenchArchitectureTest`: the API depends on nothing of the services and on no Spring). The module depends on the core only
+  (`FhirVersion`, `ContentFormat`); the version modules are test dependencies of its kit. The adapter modules of ADR-0029 depend on it, not
+  on `testrunner-workbench`.
+* **Its test-jar** holds the **contract test kit** `GeneratorContractTest` and the `FakeGenerator`. ADR-0037 puts the fake in
+  `testrunner-test-support`, which cannot be: that module is independent of the core on purpose and the fake implements a contract of the
+  workbench. Every generator – the workbench's own and each adapter – extends the kit in its own tests.
+* **Packages of `testrunner-workbench`** added to P1's: `validate` (`Validators`, `ValidatorBackends`, the views), `author` (`TestScripts`,
+  `TestScriptChecker`, `Fixtures`, `ProfileCoverage`, `SuiteFiles`, the views), `generate` (`Generators`, `Generations`, `Drafts`,
+  `ExchangeGenerator`, `Suggestions`, the views). The order of the dependencies: `workspace` ← `ig`, `suite` ← `validate` ← `author` ←
+  `generate`, and `server` ← `explore` ← `generate`; no cycles (checked). The module now depends on `testrunner-validation-cli` – as this ADR
+  said it would – **for two classes only** (`ProfileValidators`, the factory of the managed validator, and `ValidatorAttachedProfileValidator`),
+  which `WorkbenchArchitectureTest` enforces; everything else reaches a validator through the core's `ProfileValidator`.
+* **Core additions** of P2, all additive: `engine.TestScriptInspector` (in the core API list of both architecture tests),
+  `ValidationResult.Issue.line/col`, `ExampleInstanceResolver.locate/files`, `ExecutionFactory.builtInNames` (package-private).
+* **Web:** nine controllers more (`Validators`, `TestScripts`, `Fixtures`, `Workspace`, `Generators`, `Generations` with server-sent events,
+  `Drafts`, additions to `Explore`), the properties `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*`.

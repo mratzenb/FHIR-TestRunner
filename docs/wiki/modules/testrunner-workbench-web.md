@@ -19,7 +19,7 @@ java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHO
 | `workbench.token` | a fixed token (at least 8 of `A-Za-z0-9._~-`), else a new random one at every start |
 | `workbench.allow-remote` | only with a `server.address` that is not loopback **and** a fixed token; the workbench never terminates TLS, a proxy must |
 | `workbench.allowed-hosts` | host names besides `127.0.0.1`, `localhost`, `[::1]` that a request may be addressed to |
-| `workbench.packages.*`, `workbench.http.*`, `workbench.redact-headers`, `workbench.evaluation.*` | [configuration](../../configuration.md#workbench) |
+| `workbench.packages.*`, `workbench.http.*`, `workbench.redact-headers`, `workbench.evaluation.*`, `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*` | [configuration](../../configuration.md#workbench) |
 
 At start the log says `The workbench is running. Open http://127.0.0.1:8100/?token=…` – the only place the token is printed.
 
@@ -29,7 +29,7 @@ At start the log says `The workbench is running. Open http://127.0.0.1:8100/?tok
 (`OpenApiContractTest`) fails if a mapped route is not in it or the reverse, or if a schema does not have the properties of the
 record a controller uses (required where the record says `@Nonnull`). Errors are problem details with the type
 `urn:testrunner:problem:<kind>` (`validation`, `not-found`, `conflict`, `server-unreachable`, `request-outside-server`,
-`path-outside-workspace`, `evaluation-timeout`, `evaluation-busy`, `workspace-invalid`, `unauthorized`, `forbidden-host`,
+`path-outside-workspace`, `evaluation-timeout`, `evaluation-busy`, `workspace-invalid`, `check-failed`, `generation-active`, `generator-failed`, `unauthorized`, `forbidden-host`,
 `forbidden-origin`, `internal`), a `problems` list for `validation` and the `requestId` of `server-unreachable`. Optional values are
 absent, not `null`.
 
@@ -39,7 +39,14 @@ absent, not `null`.
 | `ServersController` | `/servers`, `/servers/{id}`, `POST …/check` |
 | `IgsController` | `/igs`, `/igs/{id}`, `POST …/check`, `GET …/profiles` |
 | `SuitesController` | `/suites`, `/suites/{name}`, `GET`/`PUT …/igs` |
-| `ExploreController` | `POST /explore/requests`, `/explore/exchanges/{id}[/raw]`, `POST /explore/evaluations`, `POST /explore/assertion-previews` |
+| `ExploreController` | `POST /explore/requests`, `/explore/exchanges/{id}[/raw]`, `POST /explore/evaluations`, `POST /explore/assertion-previews`, `POST …/exchanges/{id}/validate`, `GET …/exchanges/{id}/assertion-suggestions` |
+| `ValidatorsController` | `/validators`, `/validators/{id}`, `POST …/check` (the negative control) |
+| `TestScriptsController` | `/suites/{suite}/testscripts` (list, add), `POST …/check`, `POST …/validate`, `/suites/{suite}/testscripts/{file}` (read, replace, delete) |
+| `FixturesController` | `/suites/{suite}/fixtures` (list, add), `POST …/check`, `/suites/{suite}/fixtures/{file}` (read, replace, delete), `PUT …/{file}/expectation` |
+| `WorkspaceController` | `GET /workspace/files` – what a file of the workspace could be imported as (read only) |
+| `GeneratorsController` | `GET /generators` – the generators, their options and whether they are on |
+| `GenerationsController` | `POST /generations` (`202`), `GET /generations/{id}`, `POST …/cancel`, `GET …/events` (server-sent events, `Last-Event-ID`) |
+| `DraftsController` | `/drafts`, `/drafts/{id}` (`?validate=true`), `PUT /drafts/{id}/artifacts/{artifactId}`, `POST /drafts/{id}/save` |
 
 ## Security ([ADR-0031](../../adr/0031-workbench-security.md)) – each rule has a test
 
@@ -54,8 +61,8 @@ nonce, because the front end is a bundle of files. `SecurityStartupCheck` refuse
 
 `WebTestSupport` starts the application on a random port with a workspace and a package registry of the tests' own; real HTTP, and a
 raw socket where `Host` or `Origin` must be anything (`SecurityTest`, 14 tests), `ApiTest` (servers, IGs, suites, explore; a secret
-never in a response), `OpenApiContractTest`, `StartupTest` (loopback, remote with a token), `WorkbenchArchitectureTest` (ArchUnit:
-the services use no Spring, servlet or HAPI class and only the core API; Spring MVC only here; nullness; no package cycles),
+never in a response), `AuthoringApiTest` (real HTTP through add, check, validate, fixtures, generate, draft, save and the events), `OpenApiContractTest`, `StartupTest` (loopback, remote with a token), `WorkbenchArchitectureTest` (ArchUnit:
+the services use no Spring, servlet or HAPI class and only the core API – and from `validation..` two classes; Spring MVC only here; the generator API knows nothing of the services or Spring; nullness; no package cycles),
 `NoParticularIgTest`.
 
 ## Build
