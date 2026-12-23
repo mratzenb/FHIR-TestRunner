@@ -98,3 +98,6 @@ Tests: `CommunicationLogTest`, `RunFolderTest` (`communicationLogHasOneFolderPer
 `HtmlReportWriterTest`, `TestReportWriterTest`
 (content mapping), `R4SupportTest`/`R5SupportTest.writesAValid…TestReport…` (HAPI parses it back),
 `EndToEndIT.communicationLogsAndReportsAreWrittenPerRun`, `EndToEndIT.writesAFhirTestReportPerTestScriptInItsVersion`.
+
+The workbench's explorer writes the same communication log per session (`<workspace>/.workbench/explore/session_<time>/communication/explore/REQ-…`, through the
+same `FhirHttpClient` and `CommunicationLog`; `HttpHeaders.redacted` is the one place that masks, also for what the API returns) – skill `testrunner-workbench`.

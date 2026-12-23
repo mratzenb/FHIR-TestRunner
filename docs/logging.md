@@ -113,6 +113,12 @@ only the log is masked.
 Only headers are masked. Bodies, URLs and query parameters are written as exchanged. A token in a URL or in the server
 data stays visible, so treat the result folder like the test data it contains.
 
+**The workbench's explorer** ([ADR-0031](adr/0031-workbench-security.md): *nothing is sent that is not on disk afterwards*) writes
+the same communication log, in a folder per start of the workbench:
+`<workspace>/.workbench/explore/session_<time>/communication/explore/REQ-0001_GET_Patient_1/{request.http,response.http}` (or
+`error.txt`). Request ids count up within a session; the API's `…/raw` and `RunExchanges` read them back. The headers named in
+`workbench.redact-headers` are masked there and in every exchange the API returns (`HttpHeaders.redacted`), exactly as above.
+
 ## FHIR TestReports
 
 With the format `testreport` (on in the application's defaults) the run folder gets `testreports/` with one FHIR

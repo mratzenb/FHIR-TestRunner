@@ -1,0 +1,30 @@
+# Defaults of the workbench's executable jar (ADR-0031: a local tool). Override with further --key=value arguments, system
+# properties or environment variables (WORKBENCH_TOKEN, ...); the workspace is --workspace=<dir>.
+spring:
+  main:
+    banner-mode: off
+  application:
+    name: fhir-testscript-runner-workbench
+  jackson:
+    # an optional value is absent, not null (openapi.yaml)
+    default-property-inclusion: non_null
+
+server:
+  # loopback only; another address is refused at start unless workbench.allow-remote=true and a token is set
+  address: 127.0.0.1
+  port: 8100
+  servlet:
+    session:
+      tracking-modes: cookie
+  error:
+    include-message: never
+    include-stacktrace: never
+
+logging:
+  level:
+    root: WARN
+    at.hl7.testing.runner: INFO
+
+workbench:
+  # the folder the workbench works in; .workbench/workbench.yml holds servers, IGs and suites
+  workspace: .

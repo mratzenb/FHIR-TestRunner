@@ -1,0 +1,161 @@
+import { css } from 'lit';
+
+/** The value of the input, select or textarea an event came from. */
+export function val(event: Event): string {
+  return (event.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
+}
+
+/** Whether the checkbox an event came from is checked. */
+export function checked(event: Event): boolean {
+  return (event.target as HTMLInputElement).checked;
+}
+
+/** The styles every view shares; a view adds its own. Constructable stylesheets: no inline style, as the CSP wants. */
+export const base = css`
+  :host {
+    display: block;
+    --line: color-mix(in srgb, currentColor 22%, transparent);
+    --soft: color-mix(in srgb, currentColor 7%, transparent);
+    --accent: #2563eb;
+    --ok: #15803d;
+    --warn: #b45309;
+    --bad: #b91c1c;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  h2 {
+    font-size: 1.15rem;
+    margin: 0 0 0.6rem;
+  }
+  h3 {
+    font-size: 1rem;
+    margin: 0.9rem 0 0.4rem;
+  }
+  section,
+  form {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.8rem 1rem;
+    margin: 0 0 1rem;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+  button {
+    cursor: pointer;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--soft);
+    color: inherit;
+    padding: 0.3rem 0.75rem;
+  }
+  button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+  button.danger {
+    color: var(--bad);
+  }
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  input,
+  select,
+  textarea {
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 0.3rem 0.5rem;
+    background: transparent;
+    color: inherit;
+    min-width: 0;
+  }
+  input.wide,
+  textarea.wide {
+    width: 100%;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    margin: 0.5rem 0 0.15rem;
+  }
+  .row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .grow {
+    flex: 1 1 12rem;
+  }
+  .muted {
+    opacity: 0.7;
+    font-size: 0.85rem;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.85rem;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  th,
+  td {
+    text-align: left;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  th {
+    font-size: 0.8rem;
+    opacity: 0.75;
+    font-weight: 600;
+  }
+  td.wrap {
+    word-break: break-all;
+  }
+  .pill {
+    display: inline-block;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 0 0.5rem;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+  .ok {
+    color: var(--ok);
+  }
+  .warn {
+    color: var(--warn);
+  }
+  .bad {
+    color: var(--bad);
+  }
+  ul.plain {
+    list-style: none;
+    padding: 0;
+    margin: 0.2rem 0;
+  }
+  ul.plain li {
+    padding: 0.1rem 0;
+  }
+  details > summary {
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .box {
+    border: 1px solid currentColor;
+    border-radius: 5px;
+    padding: 0.4rem 0.7rem;
+    margin: 0.4rem 0;
+  }
+  a {
+    color: var(--accent);
+  }
+`;

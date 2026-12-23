@@ -100,3 +100,20 @@ them, and more IGs will be added by the tester at the time of testing
 * Open points: where to keep secrets entered "for this run" when a run is long (memory only, cleared at the end); whether
   `workbench.yml` should be git-ignored by default (`.workbench/` is in the workspace, a `.gitignore` entry is offered, not
   written).
+
+## Update 2026-12: P1 – the workspace, servers, IG entries and suites
+`<workspace>/.workbench/workbench.yml` exists as in the example above (`servers`, `igs`, `suites`): read afresh for every operation,
+written atomically, sections it does not know kept, an entry rewritten from the workbench's records (comments and unknown fields of an
+entry are not kept – the file is the workbench's). A broken file is a `workspace-invalid` problem that names it.
+
+* **A server profile** has `id`, `name`, `baseUrl` (`http`/`https`, no credentials, no query), `headers`, `oauth2`, `fhirVersion`,
+  `note` and **`lastCheck`** (when, reachable, the version, one line). *Check* fills the version if the profile has none and warns
+  if it differs; deleting a server that a suite uses is a `conflict`. A header named in `workbench.redact-headers` and the OAuth2
+  client secret must be a reference (`${NAME}`, a header with an authentication scheme first); a token is fetched once and kept in
+  memory while the profile stays as it is.
+* **An IG entry** is a package (`example.ig#2.1.x`) or a path; a relative path is below the workspace, an absolute one is read, never
+  written. **A suite** has a folder, `fhirVersion` (`AUTO`, `R4`, `R5`), the ids of its IGs in order and its server; the ids must exist,
+  an IG may be listed once, an entry that a suite uses cannot be deleted. An id may be left empty when an entry is created: it is made
+  from the name (`my-hapi`, `my-hapi-2`).
+* **Not yet:** importing a runner configuration, `effective-config.yml` and secrets "asked for at the start of a run" (P3, where a
+  run is built from the profiles), export.

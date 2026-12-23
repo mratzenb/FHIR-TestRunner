@@ -38,6 +38,12 @@ answers (`InMemoryFhirServer` returns 400 for a differing body id).
 Naming: unit tests `*Test` (surefire), integration tests `*IT` (failsafe). Test methods describe behaviour
 (`crashedServerFallsBackToOneProcessPerValidationAndIsNotRestarted`). JUnit 5 + AssertJ; `@TempDir` for files.
 
+## Workbench tests (skill `testrunner-workbench`)
+`testrunner-workbench`: `WorkbenchFixture` (temp workspace + `FakePackageServer` with the tests' own `example.ig`/`other.ig` + an env map) and one class per
+service, with `InMemoryFhirServer` as the server under test. `testrunner-workbench-web`: `WebTestSupport` (shared `@SpringBootTest`, real HTTP, a raw socket for
+`Host`/`Origin`), `SecurityTest`, `ApiTest`, `OpenApiContractTest`, `StartupTest`, `WorkbenchArchitectureTest`. `testrunner-workbench-ui`: Vitest (jsdom).
+`NoParticularIgTest` in both Java modules fails if anything that ships names AT Core.
+
 ## Server lab (`testrunner-server-lab`, ADR-0027, `docs/wiki/server-lab.md`)
 
 Test-only module (`src/test/java`, package `at.hl7.testing.runner.lab`, nothing depends on it) for experiments against **real**

@@ -1,5 +1,7 @@
 package at.hl7.testing.runner.core.http;
 
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -33,8 +35,9 @@ public final class FhirHttpClient {
      * @param accessTokens     the OAuth2 access token sent as {@code Authorization: Bearer} unless the request sets an
      *                         {@code Authorization} header itself; {@code null} for none
      */
-    public FhirHttpClient(HttpTransport transport, AtomicInteger requestCounter, CommunicationLog communicationLog,
-                          HttpHeaders defaultHeaders, AccessTokens accessTokens) {
+    public FhirHttpClient(@Nonnull HttpTransport transport, @Nonnull AtomicInteger requestCounter,
+                          @Nonnull CommunicationLog communicationLog, @Nullable HttpHeaders defaultHeaders,
+                          @Nullable AccessTokens accessTokens) {
         this.transport = transport;
         this.requestCounter = requestCounter;
         this.communicationLog = communicationLog;
@@ -47,7 +50,8 @@ public final class FhirHttpClient {
      *
      * @throws ExchangeFailedException if no response was received; the request is logged before
      */
-    public Exchange send(FhirRequest request) {
+    @Nonnull
+    public Exchange send(@Nonnull FhirRequest request) {
         String requestId = "REQ-%04d".formatted(requestCounter.incrementAndGet());
         FhirRequest sent;
         try {
@@ -108,6 +112,7 @@ public final class FhirHttpClient {
             this.requestId = requestId;
         }
 
+        @Nonnull
         public String requestId() {
             return requestId;
         }

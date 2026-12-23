@@ -12,3 +12,9 @@ validator_cli.jar
 .idea/
 .vscode/
 .DS_Store
+
+# The front end (testrunner-workbench-ui): Node is installed into the module by the build, the packages by npm ci, and the
+# types of the API are generated from openapi.yaml
+node_modules/
+/testrunner-workbench-ui/node/
+/testrunner-workbench-ui/src/api/schema.d.ts

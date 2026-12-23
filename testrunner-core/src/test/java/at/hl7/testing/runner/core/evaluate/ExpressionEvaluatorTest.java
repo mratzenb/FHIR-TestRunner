@@ -49,6 +49,17 @@ class ExpressionEvaluatorTest {
     }
 
     @Test
+    void anElementWithoutAValueThatTheEngineReportsAsNullIsTheTextNull() {
+        answer = java.util.Collections.singletonList(null);
+
+        Evaluation evaluation = evaluator.evaluate(EvaluationKind.FHIRPATH, PATIENT, "Patient.text.div");
+
+        // what an assertion sees of the narrative in R5 (found by the server lab), not an exception
+        assertThat(evaluation.succeeded()).isTrue();
+        assertThat(evaluation.values()).containsExactly(new EvaluatedValue("string", "null"));
+    }
+
+    @Test
     void nothingFoundIsAResultNotAnError() {
         Evaluation evaluation = evaluator.evaluate(EvaluationKind.FHIRPATH, PATIENT, "Patient.gender");
 

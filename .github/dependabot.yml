@@ -15,12 +15,38 @@ updates:
       hapi-fhir:
         patterns: ["ca.uhn.hapi.fhir:*"]
       maven-plugins:
-        patterns: ["org.apache.maven.plugins:*", "org.jacoco:*", "org.cyclonedx:*", "org.codehaus.mojo:*"]
+        patterns: ["org.apache.maven.plugins:*", "org.jacoco:*", "org.cyclonedx:*", "org.codehaus.mojo:*", "com.github.eirslett:*"]
     ignore:
       # a major Spring Boot or HAPI FHIR version is a decision of its own, not a routine update
       - dependency-name: "org.springframework.boot:*"
         update-types: ["version-update:semver-major"]
       - dependency-name: "ca.uhn.hapi.fhir:*"
+        update-types: ["version-update:semver-major"]
+
+  # the front end of the workbench (ADR-0029): its own npm project, built from the committed package-lock.json
+  - package-ecosystem: npm
+    directory: /testrunner-workbench-ui
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      lit:
+        patterns: ["lit", "lit-*", "@lit/*"]
+      codemirror:
+        patterns: ["@codemirror/*", "@lezer/*"]
+      build-tools:
+        patterns: ["vite", "vitest", "typescript", "typescript-eslint", "eslint", "@eslint/*", "globals", "jsdom", "openapi-typescript", "@cyclonedx/*"]
+    ignore:
+      # a major version of Lit, CodeMirror or Vite is a decision of its own, like Spring Boot and HAPI FHIR; TypeScript stays
+      # below the version typescript-eslint and openapi-typescript support
+      - dependency-name: "lit"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@codemirror/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "vite"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions

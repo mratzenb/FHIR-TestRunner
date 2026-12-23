@@ -5,6 +5,7 @@ import at.hl7.testing.runner.core.model.Body;
 import at.hl7.testing.runner.core.model.HttpMethod;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.Nonnull;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,7 +42,7 @@ public final class AccessTokens {
     /** When the token is renewed, {@code null} for a token without expiry. */
     private Instant renewAt;
 
-    public AccessTokens(OAuth2Config config, HttpTransport transport, Clock clock) {
+    public AccessTokens(@Nonnull OAuth2Config config, @Nonnull HttpTransport transport, @Nonnull Clock clock) {
         this.config = config;
         this.transport = transport;
         this.clock = clock;
@@ -52,6 +53,7 @@ public final class AccessTokens {
      *
      * @throws IOException if the token endpoint gives no token; the message names the endpoint and its answer
      */
+    @Nonnull
     public synchronized String token() throws IOException {
         if (token == null || (renewAt != null && !clock.instant().isBefore(renewAt))) {
             fetch();

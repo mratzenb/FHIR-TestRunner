@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>at.hl7.testing</groupId>
+        <artifactId>testrunner-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>testrunner-workbench-ui</artifactId>
+    <name>TestRunner :: Workbench :: UI</name>
+    <description>The front end of the workbench (ADR-0028, ADR-0029): an npm project – TypeScript, Lit, CodeMirror 6, Vite –
+        built by Maven into META-INF/resources of this jar, which Spring Boot serves. No Java. Node is installed into the
+        module by frontend-maven-plugin; -Dfrontend.skip=true skips every front-end step (the jar then has no UI).</description>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>com.github.eirslett</groupId>
+                <artifactId>frontend-maven-plugin</artifactId>
+                <configuration>
+                    <skip>${frontend.skip}</skip>
+                    <nodeVersion>${node.version}</nodeVersion>
+                    <nodeDownloadRoot>${node.download.root}</nodeDownloadRoot>
+                    <npmRegistryURL>${npm.registry}</npmRegistryURL>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>install-node</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>install-node-and-npm</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <!-- from the committed package-lock.json; no install scripts, they are code from the network -->
+                        <id>npm-ci</id>
+                        <phase>generate-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>ci --ignore-scripts</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- the API's types are generated from openapi.yaml first, so a change of the contract that
+                             this front end does not follow breaks its compile -->
+                        <id>npm-typecheck</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run typecheck</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-lint</id>
+                        <phase>process-resources</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run lint</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- the bundle, into target/classes/META-INF/resources, then a check that it fits the CSP -->
+                        <id>npm-build</id>
+                        <phase>compile</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run build</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>npm-test</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <!-- the plugin skips an execution in the test phase with -DskipTests, as the Java tests are -->
+                            <arguments>run test</arguments>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <!-- the front end's software bill of materials: only what the bundle ships (omit dev), as
+                             pkg:npm identifiers; in the jar as META-INF/bom-npm.json (ADR-0029) -->
+                        <id>npm-sbom</id>
+                        <phase>prepare-package</phase>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>run sbom</arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

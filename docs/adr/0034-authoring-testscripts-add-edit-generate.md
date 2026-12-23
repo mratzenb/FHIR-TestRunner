@@ -146,3 +146,11 @@ from what the runner does today:
 
 When this is designed, the decision goes into its own ADR; the phase table of
 [ADR-0028](0028-workbench-vision-and-scope.md) already names it as part of P2.
+
+## Update 2026-12: P1 – the assertion preview in the explorer
+*Assertion preview* is in the explorer (`Explorer.preview`, `POST /explore/assertion-previews`), and answers the open point about its
+shape: the request is **the JSON of `test.action.assert` of the version**, which is wrapped into a TestScript of that version, read by
+the version's reader (so what is accepted is what the runner accepts, and what it ignores is said) and decided by `AssertionPreview` –
+`pass`, `fail` with the engine's message, `error`, or a pass with a warning. An assertion with a variable (`${id}`) is an `error` that
+says a run supplies it; `validateProfileId` is *not validated* until the explorer has a validator (P2). Fixtures to refer to
+(`sourceId`) are not offered yet. The page tries an assertion as it is typed, against the response of the last request.

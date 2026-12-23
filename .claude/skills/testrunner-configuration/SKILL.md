@@ -102,6 +102,13 @@ Dev configs in `config/`: `dev-r4.yml`, `dev-r5.yml`, `dev-all.yml` (samples + r
 parallelism 4, R5 on `:8081`, second R4 for destination 2 on `:8082`), `negative-control.yml` (expected FAIL). All take `validator-jar: ${VALIDATOR_JAR:validator_cli.jar}`,
 `mode: server`, `output-dir: target/testrunner-results`.
 
+## The workbench's own properties (`workbench.*`, `testrunner-workbench-web`)
+Bound by `WorkbenchProperties` (a record, `@ConfigurationProperties("workbench")`), not by `testrunner.*`: `workspace` (`--workspace=<dir>`), `token`,
+`allow-remote`, `allowed-hosts`, `packages.{cache-dir,registry,ci-build}`, `http.{connect-timeout,request-timeout}`, `redact-headers`,
+`evaluation.{timeout,threads,max-values,max-characters,max-body-shown}`; plus Boot's `server.address` (default `127.0.0.1`, anything else refused
+unless `allow-remote` + a token) and `server.port` (`8100`). Servers, IG entries and suites are **not** properties: they are in the workspace's
+`.workbench/workbench.yml` (skill `testrunner-workbench`). Reference: `docs/configuration.md#workbench`.
+
 ## Adding a setting
 
 1. Record component in the right `*Config` record, as a **boxed** type (`Integer`, `Boolean`, `Duration`, …) so that

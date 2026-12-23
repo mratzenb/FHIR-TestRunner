@@ -97,3 +97,22 @@ The runner already has the building blocks: header redaction in the communicatio
   that contains a header of a server; the served `index.html` with a nonce that differs on every response, and a built front end
   with no inline script.
 * Open points: whether the token should also be accepted as a bearer header for scripts; the lifetime of the cookie.
+
+## Update 2026-12: P1 – what is implemented, and tested
+Loopback and the start check (`SecurityStartupCheck`, `StartupTest`: another address is refused unless `workbench.allow-remote=true`
+with a fixed token); the access token (`AccessToken`, 256 bits, constant-time compare; a configured one needs 8 characters of
+`A-Za-z0-9._~-`, because it is a cookie value) and the printed link (a `GET` with `?token=` sets the cookie, `HttpOnly;
+SameSite=Strict` – `Secure` where the request is – and redirects without the token; only a `GET` is honoured); `Host` and `Origin`
+(`SecurityFilter`, with raw sockets in `SecurityTest`: other hosts, `Origin: null`, a preflight; no CORS header is ever sent); the
+headers and the CSP of every response; `index.html` by `IndexController` with a nonce per response (`SecurityTest`: it differs, it is in
+the header and the `<meta>`, no `unsafe-inline`); requests only to configured servers by a path below the base, no redirect followed,
+a link below the base accepted, `..`, another host, `//host`, a backslash or a space refused before anything is sent (`ExplorerTest`);
+credentials as references, a plain credential refused without repeating it, nothing secret in the workspace file, the log or any
+response, headers masked in what the API returns (`ExplorerTest`, `ApiTest`); `Workspace.resolveInside` (`..`, an absolute path and a
+link out of the workspace – `WorkspaceTest`), which the entries of IGs and suites use for the relative paths they store; no URL as an IG
+source; evaluation bounded (`BoundedEvaluatorTest`). The front end shows bodies as text only, and `check-dist.mjs` fails the build if
+the bundle needs an inline script, an inline `style` or `eval`.
+
+* **Later phases:** writing TestScripts and fixtures (the rest of "files only below the workspace"), generators, the run and its
+  report frame. The package archive guard is the core's (`PackageResolver`), unchanged.
+* **Open points as decided for now:** a bearer header for scripts is not accepted; the cookie is a session cookie.

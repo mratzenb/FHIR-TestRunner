@@ -135,3 +135,22 @@ the IG.
   wins over a package id; URLs are not a source (as decided).
 * **Nothing about an IG is built in**: the tests use two IGs of their own (`example.ig`, `other.ig`), and a test scans the `ig` package
   for AT Core names. Open as decided: indexing XML, a negative control per IG, profile coverage (P2).
+
+## Update 2026-12: P1 – entries, check, profiles, binding and the server comparison
+`IgEntries` and `Suites` (`workbench.ig`, `workbench.suite`), the pages *IGs* and *Suites*. As decided, with these details:
+
+* *Check* is `core.ig` unchanged, one `ImplementationGuides` per call (it is not thread-safe) and resolutions one after another; the
+  answer (`IgCheck`) has the kind, the version found and asked for, the origin, the checksum state (`verified`, `absent`, `not-checked`),
+  `moving`, the dependencies with how each resolved, the FHIR versions, the number of profiles and `notIndexed`, **problems** (what keeps
+  a suite from running) and **warnings** (no checksum, a reference that moves with what it is today, a local copy that can drift, an
+  entry or a suite for another FHIR version, a dependency left to the validator). `GET …/profiles` lists the profiles.
+* **Binding** is `PUT /suites/{name}/igs` (or the `igs` of the suite): an IG that cannot be resolved is bound too – the suite then shows
+  the problem and does not run. `GET …/igs` resolves them and adds the problems of the IGs together (another FHIR version, a canonical
+  URL two of them define) and **what a run costs**, said before it starts: a managed validator for that version and that list of IGs, 5–7 s
+  and about 1 GB.
+* **The server comparison** is in *Check* of a server, for each suite that uses it and has IGs: *declared, no IG of the suite defines
+  it* – the profiles the server declares (`rest.resource.profile`, `supportedProfile`) – and *defined by an IG, not declared*, which
+  lists only profiles of resources (`kind` resource, derivation `constraint`), so that the types and extensions of an IG do not drown
+  the rest. Information, never a block.
+* The services and the tests name no IG; `NoParticularIgTest` (twice) scans what ships, and the tests use `example.ig` and `other.ig`.
+* Profile coverage and the validation of fixtures are P2; the effective configuration of a run is P3.

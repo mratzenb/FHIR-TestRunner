@@ -48,13 +48,19 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage
-          path: testrunner-app/target/site/jacoco-aggregate/
+          path: |
+            testrunner-app/target/site/jacoco-aggregate/
+            testrunner-workbench-web/target/site/jacoco-aggregate/
           retention-days: 14
-      - name: Keep the software bill of materials
+      # the runner's, the workbench's Java libraries and the workbench's front-end libraries (pkg:npm, ADR-0029)
+      - name: Keep the software bills of materials
         uses: actions/upload-artifact@v7
         with:
           name: sbom
-          path: testrunner-app/target/bom.*
+          path: |
+            testrunner-app/target/bom.*
+            testrunner-workbench-web/target/bom.*
+            testrunner-workbench-ui/target/classes/META-INF/bom-npm.json
           retention-days: 14
       - name: Keep the test reports
         if: failure()

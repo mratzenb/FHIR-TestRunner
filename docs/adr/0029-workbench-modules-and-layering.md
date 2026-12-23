@@ -147,3 +147,28 @@ flowchart BT
   distribution have to exist, and the properties above name them; where **`openapi.yaml`** lives so that the web module's contract
   test and the front end's type generation can both read it without a cycle between the two modules; how the front end is
   developed (`vite` proxies `/api`, [ADR-0031](0031-workbench-security.md) says how without loosening the server).
+
+## Update 2026-12: P1 – the three modules
+* **As decided**, with these details. `testrunner-workbench` depends on the core only (`validation-cli` joins when validators are used,
+  P2), so the table above is ahead of the code by one line. Packages: `workbench` (`Workbench`, the services wired on one workspace),
+  `.common` (`WorkbenchException` with a *kind* per problem type, `Identifiers`, `References`), `.workspace` (`Workspace`,
+  `WorkbenchStore` and the **persisted records** – kept here so that `.server`, `.ig` and `.suite` do not depend on each other in a
+  cycle), `.server`, `.ig`, `.suite`, `.explore`. The IG service is `IgEntries`, not `ImplementationGuides`, which the core's class
+  of that name would hide. The package dependencies are checked for cycles.
+* **`WorkbenchArchitectureTest`** is in `testrunner-workbench-web` (it sees every workbench class): the services use no Spring,
+  servlet or HAPI class and only the core API; Spring MVC and servlet types only in `workbench.web`; nothing of the existing modules
+  knows the workbench; controllers do not touch the core or the store; every public type declares nullness
+  ([ADR-0017](0017-nullness.md)). The core API list is repeated there, with a comment, not shared – `testrunner-test-support`
+  does not see the core. The explorer needed three more types in it: `FhirHttpClient`, `CommunicationLog` and `AccessTokens`
+  (declared in `ArchitectureTest` of the app too).
+* **`openapi.yaml`** lives in the web module (`src/main/resources/workbench/`); the front end's `npm run generate` reads it by a
+  relative path, so there is no Maven cycle (the open point of this ADR). `OpenApiContractTest` checks the routes in both
+  directions and every record against its schema.
+* **The front end** follows this ADR: `frontend-maven-plugin` 2.0.2 installs the Node of `node.version` (root POM) into the module,
+  `npm ci --ignore-scripts`, typecheck (after generating the types), lint, `vite build`, `scripts/check-dist.mjs` (no inline script, no
+  `style` attribute, the nonce placeholder, no `eval`), Vitest, the SBOM; `-Dfrontend.skip=true` skips it all, `-DskipTests` the tests.
+  Lit 3, CodeMirror 6, Vite 8, Vitest 5, ESLint 10; **TypeScript 5.9**, because `typescript-eslint` and `openapi-typescript` support
+  nothing newer (Dependabot ignores a major). The lockfile names `https://registry.npmjs.org/` only (a lint step checks it: generated
+  through a mirror it would name the mirror). Dependabot has an `npm` entry with the groups of this ADR; the CI keeps the SBOMs of the
+  runner, of the workbench's Java libraries and of its npm libraries (`bom-npm.json`, in the UI jar). Behind a proxy that intercepts
+  TLS the JVM may not trust `nodejs.org`: `node.download.root` takes a mirror (the open point about mirrors, answered with a property).

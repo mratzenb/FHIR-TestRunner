@@ -27,6 +27,31 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **The workbench, phase P1: Explore** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); three new modules, nothing
+  of the runner or its images changes – the CLI and the container images get no web dependency):
+  * **`testrunner-workbench`** (the services, no Spring, no HTTP server): servers, IG entries and suites of a *workspace*
+    (`<workspace>/.workbench/workbench.yml`, plain YAML, written atomically, unknown sections kept) and the **explorer**: send a
+    request to a configured server through the runner's own client and communication log, evaluate FHIRPath, JSONPath or XPath on
+    the response as an assertion does (bounded: time limit, pool, result size; with notes for what the server lab found), and
+    preview what the runner would decide about an assertion – read by the FHIR version's reader, decided by `AssertionPreview`.
+    IG entries are resolved as a run does (`core.ig`), listed with the profiles they define and bound to suites; *Check* of a
+    server reads its CapabilityStatement and sets what it declares against the IGs of the suites that use it
+    ([ADR-0032](docs/adr/0032-workspace-and-server-configuration.md), [ADR-0036](docs/adr/0036-implementation-guides-and-profiles-in-the-workbench.md)).
+  * **`testrunner-workbench-web`**: REST under `/api/v1` with problem details and an `openapi.yaml` that a test keeps in step with
+    the controllers and the records, and the security of a local tool
+    ([ADR-0031](docs/adr/0031-workbench-security.md)): loopback only (another address is refused at start), a token per start
+    printed as a link, `Host` and `Origin` checked, a strict CSP with a nonce for `index.html`, requests only to configured servers
+    by a path below the base (no redirect followed), credentials only as references to environment variables, headers that carry
+    credentials masked in every exchange. Executable jar `testrunner-workbench-web-<version>-exec.jar`
+    (`--workspace=<dir>`, `--server.port`, `workbench.token`; `workbench.*` properties: [configuration](docs/configuration.md#workbench)).
+  * **`testrunner-workbench-ui`**: the front end – an npm project (TypeScript, Lit, CodeMirror 6, Vite; Vitest, ESLint), built by
+    `mvn verify` with a Node that Maven installs into the module (`node.version`, `node.download.root`, `npm.registry` properties;
+    `-Dfrontend.skip=true` skips it). Types of the API are generated from `openapi.yaml`; a check fails the build if the bundle
+    would need an inline script or `eval`. Pages: Explore, Servers, IGs, Suites.
+  * Core, additive: `HttpHeaders.redacted(...)` (one place that masks `Bearer abc` as `Bearer ***`, which the communication log and
+    the workbench share); `FhirHttpClient`, `CommunicationLog` and `AccessTokens` are core API now (their public signatures
+    declare nullness). Found and fixed on the way: `ExpressionEvaluator` threw a `NullPointerException` for an element the engine
+    reports as `null` – the R5 narrative `Patient.text.div`; it is the text `null`, as an assertion sees it.
 * **Foundations for a workbench** (phase P0 of [ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no UI, all additive,
   every piece tested, the [server lab](docs/wiki/server-lab.md) can use them):
   * **Validator attach mode** (`testrunner.validation.mode=attach`, [ADR-0035](docs/adr/0035-validating-testscripts-with-a-local-validator.md)):

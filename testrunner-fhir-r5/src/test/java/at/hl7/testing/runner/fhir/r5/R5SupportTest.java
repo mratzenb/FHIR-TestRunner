@@ -273,6 +273,19 @@ class R5SupportTest {
     }
 
     @Test
+    void theNarrativeOfR5HasNoValueAndTheEvaluatorShowsItAsTheTextNullInsteadOfFailing() {
+        ExpressionEvaluator evaluator = new ExpressionEvaluator(support.fhirPath());
+        Body patient = Body.json("{\"resourceType\":\"Patient\",\"text\":{\"status\":\"generated\","
+                + "\"div\":\"<div xmlns=\\\"http://www.w3.org/1999/xhtml\\\">Generated Narrative</div>\"}}");
+
+        Evaluation div = evaluator.evaluate(EvaluationKind.FHIRPATH, patient, "Patient.text.div");
+
+        // found by the server lab (ADR-0027): R5 gives no value for the narrative, an assertion on it sees 'null'
+        assertThat(div.succeeded()).isTrue();
+        assertThat(div.values()).containsExactly(new EvaluatedValue("string", "null"));
+    }
+
+    @Test
     void theEngineOfTheVersionRejectsOfTypeAndTheEvaluatorSaysSoInsteadOfFindingNothing() {
         ExpressionEvaluator evaluator = new ExpressionEvaluator(support.fhirPath());
         Body patient = Body.json("{\"resourceType\":\"Patient\",\"name\":[{\"family\":\"Bucher\"}]}");

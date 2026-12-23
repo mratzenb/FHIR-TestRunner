@@ -29,6 +29,9 @@
         <module>testrunner-validation-cli</module>
         <module>testrunner-spring-boot-autoconfigure</module>
         <module>testrunner-app</module>
+        <module>testrunner-workbench</module>
+        <module>testrunner-workbench-ui</module>
+        <module>testrunner-workbench-web</module>
         <module>testrunner-server-lab</module>
     </modules>
 
@@ -45,8 +48,19 @@
         <!-- Not managed by the BOMs above -->
         <archunit.version>1.5.1</archunit.version>
 
+        <!-- The front end (testrunner-workbench-ui, ADR-0029): the Node it is built with, where that comes from, and a
+             switch that skips its steps for Java-only work (-Dfrontend.skip=true; the jar then has no UI). Node is
+             installed into the module by frontend-maven-plugin, so nothing has to be installed beforehand. The one version
+             Dependabot cannot raise: move it by hand, as Java 25 is. -->
+        <node.version>v26.15.1</node.version>
+        <node.download.root>https://nodejs.org/dist/</node.download.root>
+        <!-- an npm registry or mirror for `npm ci`; empty = the registry of the user's or the CI's npm configuration -->
+        <npm.registry></npm.registry>
+        <frontend.skip>false</frontend.skip>
+
         <!-- Plugin versions (an imported BOM manages dependencies, never plugins, so each plugin is here) -->
         <cyclonedx-maven-plugin.version>2.9.3</cyclonedx-maven-plugin.version>
+        <frontend-maven-plugin.version>2.0.2</frontend-maven-plugin.version>
         <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
         <license-maven-plugin.version>2.10.1</license-maven-plugin.version>
         <maven-clean-plugin.version>3.5.0</maven-clean-plugin.version>
@@ -94,6 +108,16 @@
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>testrunner-spring-boot-autoconfigure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>testrunner-workbench</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>testrunner-workbench-ui</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -155,6 +179,11 @@
                     <groupId>org.cyclonedx</groupId>
                     <artifactId>cyclonedx-maven-plugin</artifactId>
                     <version>${cyclonedx-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>com.github.eirslett</groupId>
+                    <artifactId>frontend-maven-plugin</artifactId>
+                    <version>${frontend-maven-plugin.version}</version>
                 </plugin>
                 <plugin>
                     <groupId>org.codehaus.mojo</groupId>

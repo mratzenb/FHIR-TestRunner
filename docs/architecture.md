@@ -90,10 +90,16 @@ A FHIR version is a leaf module next to its siblings; adding R6 adds one box and
 | `testrunner-validation-cli` | `ProfileValidator`s running the HL7 Validator CLI: one process per validation, long-running validator servers, or a validator server that is already running (`validation.mode`) | core |
 | `testrunner-spring-boot-autoconfigure` | The pre-defined Spring configuration: binds `testrunner.*` to `RunConfiguration` and wires a `TestRunner` | core, Spring Boot (validation-cli optional) |
 | `testrunner-app` | Spring Boot CLI application, the executable jar, end-to-end ITs and architecture rules | all of the above |
+| `testrunner-workbench` | The services of the workbench ([ADR-0028](adr/0028-workbench-vision-and-scope.md)): servers, IG entries and suites of a workspace, and the explorer – send a request, evaluate an expression, preview an assertion. Calls the engine, the evaluators and the IG API of the core, copies none of them. No Spring, no HTTP server | core (the FHIR versions at run time) |
+| `testrunner-workbench-web` | The workbench as an application: REST under `/api/v1` with an `openapi.yaml`, the security of a local tool, the Spring configuration of the services, the executable jar | workbench, autoconfigure, the version modules and the UI at run time |
+| `testrunner-workbench-ui` | The workbench's front end: an npm project (TypeScript, Lit, CodeMirror 6, Vite) built by Maven into the jar; no Java | – (its contract is `openapi.yaml`) |
 | `testrunner-test-support` | Test doubles in `src/test/java`, published as test-jar (classifier `tests`): in-memory FHIR server, fake validator jar and server, fake package server, access to `testdata/`. Used in test scope only (enforced) | Jackson, Jetty – not core, so every module, core included, can use it in tests |
 
 The boundaries are enforced by `ArchitectureTest` (ArchUnit): the core must not use Spring, HAPI or any adapter;
-the version modules must not know each other; `fhir-hapi` must not use version-specific HAPI packages. The compiler
+the version modules must not know each other; `fhir-hapi` must not use version-specific HAPI packages. The workbench modules
+have an architecture test of their own (`WorkbenchArchitectureTest` in `testrunner-workbench-web`, which sees them all): the services
+use no Spring, servlet or HAPI class and only the core API (the same list as `ArchitectureTest`), Spring MVC stays in
+`workbench.web`, nothing of the other modules knows the workbench, and the CLI and its images carry no web dependency. The compiler
 sees only Java SE (`--limit-modules java.se`), so no code uses `com.sun.*` or other JDK-specific APIs; the enforcer
 plugin keeps `testrunner-test-support` in test scope.
 

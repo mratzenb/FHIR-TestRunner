@@ -94,3 +94,21 @@ but its folders and the shared validators suggest one run at a time for one pers
   generator declares is part of that contract, so a form for a library the front end has never seen needs no front-end change.
 * Open points: whether OpenAPI is written by hand or generated from the controllers (hand-written is the default here, to keep
   one more library out); paging of the run list; how long the event stream of a finished run is kept (the folder is the record).
+
+## Update 2026-12: P1 – the resources that exist
+`/workbench`, `/servers[/{id}][/check]`, `/igs[/{id}][/check|/profiles]`, `/suites[/{name}][/igs]`, `/explore/requests`,
+`/explore/exchanges/{id}[/raw]`, `/explore/evaluations`, `/explore/assertion-previews` – in `openapi.yaml`, with `OpenApiContractTest`.
+As decided, with these details:
+
+* **Problem types** are `urn:testrunner:problem:<kind>`; the framework's own problems (a body that is no JSON, an unknown path, a
+  wrong method) get a type too (`validation`, `not-found`, `http-405`). Status: `validation`, `path-outside-workspace` and
+  `request-outside-server` 400, `not-found` 404, `conflict` 409, `server-unreachable` 502 (with the `requestId`, so the request that
+  failed can be read from the communication log), `evaluation-timeout` 422, `evaluation-busy` 503. Optional values are absent, not
+  `null`.
+* **`GET /workbench`** is new: the FHIR versions that have a module and the headers that are secret, for the front end's forms.
+* **`…/raw`** answers with JSON (`request`, `response`, `error` as text), read from the communication log of the session – also for an
+  exchange that is no longer in memory; `GET /explore/exchanges/{id}` knows the last 200 of the session. Request ids are unique within a
+  session (the folder of one start), not across starts.
+* **The assertion of a preview** is the JSON of `TestScript.test.action.assert` in the FHIR version, read by that version's reader
+  (the answer of the open point of [0034](0034-authoring-testscripts-add-edit-generate.md)); an evaluation says which engine it used.
+* Not yet: `validate` of an exchange, `/suites/{s}/testscripts`, generators, drafts, validators, runs and every event stream (P2, P3).

@@ -1,6 +1,6 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+**Status: proposed; P0 and P1 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
 the [server lab](0027-server-lab-module.md).
 
 ## Context
@@ -66,7 +66,7 @@ Two things are certain to change, and the design must not stand in their way:
   | Phase | Delivers | Needs |
   |---|---|---|
   | P0 Foundations – **implemented 2026-12** ([note](#update-2026-12-p0-foundations-are-implemented)) | no UI: the core API additions (evaluation, exchanges, events, **IG resolution and inspection**), the TestScript encoder for R4 and R5, the validator attach mode; all tested, the lab can use them | – |
-  | P1 Explore | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
+  | P1 Explore – **implemented 2026-12** ([note](#update-2026-12-p1-explore-is-implemented)) | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
   | P2 Author | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, to be designed in an ADR of its own before P2 starts ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
   | P3 Run | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md); the effective configuration with the IGs of every run | P1 |
   | P4 More | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image | P2, P3 |
@@ -130,3 +130,29 @@ three workbench modules in P1, when something needs them), and all of it is addi
   (`ArchitectureTest`); the new public types declare `@Nonnull`/`@Nullable` ([ADR-0017](0017-nullness.md)).
 * Found on the way, fixed because it is tightly coupled: `TestScript.id` of the model carried HAPI's `TestScript/<id>`; it is the
   logical id now, which the encoder's round trip needs.
+
+## Update 2026-12: P1 Explore is implemented
+The three modules exist and are tested: `testrunner-workbench` (the services), `testrunner-workbench-web` (REST, security, the executable
+jar) and `testrunner-workbench-ui` (the npm project, built by Maven). Everything of P1's row is there, in the browser too:
+
+| P1 item | Where | Decided in |
+|---|---|---|
+| servers: profiles, *Check* | `workbench.server` (`ServerProfiles`), page *Servers* | [0032](0032-workspace-and-server-configuration.md) |
+| requests and exchanges | `workbench.explore.Explorer`, `ServerConnection` (the runner's `FhirHttpClient` and communication log) | [0030](0030-workbench-api-and-live-events.md), [0031](0031-workbench-security.md) |
+| live evaluation | `Explorer.evaluate` (`ExpressionEvaluator`, bounded), notes in `evaluation-notes.json`; the page debounces and drops answers of earlier expressions | [0033](0033-fhir-version-and-testscript-encoder.md) |
+| assertion preview | `Explorer.preview` (the version's reader, `AssertionPreview`) | [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| IG entries, check, profile list, binding to suites | `workbench.ig` (`IgEntries`), `workbench.suite` (`Suites`), pages *IGs* and *Suites* | [0036](0036-implementation-guides-and-profiles-in-the-workbench.md) |
+
+* **Left for later, on purpose:** importing a runner configuration ([0032](0032-workspace-and-server-configuration.md), *importing is
+  reading*); validators and `POST …/validate` (they need `validation-cli` – the dependency joins the services in P2, when it is used);
+  the TestScripts of a suite (`…/testscripts`, P2); events and runs (P3). **The lab still calls `Probe` and `LabScript`**; moving it onto
+  `ExpressionEvaluator`, `AssertionPreview` and the services is still to do – the explorer's tests pin the same findings (the notes name
+  the lab tests that pin them), so nothing is lost meanwhile, but there are two implementations of the lab's `Probe` until it is done.
+* **Found on the way, fixed because it is tightly coupled:** `ExpressionEvaluator` threw a `NullPointerException` for an element the
+  engine reports as `null` (the R5 narrative `Patient.text.div`, which the lab pinned); it is the text `null` now, as an assertion
+  sees it. The module work needs two additive things of the core: `HttpHeaders.redacted` (one place that masks `Bearer abc`, shared by
+  the communication log and the API) and `FhirHttpClient`, `CommunicationLog` and `AccessTokens` in the core API list.
+* **Verified in a browser** (Chrome, headless) against the executable jar under the strict CSP: the printed link, a server added and
+  checked, a request, CodeMirror showing the response, an expression and an assertion evaluated as typed, an IG folder added and
+  checked, a suite bound to it – with no CSP violation and no console error.
+

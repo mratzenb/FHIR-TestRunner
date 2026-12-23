@@ -1,0 +1,964 @@
+openapi: 3.0.3
+info:
+  title: FHIR TestScript Runner workbench API
+  version: v1
+  description: |
+    The API of the workbench (ADR-0030), the contract between `testrunner-workbench-web` and `testrunner-workbench-ui`.
+    P1 – Explore: servers, IG entries and their binding to suites, and exploring a server.
+
+    * Errors are problem details (RFC 9457) with a stable `type` per kind, `urn:testrunner:problem:<kind>`.
+    * Nothing secret is ever returned: a header that carries credentials, and the OAuth2 client secret, are references to
+      environment variables (`${NAME}`), and the headers named in `redactHeaders` are masked in every exchange
+      (`Bearer ***`).
+    * Optional values are absent, not `null`.
+    * The access token of the start is the cookie `workbench-token`, set by the link the workbench prints.
+
+    This file is the contract: a test checks that every mapped route is in it and the reverse, and that the schemas
+    have the properties of the records the controllers use. The front end's TypeScript types are generated from it.
+servers:
+  - url: /api/v1
+security:
+  - cookieAuth: []
+tags:
+  - name: workbench
+  - name: servers
+  - name: igs
+  - name: suites
+  - name: explore
+
+paths:
+  /workbench:
+    get:
+      tags: [workbench]
+      operationId: getWorkbench
+      summary: What the front end needs to know about the workbench it talks to
+      responses:
+        '200':
+          description: The workbench
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Info'}
+
+  /servers:
+    get:
+      tags: [servers]
+      operationId: listServers
+      summary: The server profiles of the workspace
+      responses:
+        '200':
+          description: The profiles
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/ServerProfile'}
+    post:
+      tags: [servers]
+      operationId: createServer
+      summary: Add a server profile; one without an id gets one made from its name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServerProfile'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /servers/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [servers]
+      operationId: getServer
+      summary: A server profile
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerProfile'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [servers]
+      operationId: updateServer
+      summary: Replace a server profile; the id cannot change, the last check is kept
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ServerProfile'}
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerProfile'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [servers]
+      operationId: deleteServer
+      summary: Delete a server profile that no suite uses
+      responses:
+        '204':
+          description: Deleted
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /servers/{id}/check:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [servers]
+      operationId: checkServer
+      summary: Read the server's CapabilityStatement and set it against the IGs of the suites that use it
+      description: |
+        Sends `GET [base]/metadata`. The FHIR version, the software, the resource types and the profiles the server declares
+        are shown against the IGs of the suites that use the server, as information – never as a block. The result is kept
+        as the profile's last check, and the version found is the profile's if it had none.
+      responses:
+        '200':
+          description: What the server answered, and what was found in it
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ServerCheck'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+
+  /igs:
+    get:
+      tags: [igs]
+      operationId: listIgs
+      summary: The IG entries of the workspace
+      responses:
+        '200':
+          description: The entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/IgEntry'}
+    post:
+      tags: [igs]
+      operationId: createIg
+      summary: Add an IG entry; one without an id gets one made from its name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IgEntry'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IgEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /igs/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [igs]
+      operationId: getIg
+      summary: An IG entry
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IgEntry'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [igs]
+      operationId: updateIg
+      summary: Replace an IG entry; the id cannot change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IgEntry'}
+      responses:
+        '200':
+          description: The entry
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IgEntry'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [igs]
+      operationId: deleteIg
+      summary: Delete an IG entry that no suite uses
+      responses:
+        '204':
+          description: Deleted
+        '404': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /igs/{id}/check:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    post:
+      tags: [igs]
+      operationId: checkIg
+      summary: Resolve the IG as a run would, and say what was found
+      description: |
+        Resolving downloads a package that is not in the package cache from the configured registry or CI build server,
+        verified against the registry's checksum where it gives one – the same code a run uses. A problem of the IG is part
+        of the answer, not an error of the request.
+      responses:
+        '200':
+          description: What resolving found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IgCheck'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /igs/{id}/profiles:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [igs]
+      operationId: listIgProfiles
+      summary: The profiles the IG defines
+      responses:
+        '200':
+          description: The profiles, in the order of their files
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/IgProfileView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites:
+    get:
+      tags: [suites]
+      operationId: listSuites
+      summary: The suites in use
+      responses:
+        '200':
+          description: The suites; nothing is resolved here
+          content:
+            application/json:
+              schema:
+                type: array
+                items: {$ref: '#/components/schemas/SuiteView'}
+    post:
+      tags: [suites]
+      operationId: createSuite
+      summary: Add a suite; one without a name gets the name of its folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Suite'}
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SuiteView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '409': {$ref: '#/components/responses/Problem'}
+
+  /suites/{name}:
+    parameters:
+      - {$ref: '#/components/parameters/Name'}
+    get:
+      tags: [suites]
+      operationId: getSuite
+      summary: A suite
+      responses:
+        '200':
+          description: The suite
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SuiteView'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [suites]
+      operationId: updateSuite
+      summary: Replace a suite; the name cannot change
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Suite'}
+      responses:
+        '200':
+          description: The suite
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SuiteView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+    delete:
+      tags: [suites]
+      operationId: deleteSuite
+      summary: Delete a suite from the workspace (its folder is not touched)
+      responses:
+        '204':
+          description: Deleted
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /suites/{name}/igs:
+    parameters:
+      - {$ref: '#/components/parameters/Name'}
+    get:
+      tags: [suites]
+      operationId: getSuiteIgs
+      summary: The IGs bound to the suite, resolved as a run would
+      responses:
+        '200':
+          description: The IGs, what resolving each found, and what is wrong with them together
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SuiteIgs'}
+        '404': {$ref: '#/components/responses/Problem'}
+    put:
+      tags: [suites]
+      operationId: setSuiteIgs
+      summary: Replace the IGs bound to the suite
+      description: |
+        An IG that cannot be resolved is bound as well: the suite then shows the problem and does not run, as in the runner.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IgIds'}
+      responses:
+        '200':
+          description: The IGs, resolved
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/SuiteIgs'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /explore/requests:
+    post:
+      tags: [explore]
+      operationId: sendRequest
+      summary: Send a request to a configured server
+      description: |
+        A server id and a path relative to its base – never a URL (a link of a paged bundle is accepted if it is below the
+        base of that server). A redirect is shown, not followed. The exchange is written to the communication log of the
+        session like a run's.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ExploreRequest'}
+      responses:
+        '200':
+          description: The exchange
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExchangeView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '502': {$ref: '#/components/responses/Problem'}
+
+  /explore/exchanges/{id}:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [explore]
+      operationId: getExchange
+      summary: An exchange of this session, e.g. REQ-0007
+      responses:
+        '200':
+          description: The exchange
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ExchangeView'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /explore/exchanges/{id}/raw:
+    parameters:
+      - {$ref: '#/components/parameters/Id'}
+    get:
+      tags: [explore]
+      operationId: getRawExchange
+      summary: The bytes of an exchange as the communication log wrote them
+      responses:
+        '200':
+          description: request.http and response.http, with the headers that carry credentials masked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RawExchange'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /explore/evaluations:
+    post:
+      tags: [explore]
+      operationId: evaluate
+      summary: Evaluate an expression or path on a body, as an assertion or a variable does
+      description: |
+        FHIRPath by the engine of the FHIR version, JSONPath and XPath as the runner evaluates them. An expression that
+        cannot be evaluated is the result, with the reason – not an error of the request. An evaluation has a time limit
+        (`evaluation-timeout`) and a bounded pool (`evaluation-busy`), and its result is cut at a limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/EvaluationRequest'}
+      responses:
+        '200':
+          description: What the expression found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/EvaluationView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+  /explore/assertion-previews:
+    post:
+      tags: [explore]
+      operationId: previewAssertion
+      summary: What the runner would decide about an assertion on an exchange
+      description: |
+        The assertion is JSON as it is written in a TestScript of the version (`TestScript.test.action.assert`), read by
+        that version's reader and decided by the engine's own evaluation. An assertion with a variable is an `error`: a
+        preview cannot know what a run would put there.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AssertionPreviewBody'}
+      responses:
+        '200':
+          description: The verdict
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PreviewView'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+        '422': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: workbench-token
+      description: Set by opening the link the workbench prints at start (`/?token=…`).
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: {type: string}
+    Name:
+      name: name
+      in: path
+      required: true
+      schema: {type: string}
+
+  responses:
+    Problem:
+      description: |
+        A problem (RFC 9457). `type` is `urn:testrunner:problem:` and one of: validation, not-found, conflict,
+        server-unreachable, path-outside-workspace, request-outside-server, ig-unresolvable, evaluation-timeout,
+        evaluation-busy, workspace-invalid, internal, forbidden-host, forbidden-origin, unauthorized.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        problems:
+          type: array
+          description: One entry per thing that is wrong, for a `validation` problem
+          items: {type: string}
+        requestId:
+          type: string
+          description: The request id of the exchange that failed, for `server-unreachable`
+
+    Info:
+      type: object
+      required: [apiVersion, workspace, fhirVersions, redactHeaders]
+      properties:
+        apiVersion: {type: string}
+        workspace: {type: string}
+        fhirVersions:
+          type: array
+          description: The FHIR versions there is a module for, oldest first
+          items: {type: string}
+        redactHeaders:
+          type: array
+          description: The headers whose values are masked, and that a server profile may only set by a reference
+          items: {type: string}
+
+    ServerProfile:
+      type: object
+      required: [id, name, baseUrl, headers]
+      properties:
+        id:
+          type: string
+          description: Letters, digits, '.', '_' and '-'; empty when a profile is created, it is made from the name then
+        name: {type: string}
+        baseUrl: {type: string, example: 'http://localhost:8080/fhir'}
+        headers:
+          type: object
+          description: |
+            Sent with every request. A plain value, or a reference `${NAME}` to an environment variable – required for a
+            header that carries credentials, e.g. `Bearer ${FHIR_TOKEN}`.
+          additionalProperties: {type: string}
+        oauth2: {$ref: '#/components/schemas/OAuth2Profile'}
+        fhirVersion:
+          type: string
+          description: R4 or R5; found by Check if not set
+        note: {type: string}
+        lastCheck: {$ref: '#/components/schemas/LastCheck'}
+
+    OAuth2Profile:
+      type: object
+      required: [tokenUrl, clientId, clientSecret, clientAuthentication]
+      properties:
+        tokenUrl: {type: string}
+        clientId: {type: string}
+        clientSecret:
+          type: string
+          description: A reference to the environment variable that holds the secret, `${NAME}` – never the secret
+        scope: {type: string}
+        clientAuthentication:
+          type: string
+          enum: [BASIC, POST]
+
+    LastCheck:
+      type: object
+      required: [at, reachable, message]
+      properties:
+        at: {type: string, format: date-time}
+        reachable: {type: boolean}
+        fhirVersion: {type: string}
+        message: {type: string}
+
+    ServerCheck:
+      type: object
+      required: [server, status, resourceTypes, declaredProfiles, implementationGuides, suites, warnings, problems, exchangeId, checkedAt]
+      properties:
+        server: {type: string}
+        status:
+          type: integer
+          description: The HTTP status of the answer
+        fhirVersion:
+          type: string
+          description: R4 or R5, as the server reports it; absent if it reports none or one no module here knows
+        reportedFhirVersion: {type: string}
+        software: {type: string}
+        resourceTypes:
+          type: array
+          items: {type: string}
+        declaredProfiles:
+          type: array
+          description: rest.resource.profile and supportedProfile
+          items: {type: string}
+        implementationGuides:
+          type: array
+          items: {type: string}
+        suites:
+          type: array
+          description: The suites that use the server and have IGs, what their IGs define against what the server declares
+          items: {$ref: '#/components/schemas/SuiteComparison'}
+        warnings:
+          type: array
+          items: {type: string}
+        problems:
+          type: array
+          items: {type: string}
+        exchangeId:
+          type: string
+          description: To open the exchange in the explorer
+        checkedAt: {type: string, format: date-time}
+
+    SuiteComparison:
+      type: object
+      required: [suite, fhirVersion, igs, declaredNoIg, igNotDeclared, problems]
+      properties:
+        suite: {type: string}
+        fhirVersion: {type: string}
+        igs:
+          type: array
+          items: {type: string}
+        declaredNoIg:
+          type: array
+          description: Declared by the server, and no IG of the suite defines it
+          items: {type: string}
+        igNotDeclared:
+          type: array
+          description: Defined by an IG of the suite (a profile of a resource) and not declared by the server
+          items: {type: string}
+        problems:
+          type: array
+          items: {type: string}
+
+    IgEntry:
+      type: object
+      required: [id, name, source]
+      properties:
+        id:
+          type: string
+          description: Letters, digits, '.', '_' and '-'; empty when an entry is created, it is made from the name then
+        name: {type: string}
+        source: {$ref: '#/components/schemas/IgSource'}
+        fhirVersion:
+          type: string
+          description: R4 or R5; of a package it is the package's, declared for a folder or a file
+        note: {type: string}
+
+    IgSource:
+      type: object
+      description: Exactly one of `package` and `path`. A URL is not a source.
+      properties:
+        package:
+          type: string
+          description: A package with its version, e.g. `example.ig#2.1.x`, `#current`, `#dev`
+        path:
+          type: string
+          description: A folder or file; relative to the workspace if it is inside, else absolute
+
+    IgCheck:
+      type: object
+      required: [id, source, kind, checksum, moving, localCopy, resolved, date, fhirVersions, dependencies, profileCount, notIndexed, problems, warnings, usedBy]
+      properties:
+        id: {type: string}
+        source: {type: string}
+        kind:
+          type: string
+          enum: [package, folder, file, unknown]
+        name: {type: string}
+        requestedVersion: {type: string}
+        version: {type: string}
+        origin:
+          type: string
+          enum: [cache, registry, ci-build]
+        checksum:
+          type: string
+          description: |
+            verified; absent (downloaded, nothing to check it against – CI builds, a few old packages); not-checked (from
+            the cache, or a local copy)
+          enum: [verified, absent, not-checked]
+        moving:
+          type: boolean
+          description: Whether what was named can be something else tomorrow (2.1.x, current, dev)
+        localCopy: {type: boolean}
+        resolved: {type: boolean}
+        date: {type: string}
+        fhirVersions:
+          type: array
+          items: {type: string}
+        dependencies:
+          type: array
+          items: {$ref: '#/components/schemas/IgDependencyView'}
+        profileCount: {type: integer}
+        notIndexed:
+          type: array
+          description: Files that look like StructureDefinitions and could not be read, each with the reason
+          items: {type: string}
+        problems:
+          type: array
+          description: What keeps a suite that uses the IG from running
+          items: {type: string}
+        warnings:
+          type: array
+          items: {type: string}
+        usedBy:
+          type: array
+          items: {type: string}
+
+    IgDependencyView:
+      type: object
+      required: [name, version, requiredBy, status]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        requiredBy: {type: string}
+        status:
+          type: string
+          enum: [resolved, left-to-validator, unresolvable]
+        origin:
+          type: string
+          enum: [cache, registry, ci-build]
+        checksum:
+          type: string
+          enum: [verified, absent, not-checked]
+        problem: {type: string}
+
+    IgProfileView:
+      type: object
+      required: [url, file]
+      properties:
+        url: {type: string}
+        id: {type: string}
+        name: {type: string}
+        type: {type: string}
+        kind: {type: string}
+        derivation: {type: string}
+        version: {type: string}
+        file: {type: string}
+
+    Suite:
+      type: object
+      required: [name, path, fhirVersion, igs]
+      properties:
+        name:
+          type: string
+          description: Letters, digits, '.', '_' and '-'; empty when a suite is created, it is the name of its folder then
+        path:
+          type: string
+          description: The folder; relative to the workspace if it is inside, else absolute
+        fhirVersion:
+          type: string
+          description: AUTO, R4 or R5
+        igs:
+          type: array
+          description: The ids of the IG entries the suite uses, in this order
+          items: {type: string}
+        server:
+          type: string
+          description: The id of the server profile it runs against
+        note: {type: string}
+
+    SuiteView:
+      type: object
+      required: [name, path, exists, fhirVersion, igs]
+      properties:
+        name: {type: string}
+        path: {type: string}
+        exists: {type: boolean}
+        fhirVersion: {type: string}
+        igs:
+          type: array
+          items: {type: string}
+        server: {type: string}
+        note: {type: string}
+
+    IgIds:
+      type: object
+      required: [igs]
+      properties:
+        igs:
+          type: array
+          items: {type: string}
+
+    SuiteIgs:
+      type: object
+      required: [suite, fhirVersion, igs, problems]
+      properties:
+        suite: {type: string}
+        fhirVersion: {type: string}
+        igs:
+          type: array
+          items: {$ref: '#/components/schemas/SuiteIg'}
+        problems:
+          type: array
+          description: What is wrong with the IGs together, as the suite uses them; a suite with a problem does not run
+          items: {type: string}
+        validatorCost:
+          type: string
+          description: What a run with these IGs costs, said before it is done
+
+    SuiteIg:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+        entry:
+          $ref: '#/components/schemas/IgEntry'
+        check:
+          $ref: '#/components/schemas/IgCheck'
+
+    ExploreRequest:
+      type: object
+      required: [serverId, method, path]
+      properties:
+        serverId: {type: string}
+        method:
+          type: string
+          enum: [GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS]
+        path:
+          type: string
+          example: 'Patient?name=Muster'
+        headers:
+          type: object
+          additionalProperties: {type: string}
+        body:
+          type: string
+          description: For POST, PUT and PATCH; a Content-Type is set from the content if none is given
+        accept:
+          type: string
+          description: application/fhir+json if neither this nor a header names one
+
+    ExchangeView:
+      type: object
+      required: [id, serverId, method, url, at, durationMillis, request, response]
+      properties:
+        id: {type: string, example: REQ-0007}
+        serverId: {type: string}
+        method: {type: string}
+        url: {type: string}
+        at: {type: string, format: date-time}
+        durationMillis: {type: integer, format: int64}
+        request: {$ref: '#/components/schemas/RequestView'}
+        response: {$ref: '#/components/schemas/ResponseView'}
+
+    RequestView:
+      type: object
+      required: [headers, body]
+      properties:
+        headers:
+          type: array
+          items: {$ref: '#/components/schemas/HeaderView'}
+        body: {$ref: '#/components/schemas/BodyView'}
+
+    ResponseView:
+      type: object
+      required: [status, reason, httpVersion, headers, body]
+      properties:
+        status: {type: integer}
+        reason: {type: string}
+        httpVersion: {type: string}
+        headers:
+          type: array
+          items: {$ref: '#/components/schemas/HeaderView'}
+        body: {$ref: '#/components/schemas/BodyView'}
+
+    HeaderView:
+      type: object
+      required: [name, value]
+      properties:
+        name: {type: string}
+        value: {type: string}
+
+    BodyView:
+      type: object
+      description: A body as text – to be shown as text, never as markup
+      required: [format, length, text, truncated]
+      properties:
+        format:
+          type: string
+          enum: [json, xml, other, none]
+        length: {type: integer}
+        text:
+          type: boolean
+          description: Whether the body is text; a body that is no text has no content
+        content: {type: string}
+        truncated: {type: boolean}
+
+    RawExchange:
+      type: object
+      required: [id, request, response, error]
+      properties:
+        id: {type: string}
+        request: {type: string}
+        response: {type: string}
+        error: {type: string}
+
+    EvaluationRequest:
+      type: object
+      required: [kind, expression]
+      properties:
+        exchangeId: {type: string}
+        target:
+          type: string
+          enum: [response, request]
+        body:
+          type: string
+          description: A body as text, if there is no exchange
+        contentType: {type: string}
+        kind:
+          type: string
+          enum: [fhirpath, jsonpath, xpath]
+        expression: {type: string}
+        version:
+          type: string
+          description: R4 or R5; the version of the exchange's server, else the newest, if absent
+
+    EvaluationView:
+      type: object
+      required: [kind, expression, version, values, totalCount, truncated, notes]
+      properties:
+        kind: {type: string}
+        expression: {type: string}
+        version: {type: string}
+        values:
+          type: array
+          items: {$ref: '#/components/schemas/ValueView'}
+        totalCount: {type: integer}
+        truncated: {type: boolean}
+        error:
+          type: string
+          description: Why it cannot be evaluated; none if it could (it may still have found nothing)
+        notes:
+          type: array
+          items: {$ref: '#/components/schemas/NoteView'}
+
+    ValueView:
+      type: object
+      required: [type, text]
+      properties:
+        type:
+          type: string
+          description: boolean, integer, decimal, date, dateTime, time, string or element for FHIRPath; text for a path
+        text: {type: string}
+
+    NoteView:
+      type: object
+      required: [id, text, pinnedBy]
+      properties:
+        id: {type: string}
+        text: {type: string}
+        pinnedBy:
+          type: string
+          description: The test that pins it
+
+    AssertionPreviewBody:
+      type: object
+      required: [exchangeId, assertion]
+      properties:
+        exchangeId: {type: string}
+        assertion:
+          type: object
+          description: TestScript.test.action.assert as JSON, in the FHIR version of the TestScript
+          additionalProperties: true
+        version:
+          type: string
+          description: R4 or R5; the version of the exchange's server, else the newest, if absent
+
+    PreviewView:
+      type: object
+      required: [outcome, description, warning, version, notes]
+      properties:
+        outcome:
+          type: string
+          enum: [pass, fail, error]
+        description: {type: string}
+        message: {type: string}
+        warning: {type: boolean}
+        requestId: {type: string}
+        version: {type: string}
+        notes:
+          type: array
+          items: {type: string}

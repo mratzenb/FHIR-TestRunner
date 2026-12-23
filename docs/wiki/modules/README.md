@@ -2,7 +2,8 @@
 
 [Home](../README.md) › Modules
 
-The project has eight Maven modules under the parent `at.hl7.testing:testrunner-parent`, plus the
+The project has eight Maven modules under the parent `at.hl7.testing:testrunner-parent`, three more for the
+[workbench](testrunner-workbench.md) (a local web UI, [ADR-0028](../../adr/0028-workbench-vision-and-scope.md)), plus the
 [server lab](testrunner-server-lab.md), a test-only module for experiments against a real server. Each has one reason to
 change ([ADR-0001](../../adr/0001-hexagonal-modules.md)).
 
@@ -17,6 +18,9 @@ flowchart BT
     auto["<b>testrunner-spring-boot-autoconfigure</b><br/>binds testrunner.* · wires beans"] --> core
     auto -. optional .-> val
     app["<b>testrunner-app</b><br/>CLI · exec jar · ITs"] --> auto & r4 & r5 & val
+    wb["<b>testrunner-workbench</b><br/>servers · IGs · suites · explore"] --> core
+    web["<b>testrunner-workbench-web</b><br/>REST · security · exec jar"] --> wb & auto
+    web -. run time .-> r4 & r5 & ui["<b>testrunner-workbench-ui</b><br/>npm: TypeScript · Lit · CodeMirror"]
     style r6 stroke-dasharray: 5 5
 ```
 
@@ -30,6 +34,9 @@ flowchart BT
 | `testrunner-validation-cli` | Validates resources with `validator_cli.jar`, as a process or as a server. | 7 classes | [validation-cli](testrunner-validation-cli.md) |
 | `testrunner-spring-boot-autoconfigure` | Binds `testrunner.*` and wires the runner as replaceable Spring beans. | 3 classes | [autoconfigure](testrunner-spring-boot-autoconfigure.md) |
 | `testrunner-app` | The executable jar, the end-to-end tests and the architecture rules. | 3 classes | [app](testrunner-app.md) |
+| `testrunner-workbench` | The services of the workbench: servers, IG entries and suites of a workspace, and the explorer (send, evaluate, preview an assertion). No Spring, no HTTP server. | 43 classes | [workbench](testrunner-workbench.md) |
+| `testrunner-workbench-web` | The workbench as an application: REST under `/api/v1`, the security of a local tool, the executable jar. | 14 classes | [workbench-web](testrunner-workbench-web.md) |
+| `testrunner-workbench-ui` | The front end: an npm project built by Maven – TypeScript, Lit, CodeMirror 6, Vite. No Java. | 23 source files | [workbench-ui](testrunner-workbench-ui.md) |
 | `testrunner-test-support` | Test doubles: in-memory FHIR server, fake validator, sample data. | test code only | [test-support](testrunner-test-support.md) |
 | `testrunner-server-lab` | A playground against HAPI FHIR R4 and R5 with the AT Core profiles: expressions and paths on real responses, each experiment on both versions, the communication log within reach. | test code only | [server-lab](testrunner-server-lab.md) |
 
@@ -45,6 +52,8 @@ All code lives below `at.hl7.testing.runner`:
 | `validation.cli` | testrunner-validation-cli |
 | `autoconfigure` | testrunner-spring-boot-autoconfigure |
 | `app` | testrunner-app |
+| `workbench.*` | testrunner-workbench (`workbench`, `.common`, `.workspace`, `.server`, `.ig`, `.suite`, `.explore`) |
+| `workbench.web.*` | testrunner-workbench-web (`.api`, `.security`, `.ui`) |
 | `testsupport` | testrunner-test-support (in `src/test/java`) |
 | `lab` | testrunner-server-lab (in `src/test/java`) |
 
@@ -60,4 +69,7 @@ All code lives below `at.hl7.testing.runner`:
 | New configuration property | core (`config`) – Spring binds it automatically |
 | Validator behaviour | validation-cli |
 | Command line options, exit codes | app |
+| A server, IG or suite setting of the workbench, what the explorer does | workbench (a service) + its record in `workbench.workspace` |
+| A route of the workbench's API | workbench-web (controller) **and** `openapi.yaml`; the front end follows (its types are generated) |
+| A screen of the workbench | workbench-ui |
 | A new test double | test-support |

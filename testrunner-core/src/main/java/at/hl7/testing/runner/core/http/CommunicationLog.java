@@ -1,6 +1,8 @@
 package at.hl7.testing.runner.core.http;
 
 import at.hl7.testing.runner.core.model.Body;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,8 +16,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 /**
@@ -44,9 +44,6 @@ public final class CommunicationLog {
     private static final Logger log = LoggerFactory.getLogger(CommunicationLog.class);
     private static final Logger wire = LoggerFactory.getLogger(LOGGER_NAME);
     private static final int MAX_FOLDER_NAME = 80;
-    private static final String MASK = "***";
-    /** An authentication scheme in front of the credentials, e.g. {@code Bearer} or {@code Basic}. */
-    private static final Pattern SCHEME = Pattern.compile("^([A-Za-z][A-Za-z0-9-]*) \\S");
 
     private final Path runFolder;
     private final Path folder;
@@ -67,17 +64,21 @@ public final class CommunicationLog {
     }
 
     /** A log that writes files below {@code runFolder/<testScriptFolder>}. */
-    public static CommunicationLog toFolder(Path runFolder, String testScriptFolder, String fhirBase) {
+    @Nonnull
+    public static CommunicationLog toFolder(@Nonnull Path runFolder, @Nonnull String testScriptFolder,
+                                            @Nullable String fhirBase) {
         return new CommunicationLog(runFolder, runFolder.resolve(safeName(testScriptFolder)), fhirBase, Set.of());
     }
 
     /** A log that writes no files; exchanges still go to the {@value #LOGGER_NAME} logger. */
+    @Nonnull
     public static CommunicationLog none() {
         return new CommunicationLog(null, null, null, Set.of());
     }
 
     /** A copy that masks the values of these headers (names compared case-insensitively). */
-    public CommunicationLog redacting(Collection<String> headers) {
+    @Nonnull
+    public CommunicationLog redacting(@Nonnull Collection<String> headers) {
         Set<String> names = headers.stream().map(h -> h.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
         return new CommunicationLog(runFolder, folder, fhirBase, names);
     }
@@ -87,7 +88,8 @@ public final class CommunicationLog {
      *
      * @return where the exchange was written, relative to the run's communication folder, or {@code null}
      */
-    public String record(String requestId, FhirRequest request, FhirResponse response) {
+    @Nullable
+    public String record(@Nonnull String requestId, @Nonnull FhirRequest request, @Nonnull FhirResponse response) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         String requestText = requestMessage(request, binaryFile("request", request.body(), request.headers()), files);
         String responseText = responseMessage(response, binaryFile("response", response.body(), response.headers()),
@@ -99,7 +101,8 @@ public final class CommunicationLog {
     }
 
     /** Records a request for which no response was received. */
-    public String recordFailure(String requestId, FhirRequest request, Exception failure) {
+    @Nullable
+    public String recordFailure(@Nonnull String requestId, @Nonnull FhirRequest request, @Nonnull Exception failure) {
         Map<String, byte[]> files = new LinkedHashMap<>();
         String requestText = requestMessage(request, binaryFile("request", request.body(), request.headers()), files);
         String errorText = "No response received.\n" + failure.getClass().getName() + ": " + failure.getMessage() + "\n";
@@ -149,7 +152,8 @@ public final class CommunicationLog {
     }
 
     /** Replaces everything but letters, digits, '.', '_' and '-'. */
-    public static String safeName(String text) {
+    @Nonnull
+    public static String safeName(@Nonnull String text) {
         String name = text.replaceAll("[^A-Za-z0-9._-]+", "_").replaceAll("^_+|_+$", "");
         return name.length() > MAX_FOLDER_NAME ? name.substring(0, MAX_FOLDER_NAME) : name;
     }
@@ -210,17 +214,10 @@ public final class CommunicationLog {
     }
 
     private void appendHeaders(StringBuilder text, HttpHeaders headers) {
-        for (Map.Entry<String, List<String>> field : headers.asMap().entrySet()) {
-            boolean mask = redacted.contains(field.getKey().toLowerCase(Locale.ROOT));
+        for (Map.Entry<String, List<String>> field : headers.redacted(redacted).asMap().entrySet()) {
             for (String value : field.getValue()) {
-                text.append(field.getKey()).append(": ").append(mask ? mask(value) : value).append('\n');
+                text.append(field.getKey()).append(": ").append(value).append('\n');
             }
         }
-    }
-
-    /** {@code Bearer eyJ…} -> {@code Bearer ***}, anything else -> {@code ***}. */
-    static String mask(String value) {
-        Matcher scheme = SCHEME.matcher(value);
-        return scheme.find() ? scheme.group(1) + " " + MASK : MASK;
     }
 }

@@ -48,6 +48,23 @@ a GitHub Action and a GitLab CI template, see [CI integration](docs/wiki/ci-inte
 
 Writing a TestScript of your own: start with the walk-through in [docs/wiki/samples.md](docs/wiki/samples.md).
 
+### The workbench (P1: explore)
+
+A local web application, in modules of their own, to see what a server answers and what an expression or an assertion makes of
+it, and to configure the servers and the IGs to test against ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); authoring
+and running are the next phases). Nothing but the Java build is needed: `mvn verify` installs the Node it builds the front end with.
+
+```sh
+mvn -DskipTests package
+java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar --workspace=my-workspace
+#  … The workbench is running. Open http://127.0.0.1:8100/?token=…   (open that link: it carries the access token)
+```
+
+It listens on loopback only and needs the token of the link; servers (credentials as references to environment variables, never
+values), IG entries and suites are kept in `my-workspace/.workbench/workbench.yml`. Details:
+[workbench modules](docs/wiki/modules/testrunner-workbench-web.md), [security](docs/adr/0031-workbench-security.md).
+`-Dfrontend.skip=true` skips the front end for Java-only work (the jar then has no UI).
+
 Results go to `target/testrunner-results/run_<timestamp>/` (`junit.xml`, `summary.txt`, `result.json`, a FHIR
 `TestReport` per TestScript in `testreports/`, `report.html` to read in a browser, `testrunner.log`, `communication/`).
 Exit code: 0 passed, 1 failed/errors, 2 invalid configuration, 3 everything skipped (nothing tested;
@@ -64,6 +81,9 @@ testrunner-fhir-r4/  testrunner-fhir-r5/   one FHIR version each (FhirContext + 
 testrunner-validation-cli/              profile validation with validator_cli.jar (process, server or attach mode)
 testrunner-spring-boot-autoconfigure/   pre-defined Spring configuration (testrunner.* properties)
 testrunner-app/                         executable jar, Dockerfile, end-to-end ITs, architecture rules
+testrunner-workbench/                   the workbench's services: servers, IGs, suites, explore – no Spring, no HTTP server
+testrunner-workbench-web/               the workbench as an application: REST /api/v1, security, executable jar
+testrunner-workbench-ui/                the workbench's front end: an npm project (TypeScript, Lit, CodeMirror 6), built by Maven
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
 testrunner-server-lab/                  playground against HAPI FHIR R4 and R5 with the AT Core profiles (src/test, docker-compose.yml)
 config/                                 development configurations
@@ -84,6 +104,7 @@ docs/                                   architecture, decisions, configuration, 
 * [Configuration](docs/configuration.md) – all properties, PoC mapping, library use, extending the Spring configuration
 * [Logging](docs/logging.md) – run log, request ids, communication log
 * [Validation](docs/validation.md) – validator setup, process, server and attach mode, silent-pass protection, the negative control
+* [Workbench modules](docs/wiki/modules/README.md) – services, web (REST, security) and front end of the workbench
 * [Decisions (ADRs)](docs/adr/README.md)
 * [Changes](CHANGELOG.md) – what changes results of existing TestScripts or the API
 
@@ -98,6 +119,7 @@ under the MPL, and you must make the source of that file available to the recipi
 combine it with code under other licenses in a larger work. The libraries the executable jar ships keep their own
 licenses: `THIRD-PARTY-NOTICES.txt` lists them (in the executable jar's `META-INF/`, in the container images' `/licenses`,
 written by `mvn package` to `testrunner-app/target/classes/META-INF/`), and so does the software bill of materials
-(`testrunner-app/target/bom.json`). `LICENSE` is in every jar and every image. The license notice of the MPL (its
+(`testrunner-app/target/bom.json`; the workbench's: `testrunner-workbench-web/target/bom.json` for its Java libraries and
+`bom-npm.json` in the front end's jar for its JavaScript libraries). `LICENSE` is in every jar and every image. The license notice of the MPL (its
 Exhibit A) is not repeated in every source file: [`LICENSE`](LICENSE) in the root is the place where a recipient looks
 for it.

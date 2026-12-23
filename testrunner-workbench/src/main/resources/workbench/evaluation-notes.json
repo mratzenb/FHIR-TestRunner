@@ -1,0 +1,56 @@
+[
+  {
+    "id": "fhirpath-oftype",
+    "kind": "fhirpath",
+    "versions": ["R4", "R5"],
+    "pattern": "\\bofType\\s*\\(",
+    "when": "always",
+    "text": "The HAPI FHIRPath engines of R4 and R5 reject ofType(...) – an error here, as in a run, not an empty result. 'is' works: Patient.deceased.is(boolean), Patient.name.first() is HumanName.",
+    "pinnedBy": "R4SupportTest, R5SupportTest: theEngineOfTheVersionRejectsOfType…; testrunner-server-lab FhirPathOnResourcesIT.ofTypeIsRejectedByTheHapiEnginesButIsWorks"
+  },
+  {
+    "id": "fhirpath-text-div-r5",
+    "kind": "fhirpath",
+    "versions": ["R5"],
+    "pattern": "\\btext\\.div\\b",
+    "when": "always",
+    "text": "R4 gives the narrative (Patient.text.div) as XHTML text, R5 gives no value: an assertion 'contains' on it fails with 'Expected null to contain …'.",
+    "pinnedBy": "testrunner-server-lab FhirPathOnResourcesIT.theNarrativeIsTextInR4ButHasNoValueInR5"
+  },
+  {
+    "id": "several-values",
+    "kind": "any",
+    "versions": [],
+    "pattern": "",
+    "when": "several",
+    "text": "It gives several values; an assertion that compares it with 'equals' fails with 'returned 2 values where one was expected'. Use first(), count(), join(',') or a filter.",
+    "pinnedBy": "testrunner-server-lab FhirPathOnResourcesIT.severalValuesCannotBeComparedWithEquals, PathsOnJsonAndXmlIT.severalValuesCannotBeComparedWithEquals"
+  },
+  {
+    "id": "jsonpath-functions",
+    "kind": "jsonpath",
+    "versions": [],
+    "pattern": "\\.(length|size)\\s*\\(\\s*\\)",
+    "when": "empty",
+    "text": "A JSONPath function such as length() or size() finds nothing, without an error: only an 'empty' assertion notices. Count with FHIRPath count().",
+    "pinnedBy": "testrunner-server-lab PathsOnJsonAndXmlIT.jsonPathFunctionsFindNothingButFhirPathCounts"
+  },
+  {
+    "id": "xpath-prefix",
+    "kind": "xpath",
+    "versions": [],
+    "pattern": "(^|[/(\\s])[A-Za-z_][\\w.-]*:[A-Za-z_]",
+    "when": "empty",
+    "text": "An XPath is evaluated without namespaces: a prefix such as f:Patient/f:name finds nothing, without an error – 'empty' passes, 'equals' fails with got 'null'. Write Patient/name.",
+    "pinnedBy": "testrunner-server-lab PathsOnJsonAndXmlIT.xPathWithNamespacePrefixesFindsNothing"
+  },
+  {
+    "id": "xpath-value-attribute",
+    "kind": "xpath",
+    "versions": [],
+    "pattern": "string-length\\s*\\(",
+    "when": "always",
+    "text": "FHIR XML keeps values in the 'value' attribute, so the element has no text: string-length(Patient/name/family) is 0. Write …/family/@value.",
+    "pinnedBy": "testrunner-server-lab PathsOnJsonAndXmlIT.xPathOnAnXmlResponseWithoutNamespaces"
+  }
+]

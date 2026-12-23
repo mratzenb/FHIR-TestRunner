@@ -79,9 +79,14 @@ public final class ExpressionEvaluator {
                 null);
     }
 
-    /** The type of a FHIRPath result as {@link FhirPathEvaluator#evaluate} gives it. */
+    /**
+     * The type of a FHIRPath result as {@link FhirPathEvaluator#evaluate} gives it. An element without a value that the
+     * engine reports as {@code null} – the narrative {@code Patient.text.div} of R5 – is the text {@code null}, which is
+     * what an assertion sees (the server lab found it).
+     */
     private static EvaluatedValue typed(Object value) {
         return switch (value) {
+            case null -> new EvaluatedValue("string", "null");
             case Boolean b -> new EvaluatedValue("boolean", b.toString());
             case BigDecimal d -> new EvaluatedValue("decimal", d.toPlainString());
             case Number n -> new EvaluatedValue("integer", n.toString());

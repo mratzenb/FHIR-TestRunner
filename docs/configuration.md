@@ -385,6 +385,28 @@ Relaxed binding applies: `base-dir`, `baseDir` and `BASEDIR` are the same; durat
 | `logging.includeCommunicationInLog` | `logging.level.at.hl7.testing.runner.communication=DEBUG` |
 | `url` (IG download) | a suite read from the IG's package: `suites[n].package-id`, see [Suites from FHIR packages](#suites-from-fhir-packages) |
 
+## Workbench
+
+The workbench ([ADR-0028](adr/0028-workbench-vision-and-scope.md)) has configuration of its own, bound from `workbench.*` – it is
+the configuration of a process, not of a run. Servers, IG entries and suites are not here: they are in the workspace, in
+`<workspace>/.workbench/workbench.yml`, which the workbench writes and a person may edit
+([ADR-0032](adr/0032-workspace-and-server-configuration.md)); it never rewrites a `testrunner.*` configuration file.
+
+| Property | Default | Meaning |
+|---|---|---|
+| `workbench.workspace` (`--workspace=<dir>`) | the working directory | the workspace; created if it does not exist |
+| `workbench.token` | random, new at every start | the access token; at least 8 characters of `A-Za-z0-9._~-`. Printed once, as the link to open |
+| `workbench.allow-remote` | `false` | accept a `server.address` that is not loopback; needs a fixed `workbench.token`, and a proxy that terminates TLS |
+| `workbench.allowed-hosts` | none | host names a request may be addressed to besides `127.0.0.1`, `localhost`, `[::1]` |
+| `workbench.packages.cache-dir`, `.registry`, `.ci-build` | the defaults of `testrunner.packages.*` (`~/.fhir/packages`, `https://packages.fhir.org`, `https://build.fhir.org`) | where IGs are resolved from and cached, as for a run; the workbench does not read `testrunner.*` |
+| `workbench.http.connect-timeout`, `.request-timeout` | 10 s, 60 s | requests of the explorer and package downloads; the explorer never follows a redirect |
+| `workbench.redact-headers` | `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` | headers whose values are masked in the communication log and in every exchange the API returns, and that a server profile may only set by a reference (`${NAME}`) to an environment variable |
+| `workbench.evaluation.timeout`, `.threads`, `.max-values`, `.max-characters`, `.max-body-shown` | 5 s, 4, 1000, 1,000,000, 2,000,000 | the bounds of an evaluation and of a body shown |
+| `server.address`, `server.port` | `127.0.0.1`, `8100` | Spring Boot's; loopback only unless remote use is allowed |
+
+Credentials in a server profile are **references**: `Authorization: Bearer ${FHIR_TOKEN}`, `clientSecret: ${FHIR_CLIENT_SECRET}`. The
+variable is read when a request is sent; nothing secret is written to the workspace, a log or an API response.
+
 ## Using it as a library
 
 ```java

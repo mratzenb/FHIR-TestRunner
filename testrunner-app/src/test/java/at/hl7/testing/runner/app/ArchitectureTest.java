@@ -92,7 +92,11 @@ class ArchitectureTest {
             at.hl7.testing.runner.core.http.Exchange.class,
             at.hl7.testing.runner.core.http.FhirRequest.class,
             at.hl7.testing.runner.core.http.FhirResponse.class,
-            at.hl7.testing.runner.core.http.HttpHeaders.class);
+            at.hl7.testing.runner.core.http.HttpHeaders.class,
+            // what the workbench's explorer needs to send as a run does: the client, its communication log, its tokens
+            at.hl7.testing.runner.core.http.FhirHttpClient.class,
+            at.hl7.testing.runner.core.http.CommunicationLog.class,
+            at.hl7.testing.runner.core.http.AccessTokens.class);
 
     @Test
     void otherModulesUseOnlyThePublicApiOfTheCore() {

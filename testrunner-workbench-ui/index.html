@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- the server puts the nonce of this response here and into the CSP header (ADR-0031); CodeMirror needs it for its styles -->
+    <meta name="csp-nonce" content="__CSP_NONCE__" />
+    <title>FHIR TestScript Runner workbench</title>
+    <!-- no favicon to ask the server for -->
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/global.css" />
+  </head>
+  <body>
+    <wb-app></wb-app>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

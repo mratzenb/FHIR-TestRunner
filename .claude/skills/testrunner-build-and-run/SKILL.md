@@ -52,6 +52,15 @@ Offline (`-o`) works only once all dependencies and plugins are in the local rep
 
 `RealValidatorIT` is skipped unless `VALIDATOR_JAR` is set; the skip in the summary is expected.
 
+**The workbench's front end** (`testrunner-workbench-ui`) is part of `mvn verify`: `frontend-maven-plugin` downloads the Node of
+`node.version` into the module, runs `npm ci --ignore-scripts`, typecheck, lint, `vite build`, the CSP check, Vitest and the npm SBOM
+(≈15 s once Node is there). It needs the network for Node (`node.download.root`) and the npm registry (the user's `.npmrc`; `npm.registry`
+overrides). `-Dfrontend.skip=true` skips all of it (no Node, no UI in the jar – the web module's tests do not need it); `-DskipTests` skips its
+tests. The module alone: `mvn -B -pl testrunner-workbench-ui verify`. Run the workbench: `java -jar
+testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar --workspace=<dir>` and open the printed link; always smoke-test
+this jar after changing dependencies (a test-scoped declaration in its POM once dropped a library from the jar while every test passed).
+`testrunner-workbench` (services) is tested by `mvn -B -pl testrunner-workbench -am test`; the web module by `-pl testrunner-workbench-web -am`.
+
 The server lab (`testrunner-server-lab`) needs Docker but not the Testcontainers environment variables: it starts its HAPI servers
 (R4 and R5) with the Docker CLI (`docker compose`, found on the PATH or in `~/.rd/bin` etc.). Only it: `mvn -B -pl testrunner-server-lab -am verify
 -Dtest=NoSuchTest -Dsurefire.failIfNoSpecifiedTests=false -Dfailsafe.failIfNoSpecifiedTests=false` (`-Dlab.versions=R4` for one version);
@@ -211,6 +220,11 @@ docker compose down
   artefact; the "JAR will be empty" warning is expected).
 * A new module: add it to `<modules>` and to `dependencyManagement`; if it is a FHIR version, also as dependency of
   `testrunner-app` (see `testrunner-fhir-versions`).
+* The front end: `frontend-maven-plugin.version`, `node.version`, `node.download.root`, `npm.registry` and `frontend.skip` are properties of the root POM;
+  the module `testrunner-workbench-ui` binds the plugin's executions (`install-node`, `npm-ci`, `npm-typecheck`, `npm-lint`, `npm-build` at `compile`,
+  `npm-test`, `npm-sbom` at `prepare-package`). `testrunner-workbench-web` is the second executable jar (`…-exec.jar`, notices, `bom.json`, its own
+  `report-aggregate`); it names `testrunner-core` and `testrunner-workbench` as direct dependencies for that report. Dependabot has an `npm` entry for the UI;
+  the Node version is the one thing it cannot raise.
 
 ## Typical failures
 
@@ -222,4 +236,7 @@ docker compose down
 | `package com.sun... is not visible` | JDK-specific API used; only Java SE is allowed (use Jetty for HTTP servers in tests) |
 | `ArchitectureTest` fails | a module boundary was crossed, see `testrunner-overview` |
 | `No tests matching pattern` | `-Dtest`/`-Dit.test` without the matching `failIfNoSpecifiedTests=false` |
+| `Could not download Node.js … PKIX path building failed` | a proxy that intercepts TLS and a JVM that does not trust it: give `-Dnode.download.root=<mirror>`, trust the CA in the JVM, or put `node-<version>-<os>-<arch>.tar.gz` into `~/.m2/…/com/github/eirslett/node/<version>/` of the local repository (it is used instead of a download) |
+| `npm error code E401` / `Incorrect or missing password` | the npm registry of `~/.npmrc` wants a login (an expired token): `npm login` for that registry |
+| `package-lock.json names a registry other than https://registry.npmjs.org/` (lint of the UI module) | the lockfile was written through a mirror: `sed -i '' 's#<mirror prefix>#https://registry.npmjs.org/#g' package-lock.json` in `testrunner-workbench-ui`, then `npm ci` again |
 | `-pl <module>` alone fails with `HAPI-1680 … structure JAR` or `POM … is invalid` | without `-am`, the other modules come from the local repository – possibly an old `mvn install`. Always `-pl <module> -am` |

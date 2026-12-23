@@ -94,3 +94,14 @@ and R5, JSON only. As decided, with these details:
 * The test is `read(write(t)) == t` for every sample TestScript of R4 (`testdata/r4`, `samples`, `several-servers`) and of R5, and for
   a TestScript built with every check, operation, fixture, variable, capability and destination (`R4SupportTest`, `R5SupportTest`).
 * Found and fixed: the model's `TestScript.id` was HAPI's `TestScript/<id>`; it is the logical id now.
+
+## Update 2026-12: P1 – the explorer's version, and the notes
+The explorer evaluates and previews with **the version of the exchange's server profile**, else the newest that has a module, or the
+one picked for the request; a version without a module is a `validation` problem that lists the available ones. A mismatch is shown, not
+blocked: *Check* of a server warns when the profile and the server differ and when a suite is pinned to another version than the
+server; *Check* of an IG when the entry or a suite names another version than the IG's; `suiteProblems` when IGs and suite differ.
+**The notes** are data, `workbench/evaluation-notes.json` in `testrunner-workbench`: `ofType(...)` rejected by the HAPI engines of R4
+and R5, `Patient.text.div` without a value in R5, several values where one was expected, a JSONPath function that finds nothing, an XPath
+with a prefix that finds nothing, `string-length` on a FHIR XML element. Each has a pattern, the versions, when it applies (always, only
+if nothing or several values were found), the text and **the tests that pin it** (`pinnedBy`, shown with the note). `ofType` and the
+narrative are pinned in the version modules' tests as well; the others in the lab.

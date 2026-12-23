@@ -8,6 +8,9 @@
 * For profile validation: the HL7 Validator CLI, `validator_cli.jar`
   ([download](https://github.com/hapifhir/org.hl7.fhir.core/releases/latest/download/validator_cli.jar)).
 * For real runs: a FHIR server, e.g. `docker run -p 8080:8080 -e hapi.fhir.fhir_version=R4 hapiproject/hapi:latest`.
+* The first build needs the network for more than Maven's dependencies: **the workbench's front end** is built with a Node that
+  `frontend-maven-plugin` downloads into `testrunner-workbench-ui/node/` and an `npm ci` of its packages
+  ([front end](modules/testrunner-workbench-ui.md#build)). `-Dfrontend.skip=true` leaves it out for Java-only work.
 
 The tests need neither a FHIR server nor the validator. With Docker running, `HapiServerIT` also tests against a
 real HAPI FHIR server; without Docker it is skipped.
@@ -18,6 +21,8 @@ real HAPI FHIR server; without Docker it is skipped.
 |---|---|
 | Build and run all tests | `mvn -B verify` |
 | Jar without tests | `mvn -B -DskipTests package` |
+| Without the front end (no Node, no npm; the workbench's jar then has no UI) | `mvn -B -Dfrontend.skip=true verify` |
+| The workbench | `java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHOT-exec.jar --workspace=<dir>`, then open the printed link |
 | One module and its dependencies | `mvn -B -pl testrunner-validation-cli -am test` |
 | One test class | `mvn -B -pl testrunner-core -am test -Dtest=OperationsTest -Dsurefire.failIfNoSpecifiedTests=false` |
 | Also with the real validator | `VALIDATOR_JAR=/path/to/validator_cli.jar mvn -B verify` |
@@ -264,6 +269,12 @@ use; the images stay on Java 25 LTS, a newer Java is a decision of its own.
 `bom.xml` (CycloneDX 1.6): every library the jar ships, with version, hashes and license, test libraries excluded.
 Feed it to a scanner such as Dependency-Track or `grype sbom:testrunner-app/target/bom.json`. In offline mode
 (`mvn -o`) the plugin skips the SBOM.
+
+The workbench has two more: `testrunner-workbench-web/target/bom.json` for the Java libraries of its executable jar, and
+`META-INF/bom-npm.json` in `testrunner-workbench-ui`'s jar for the libraries of the front end (`pkg:npm`, only what the bundle
+ships, which is what vulnerability tools match to npm advisories). CI keeps all three as the artifact `sbom`. Dependabot also
+watches `testrunner-workbench-ui/package-lock.json` (groups *lit*, *codemirror*, *build-tools*; major versions of Lit,
+CodeMirror, Vite and TypeScript are left out). The Node version in the root POM (`node.version`) is the one thing it cannot raise.
 
 ### Licenses in the artifacts
 
