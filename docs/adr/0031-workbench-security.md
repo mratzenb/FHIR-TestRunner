@@ -155,6 +155,8 @@ Writing files is now part of the workbench, so the rules of "files only below th
   A suite outside the workspace is read and run, never written.
 * **Later phases:** none for runs.
 
-## Update 2026-12-24: a container is the one legitimate `allow-remote` ([ADR-0040](0040-workbench-container-image.md), proposed)
-A server in a container has to listen on `0.0.0.0`, so the start check fires there. The image's launcher satisfies it – `workbench.allow-remote=true` and a **random** token per start, printed
-in the link – instead of changing it, and the port is published on the host's loopback only. There is no fixed default token. `SecurityStartupCheck` and `SecurityFilter` stay unchanged.
+## Update 2026-12-24: a container is the one legitimate `allow-remote` ([ADR-0040](0040-workbench-container-image.md), implemented)
+A server in a container has to listen on `0.0.0.0`, so the start check fires there. The image's launcher (`testrunner-workbench-web/docker/workbench`) satisfies it – `workbench.allow-remote=true` and a **random** token of 48 hex characters per start, printed
+in the link in the log – instead of changing it, and the port is published on the host's loopback only (`127.0.0.1:8100:8100`: a rule of the documentation, the image cannot see how its port is published). There is no fixed default token.
+`SecurityStartupCheck` and `SecurityFilter` are unchanged. Tested on the built images (`ci/smoke-test-workbench-image.sh`): without the cookie 401, with it 200 and a CSP with a nonce, a foreign `Host` or `Origin` 403, and the token the launcher made
+is the only one that works. Reaching the container by another name needs `WORKBENCH_ALLOWED_HOSTS`; remote use behind a TLS proxy is allowed by the settings and neither tested nor supported.

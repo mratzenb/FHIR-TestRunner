@@ -1,7 +1,16 @@
 # The workbench demo
 
-HAPI FHIR R4 and R5 with the HL7 Austria **AT Core** profiles, and the workbench on this repository as its workspace – for trying the workbench and for a workshop.
+HAPI FHIR R4 and R5 with the HL7 Austria **AT Core** profiles, and the workbench with the AT Core TestScripts as its workspace – for trying the workbench and for a workshop.
 The guided tour, with screenshots and the script of a workshop, is [docs/wiki/workbench.md](../docs/wiki/workbench.md).
+
+**With Docker, nothing else is needed** – published images, one file ([ADR-0040](../docs/adr/0040-workbench-container-image.md)); the link to open is in the log:
+
+```sh
+docker compose up                       # in this folder, or with the file downloaded; ~1-2 minutes the first time, the Docker VM needs about 6 GB
+docker compose down -v                  # stop, and forget the workspace, the package cache and the servers' data
+```
+
+**From a clone, with the jar of the working tree** (for developers of the workbench):
 
 ```sh
 mvn -DskipTests package                 # once
@@ -13,10 +22,14 @@ workbench-demo/demo.sh down             # stop the servers, forget their data
 
 | | |
 |---|---|
-| `demo.sh` | starts and stops the servers (the compose file of the [server lab](../docs/wiki/server-lab.md)) and the workbench |
+| `docker-compose.yml` | the demo for Docker: `pack`, `hapi`, `hapi-r5`, `ready`, `workbench`; published images only, the port on the loopback of the host only |
+| `Dockerfile`, `Dockerfile.dockerignore` | the demo image: the workbench with the validator, plus `testdata/` and the workspace seed (build context: the repository root; `docker build -f workbench-demo/Dockerfile .`) |
+| `workspace/.workbench/workbench.yml` | the workspace seed of the demo image: the servers of the compose network (`http://hapi:8080/fhir`, `http://hapi-r5:8080/fhir`); it differs from the repository's own file in these addresses only – a test checks it |
+| `docker/pack-at-core` | packs the AT Core profiles into the IG packages that HAPI installs at its start (the first service of the compose file) |
+| `demo.sh` | starts and stops the servers (the compose file of the [server lab](../docs/wiki/server-lab.md)) and the workbench from the working tree |
 | `screenshots.sh` | makes the pictures of the tour again, from a clean start (`WorkbenchDocsIT`) |
 | `workshop-r4/` | an empty suite: what you generate or write in the workshop is saved here |
-| [`../.workbench/workbench.yml`](../.workbench/workbench.yml) | the servers, IG entries and suites of the demo (the workspace is the repository root) |
+| [`../.workbench/workbench.yml`](../.workbench/workbench.yml) | the servers, IG entries and suites of the demo for a run on the host (`localhost`; the workspace is the repository root) |
 | [`../config/lab.yml`](../config/lab.yml), [`lab-negative-control.yml`](../config/lab-negative-control.yml) | the same suites for the command line |
 
 What the workbench writes while it runs (`runs/`, `.workbench/explore/`, `.workbench/drafts/`) is git-ignored; to start over see *Reset between two sessions* in the tour.

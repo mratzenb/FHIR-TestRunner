@@ -22,7 +22,8 @@ concurrency:
 
 env:
   # the validator version the docs were verified with (docs/validation.md); raise it deliberately, together with
-  # VALIDATOR_VERSION and VALIDATOR_SHA256 in testrunner-app/Dockerfile (the image workflow checks that they agree)
+  # VALIDATOR_VERSION and VALIDATOR_SHA256 in testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile (the image
+  # workflow checks that they agree)
   VALIDATOR_VERSION: 7.0.2
 
 jobs:

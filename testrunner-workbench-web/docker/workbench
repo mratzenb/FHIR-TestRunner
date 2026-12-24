@@ -1,0 +1,36 @@
+#!/bin/sh
+# Starts the workbench. The image's entry point is this script (ADR-0040). A container has to listen on 0.0.0.0, which the
+# security check of the workbench (ADR-0031) allows only with workbench.allow-remote=true and a token: this script satisfies the
+# rule instead of weakening it – there is no built-in token, a random one is made at every start and printed in the log as a
+# link. The application starts through the base image's entry point, which adds the certificates mounted at /certificates to
+# the trust store when USE_SYSTEM_CA_CERTS is set.
+#
+# Environment (each can be overridden): WORKBENCH_TOKEN, SERVER_ADDRESS (0.0.0.0), WORKBENCH_ALLOW_REMOTE (true),
+# WORKBENCH_WORKSPACE (/workspace), WORKBENCH_VALIDATION_VALIDATORJAR (VALIDATOR_JAR of the runner's documentation),
+# WORKBENCH_SEED (a folder that fills a workspace without .workbench/workbench.yml, once). Arguments are the application's.
+set -eu
+
+if [ -z "${WORKBENCH_TOKEN:-}" ]; then
+    WORKBENCH_TOKEN=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+fi
+export WORKBENCH_TOKEN
+export SERVER_ADDRESS="${SERVER_ADDRESS:-0.0.0.0}"
+export WORKBENCH_ALLOW_REMOTE="${WORKBENCH_ALLOW_REMOTE:-true}"
+export WORKBENCH_WORKSPACE="${WORKBENCH_WORKSPACE:-/workspace}"
+
+# the variable of the runner's documentation also works for the workbench
+if [ -z "${WORKBENCH_VALIDATION_VALIDATORJAR:-}" ] && [ -n "${VALIDATOR_JAR:-}" ]; then
+    export WORKBENCH_VALIDATION_VALIDATORJAR="$VALIDATOR_JAR"
+fi
+
+# never over a workspace that has its file: what a person changed stays
+if [ -n "${WORKBENCH_SEED:-}" ] && [ ! -e "$WORKBENCH_WORKSPACE/.workbench/workbench.yml" ]; then
+    if [ ! -d "$WORKBENCH_SEED" ]; then
+        echo "WORKBENCH_SEED=$WORKBENCH_SEED is not a folder" >&2
+        exit 1
+    fi
+    echo "Filling the workspace $WORKBENCH_WORKSPACE from $WORKBENCH_SEED" >&2
+    cp -R "$WORKBENCH_SEED"/. "$WORKBENCH_WORKSPACE"/
+fi
+
+exec /__cacert_entrypoint.sh java -jar /app/workbench.jar "$@"

@@ -219,10 +219,12 @@ at-core:
 2. Tag it: `git tag v0.1.0 && git push origin v0.1.0`. [`image.yml`](../../.github/workflows/image.yml) runs
    `mvn verify`, builds both images, smoke-tests them (`ci/smoke-test-image.sh`: AT Core with validation against HAPI,
    the negative control must fail, the Action itself), and pushes `0.1.0`, `0.1`, `latest` and the `-validator` set.
+   The same run builds, tests and pushes the workbench images (`fhir-testrunner-workbench`, the same tags) and the workbench demo image
+   (`fhir-testrunner-workbench-demo`, [ADR-0040](../adr/0040-workbench-container-image.md)); they are not used by the Action or the template.
    The tag, not the POM version, names the images. The tag is also the version of the Action and of the GitLab
    template: `@v0.1.0`, `…/v0.1.0/ci/testrunner.gitlab-ci.yml`.
-3. The first push creates the package private: *Package settings › Change visibility › Public*, once.
-4. Every push to `main` publishes `edge` and `edge-validator`.
+3. The first push creates each package private (`fhir-testrunner`, `fhir-testrunner-workbench`, `fhir-testrunner-workbench-demo`): *Package settings › Change visibility › Public*, once each.
+4. Every push to `main` publishes `edge` and `edge-validator` (and the same for the workbench; the demo image: `edge`).
 
 Raising the validator, HAPI FHIR or Java for the images: [Build and test](build-and-test.md#container-image).
 

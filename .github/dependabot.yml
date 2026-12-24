@@ -55,7 +55,7 @@ updates:
       interval: weekly
       day: monday
 
-  # the JRE base image of testrunner-app/Dockerfile (ADR-0015)
+  # the JRE base image of testrunner-app/Dockerfile (ADR-0015) and of the workbench's, which is raised in step with it (ADR-0040)
   - package-ecosystem: docker
     directory: /testrunner-app
     schedule:
@@ -63,5 +63,14 @@ updates:
       day: monday
     ignore:
       # the images stay on the Java 25 LTS release (ADR-0020); a newer Java is a decision of its own
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directory: /testrunner-workbench-web
+    schedule:
+      interval: weekly
+      day: monday
+    ignore:
       - dependency-name: "eclipse-temurin"
         update-types: ["version-update:semver-major"]

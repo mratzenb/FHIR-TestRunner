@@ -71,6 +71,18 @@ into the suites' folders after they pass the checks of a run and the validator, 
 **A guided tour with screenshots – and a demo you can run in a workshop** – is [docs/wiki/workbench.md](docs/wiki/workbench.md): HAPI FHIR R4 and R5 with the AT Core profiles
 (`workbench-demo/demo.sh hapi`), the repository as the workspace, and the AT Core TestScripts to explore, validate, generate and run.
 
+**With Docker, nothing else is needed** – no Java, Maven, Node, clone or validator download. One file starts HAPI FHIR R4 and R5 with AT Core and the workbench with the HL7 validator
+([Quick start with Docker](docs/wiki/workbench.md#quick-start-with-docker)); the link to open is in the log:
+
+```sh
+curl -O https://raw.githubusercontent.com/mratzenb/FHIR-TestRunner/main/workbench-demo/docker-compose.yml
+docker compose up
+```
+
+The image alone, for a project folder of your own: `docker run --rm -p 127.0.0.1:8100:8100 -v "$PWD:/workspace" --user "$(id -u):$(id -g)" ghcr.io/mratzenb/fhir-testrunner-workbench:latest-validator`
+(`…-workbench:X.Y.Z` is the same without the validator). **Publish the port on the loopback only** (`127.0.0.1:8100:8100`, never `8100:8100`): the workbench speaks plain HTTP and the token is in the link.
+Build and test the images: [Build and test › Workbench image](docs/wiki/build-and-test.md#workbench-image), [ADR-0040](docs/adr/0040-workbench-container-image.md).
+
 Results go to `target/testrunner-results/run_<timestamp>/` (`junit.xml`, `summary.txt`, `result.json`, a FHIR
 `TestReport` per TestScript in `testreports/`, `report.html` to read in a browser, `testrunner.log`, `communication/`).
 Exit code: 0 passed, 1 failed/errors, 2 invalid configuration, 3 everything skipped (nothing tested;
@@ -89,15 +101,16 @@ testrunner-spring-boot-autoconfigure/   pre-defined Spring configuration (testru
 testrunner-app/                         executable jar, Dockerfile, end-to-end ITs, architecture rules
 testrunner-workbench-generator-api/    the contract of a generator of TestScripts and fixtures, with a contract test kit (test-jar)
 testrunner-workbench/                   the workbench's services: servers, IGs, suites, explore, author, validate, generate – no Spring, no HTTP server
-testrunner-workbench-web/               the workbench as an application: REST /api/v1, security, executable jar
+testrunner-workbench-web/               the workbench as an application: REST /api/v1, security, executable jar, Dockerfile (the workbench image)
 testrunner-workbench-ui/                the workbench's front end: an npm project (TypeScript, Lit, CodeMirror 6), built by Maven
 testrunner-test-support/                test doubles (src/test, test-jar): in-memory FHIR server, fake validator, sample data
 testrunner-workbench-e2e/               the workbench in a real browser (Playwright for Java; src/test; the tests run only with -Pe2e, -Dworkbench.e2e=true or WORKBENCH_E2E=true)
 testrunner-server-lab/                  playground against HAPI FHIR R4 and R5 with the AT Core profiles (src/test, docker-compose.yml)
 config/                                 development configurations
 docker-compose.yml                      the runner in a container next to HAPI FHIR
+workbench-demo/                         the workbench demo: docker-compose.yml (HAPI R4/R5 with AT Core + the workbench, nothing but Docker), the demo image, demo.sh for a build
 action.yml                              the GitHub Action that runs the published image
-ci/                                     GitLab CI template, smoke test of the images
+ci/                                     GitLab CI template, smoke tests of the images (runner, workbench, demo)
 LICENSE                                 Mozilla Public License 2.0
 testdata/                               TestScripts, Example Instances, profiles from the PoC (r4, r5, samples)
 docs/                                   architecture, decisions, configuration, logging, validation, FHIR versions

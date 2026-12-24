@@ -106,6 +106,55 @@ docker compose down                                                  # HAPI keep
 The runner waits until HAPI answers `/fhir/metadata` (~15 s on first start). `docker compose build` rebuilds the image
 after a new `mvn package`. The validator jar is taken from the project folder, or from `VALIDATOR_JAR` on the host.
 
+## Workbench image
+
+The workbench ([tour](workbench.md)) has images of its own, built the same way and modelled on the runner's
+([ADR-0040](../adr/0040-workbench-container-image.md)): `testrunner-workbench-web/Dockerfile` puts its executable jar on the same Java 25 JRE, with the
+stages `layers`, `base`, `validator` and `slim` (last, so a plain `docker build` is the workbench without a validator). Published as
+`ghcr.io/mratzenb/fhir-testrunner-workbench` with the tags of the runner's images (`X.Y.Z`, `X.Y`, `latest`, `edge`, and `-validator` for the variant with the HL7 validator);
+on top of the validator variant, `workbench-demo/Dockerfile` makes the demo image `…/fhir-testrunner-workbench-demo` with the AT Core TestScripts.
+
+```sh
+mvn -B -DskipTests package                                       # the images are built from the exec jar
+cp testrunner-workbench-ui/target/classes/META-INF/bom-npm.json testrunner-workbench-web/target/   # the notices name it; CI does the same
+docker build -t workbench testrunner-workbench-web               # slim
+docker build -t workbench:validator --target validator testrunner-workbench-web
+docker run --rm -p 127.0.0.1:8100:8100 -v workbench-workspace:/workspace workbench:validator   # the link is in the log
+ci/smoke-test-workbench-image.sh workbench slim                  # what CI does with a built image
+ci/smoke-test-workbench-image.sh workbench:validator validator   # + AT Core and the negative control through the REST API (needs the internet)
+docker build -f workbench-demo/Dockerfile --build-arg WORKBENCH_IMAGE=workbench:validator -t workbench-demo .   # context: the repository root
+WORKBENCH_DEMO_IMAGE=workbench-demo ci/smoke-test-workbench-demo.sh   # docker compose up, AT Core R4 and R5 green, the negative control red (about 6 GB for Docker)
+```
+
+The container listens on `0.0.0.0`, which the workbench's security check allows only with `workbench.allow-remote=true` and a token. The launcher
+`testrunner-workbench-web/docker/workbench` (the entry point; it starts the application through the base image's certificate entry point, so `USE_SYSTEM_CA_CERTS=1` and `/certificates`
+work) satisfies the rule instead of weakening it:
+
+| Environment variable | Default | What it does |
+|---|---|---|
+| `WORKBENCH_TOKEN` | a random token of 48 hex characters, new at every start | the access token; the log has the link `http://127.0.0.1:8100/?token=…`. There is no built-in token. |
+| `SERVER_ADDRESS`, `WORKBENCH_ALLOW_REMOTE` | `0.0.0.0`, `true` | what the container needs; `server.address` and `workbench.allow-remote` |
+| `WORKBENCH_WORKSPACE` | `/workspace` (also the working directory) | `workbench.workspace`: `.workbench/workbench.yml`, suites, drafts, `runs/` |
+| `WORKBENCH_VALIDATION_VALIDATORJAR` | the validator image: `/opt/validator/validator_cli.jar` | `workbench.validation.validator-jar`; `VALIDATOR_JAR`, the runner's variable, is taken when this one is not set |
+| `WORKBENCH_ALLOWED_HOSTS` | none | host names besides `127.0.0.1` and `localhost` that a request may be addressed to (`workbench.allowed-hosts`) |
+| `WORKBENCH_SEED` | none (the demo image: `/opt/demo/workspace`) | a folder that is copied into the workspace once, when `/workspace/.workbench/workbench.yml` does not exist |
+
+Any other property works as an environment variable (`WORKBENCH_…`, `SERVER_PORT`) or as an argument after the image name (`--workbench.validation.mode=process`).
+**Publish the port on the loopback of the host only** (`-p 127.0.0.1:8100:8100`): the workbench speaks plain HTTP and the token is in the link. The image cannot see how its port is published, so this is a rule of the
+documentation, not a technical one. The health check is a `bash` `/dev/tcp` probe that accepts any HTTP status line (a 401 means *up*; the image has no `curl`). Closing the workbench cancels a running run and waits
+up to 30 s for it, so a container needs `stop_grace_period: 40s` (the compose file has it; Docker's default of 10 s would kill a run mid-write). The package cache is `/home/runner/.fhir/packages`
+(a named volume keeps it); the JVM sizes its heap from the container's limit and the validator is a process of its own with about 1 GB per FHIR version.
+
+### The demo: docker compose
+
+[`workbench-demo/docker-compose.yml`](../../workbench-demo/docker-compose.yml) uses published images only: `pack` (the demo image packs the AT Core profiles into the two IG packages that the server lab uses),
+`hapi` and `hapi-r5` (`hapiproject/hapi:v8.12.0-1`, the settings and the package installation of the [server lab](server-lab.md); not published to the host), `ready` (`curlimages/curl` waits for both
+`/fhir/metadata`) and `workbench` (the demo image on `127.0.0.1:${WORKBENCH_PORT:-8100}`, volumes `workspace` and `fhir-packages`). `docker compose up` is the whole instruction
+([Quick start with Docker](workbench.md#quick-start-with-docker)); `WORKBENCH_DEMO_IMAGE` names another image (the smoke test uses it).
+Two files must stay in step with their copies, and a unit test of `testrunner-workbench` checks each: the workspace seed of the demo (`workbench-demo/workspace/.workbench/workbench.yml`, the servers at `http://hapi:8080/fhir` and
+`http://hapi-r5:8080/fhir`) differs from the repository's own `.workbench/workbench.yml` (`localhost`) in the server addresses only (`DemoWorkspaceSeedTest`), and the HAPI release is the same in the root, the lab's and the demo's
+compose file (`HapiImageTagTest`).
+
 ## Test levels
 
 ```mermaid
@@ -212,13 +261,15 @@ otherwise the report leaves it out.
 | `real-validator` | every push to `main`, every pull request, nightly (03:17 UTC) and on demand (*Run workflow*) | `RealValidatorIT` with the real validator, both modes. The negative control must fail. |
 | `browser` | the same | the [browser tests](modules/testrunner-workbench-e2e.md) of the workbench in the Chrome of the runner (`-Dworkbench.e2e=true`; `verify` builds the module but skips its tests); no browser is downloaded; the traces of a failed test are attached as `browser-traces`. |
 
-[`.github/workflows/image.yml`](../../.github/workflows/image.yml) builds the two container images
-([above](#container-image)):
+[`.github/workflows/image.yml`](../../.github/workflows/image.yml) builds the container images of the runner and of the workbench
+([above](#container-image), [Workbench image](#workbench-image)):
 
 | Job | When | What |
 |---|---|---|
-| `jar` | every push to `main`, every pull request, every tag `vX.Y.Z` | `mvn verify` (a pull request: only `package`, `build.yml` tests it), and a check that `VALIDATOR_VERSION` of the Dockerfile and of `build.yml` agree. Hands the exec jar and the license files (`target/classes/META-INF`) to the next job. |
-| `image` (slim, validator) | the same | builds the image for amd64, runs `ci/smoke-test-image.sh` and the GitHub Action ([`action.yml`](../../action.yml)) against it (the validator image against HAPI FHIR from `docker-compose.yml`; the negative control must fail). Pull requests stop here, and so does every other run as long as the repository variable `PUBLISH_IMAGES` is not `true` (*Settings › Secrets and variables › Actions › Variables*). With it set, a push to `main` or a tag then builds amd64 and arm64 again from the cache and pushes to GHCR: `edge`, or `X.Y.Z`, `X.Y`, `latest`, each also with `-validator`. |
+| `jar` | every push to `main`, every pull request, every tag `vX.Y.Z` | `mvn verify` (a pull request: only `package`, `build.yml` tests it), and a check that `VALIDATOR_VERSION` of both Dockerfiles and of `build.yml` agree (and `VALIDATOR_SHA256` of the two Dockerfiles). Hands the runner's exec jar and license files (`target/classes/META-INF`) to the next job, and the workbench's exec jar, license files and both SBOMs (`bom.json`, and `bom-npm.json` copied next to it from the front end's folder) as a second artifact. |
+| `image` (runner or workbench, slim or validator) | the same | builds the image for amd64 and runs its smoke test: for the runner `ci/smoke-test-image.sh` and the GitHub Action ([`action.yml`](../../action.yml)) against it (the validator image against HAPI FHIR from `docker-compose.yml`; the negative control must fail); for the workbench `ci/smoke-test-workbench-image.sh` (token, 401 and 200, CSP nonce, `Host`, health check, seeding, SIGTERM; the validator image also runs AT Core through the REST API against HAPI, the negative control must fail). Pull requests stop here, and so does every other run as long as the repository variable `PUBLISH_IMAGES` is not `true` (*Settings › Secrets and variables › Actions › Variables*). With it set, a push to `main` or a tag then builds amd64 and arm64 again from the cache and pushes to GHCR: `edge`, or `X.Y.Z`, `X.Y`, `latest`, each also with `-validator`. |
+| `demo` | the same | builds the workbench's validator image and the demo image on top of it with the Docker of the runner (no registry needed), and runs `ci/smoke-test-workbench-demo.sh`: `docker compose up` of `workbench-demo/docker-compose.yml`, the AT Core R4 and R5 runs green, the negative control red. Pushes nothing. |
+| `demo-publish` | a push to `main` or a tag, `PUBLISH_IMAGES` is `true`, after `image` and `demo` | builds the demo image `FROM` the workbench's `sha-<commit>-validator` image in GHCR, amd64 and arm64, and pushes `ghcr.io/<owner>/fhir-testrunner-workbench-demo`: `edge`, or `X.Y.Z`, `X.Y`, `latest`. |
 
 `verify`, `real-validator` and `browser` run in parallel and together run every test, so a feature branch is tested against
 everything before it is merged into `main`. To enforce that, make the three jobs required status checks in the branch
@@ -241,8 +292,8 @@ To try the cold start locally without touching your own cache, give the validato
 
 ### Raising the validator version
 
-The version is in two places, which must agree (`image.yml` fails otherwise): `VALIDATOR_VERSION` in `build.yml`
-and `ARG VALIDATOR_VERSION` and `ARG VALIDATOR_SHA256` in `testrunner-app/Dockerfile`, which the validator image checks the
+The version is in three places, which must agree (`image.yml` fails otherwise): `VALIDATOR_VERSION` in `build.yml`
+and `ARG VALIDATOR_VERSION` and `ARG VALIDATOR_SHA256` in **both** `testrunner-app/Dockerfile` and `testrunner-workbench-web/Dockerfile`, which the validator images check the
 download against (`sha256sum validator_cli.jar`; GitHub shows the digest of a release asset too). A new validator is a new
 runner release. Raise it deliberately, after checking the negative control locally:
 
@@ -254,8 +305,8 @@ VALIDATOR_JAR=/tmp/validator_cli.jar mvn -B verify -pl testrunner-app -am \
   -Dit.test=RealValidatorIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
-After the check, build the image and run `ci/smoke-test-image.sh testrunner:validator validator` (see
-[Container image](#container-image)).
+After the check, build the images and run `ci/smoke-test-image.sh testrunner:validator validator` and
+`ci/smoke-test-workbench-image.sh workbench:validator validator` (see [Container image](#container-image) and [Workbench image](#workbench-image)).
 
 A failed nightly run is a signal about the validator or the packages, not about a commit. A failed `real-validator`
 job on a pull request is a signal about the commit, unless the log shows a download or registry problem: then run
@@ -268,7 +319,8 @@ dependencies, the Maven plugins and the GitHub Actions. Spring Boot, HAPI FHIR a
 grouped pull request. Major versions of Spring Boot and HAPI FHIR are left out: they are decisions of their own. The
 `verify` job tests each pull request like any other. A HAPI FHIR update should also raise the image tag in
 `HapiServerIT` and in `docker-compose.yml` to the matching `hapiproject/hapi` release (the smoke test of the images
-reads it from there). Dependabot also watches the base image of the Dockerfile, and the GitHub Actions the workflows
+reads it from there), and in the server lab's and the workbench demo's compose file (`HapiImageTagTest` fails if one of the three differs). Dependabot also watches the base image of the
+Dockerfiles of the runner and of the workbench (raised in step, as one pull request each), and the GitHub Actions the workflows
 use; the images stay on Java 25 LTS, a newer Java is a decision of its own.
 
 `mvn package` writes the software bill of materials of the executable jar to `testrunner-app/target/bom.json` and

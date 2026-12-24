@@ -1,0 +1,29 @@
+#!/bin/bash
+# Packs the AT Core profiles of the demo into the two small IG packages that HAPI installs at its start (ADR-0040), as the
+# packer of testrunner-server-lab/docker-compose.yml does: a folder "package" with the StructureDefinitions and a package.json,
+# as one .tgz per FHIR version. HAPI's image has no shell, so this runs in the demo image, in a service of its own, and hands
+# the packages over in volumes.
+#
+#   pack-at-core <folder for R4> <folder for R5>      writes <folder>/at-core.tgz, readable by any user
+set -euo pipefail
+
+r4=${1:?usage: pack-at-core <folder for R4> <folder for R5>}
+r5=${2:?usage: pack-at-core <folder for R4> <folder for R5>}
+seed=${WORKBENCH_SEED:-/opt/demo/workspace}
+
+# pack <profiles folder> <package name> <FHIR version> <canonical> <output folder>
+pack() {
+    local work
+    work=$(mktemp -d)
+    mkdir "$work/package"
+    cp "$1"/*.json "$work/package/"
+    printf '{"name":"%s","version":"0.0.1","fhirVersions":["%s"],"type":"fhir.ig","canonical":"%s","dependencies":{}}' \
+        "$2" "$3" "$4" > "$work/package/package.json"
+    tar czf "$5/at-core.tgz" -C "$work" package
+    chmod 644 "$5/at-core.tgz"
+    rm -rf "$work"
+    echo "packed $2 from $1 into $5/at-core.tgz"
+}
+
+pack "$seed/testdata/r4/Profiles" at.lab.core.r4 4.0.1 https://fhir.hl7.at/core/r4 "$r4"
+pack "$seed/testdata/r5/Profiles" at.lab.core.r5 5.0.0 https://fhir.hl7.at/core/r5 "$r5"

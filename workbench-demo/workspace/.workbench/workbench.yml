@@ -1,0 +1,46 @@
+servers:
+  - id: hapi-r4
+    name: "HAPI R4 (lab, AT Core)"
+    baseUrl: http://hapi:8080/fhir
+    fhirVersion: R4
+    note: "The lab server: HAPI FHIR with the AT Core R4 profiles installed. docker\
+      \ compose -f testrunner-server-lab/docker-compose.yml up -d hapi"
+  - id: hapi-r5
+    name: "HAPI R5 (lab, AT Core)"
+    baseUrl: http://hapi-r5:8080/fhir
+    fhirVersion: R5
+    note: "The lab server: HAPI FHIR with the AT Core R5 profiles installed. docker\
+      \ compose -f testrunner-server-lab/docker-compose.yml up -d hapi-r5"
+igs:
+  - id: at-core-r4-published
+    name: AT Core R4 2.0.0 (published)
+    source:
+      package: hl7.at.fhir.core.r4#2.0.0
+    fhirVersion: R4
+    note: "The published package. Its canonical URLs (http://hl7.at/fhir/HL7ATCoreProfiles/4.0.1/...)\
+      \ are not those of the TestScripts in testdata/r4 (https://fhir.hl7.at/core/r4/...,\
+      \ 2.1.0), which the suite's own Profiles/ folder defines."
+  - id: at-core-r5-published
+    name: AT Core R5 2.0.0 (published)
+    source:
+      package: hl7.at.fhir.core.r5#2.0.0
+    fhirVersion: R5
+    note: The published package; see the R4 entry for why the TestScripts of testdata/r5
+      do not use it.
+suites:
+  - name: at-core-r4
+    path: testdata/r4
+    fhirVersion: R4
+    server: hapi-r4
+    note: "AT Core R4: create and update a Patient, and a negative control that must\
+      \ fail. Its Profiles/ folder is the IG the validator uses."
+  - name: at-core-r5
+    path: testdata/r5
+    fhirVersion: R5
+    server: hapi-r5
+    note: "AT Core R5: create and update a Patient."
+  - name: workshop-r4
+    path: workbench-demo/workshop-r4
+    fhirVersion: R4
+    server: hapi-r4
+    note: "Empty: what you generate or write in the workshop goes here."

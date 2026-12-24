@@ -1,0 +1,11 @@
+# The image needs the executable jar, the launcher script, the license files and the SBOMs only (Dockerfile); everything else
+# stays out of the build context. The license files and bom.json are written by mvn package (license-maven-plugin,
+# resources and cyclonedx); bom-npm.json is copied next to bom.json from the front end's folder by the CI job that builds the jar.
+*
+!target/testrunner-workbench-web-*-exec.jar
+!docker/workbench
+!target/classes/META-INF/LICENSE
+!target/classes/META-INF/THIRD-PARTY-NOTICES.txt
+!target/classes/META-INF/licenses/
+!target/bom.json
+!target/bom-npm.json

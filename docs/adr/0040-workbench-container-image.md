@@ -1,6 +1,6 @@
 # ADR-0040: The workbench in a container – a second image, a port published on loopback only, and a demo that needs nothing but Docker
 
-**Status: proposed** (2026-12-24). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
+**Status: accepted; implemented 2026-12** (proposed 2026-12-24, implemented the same day; see *Update 2026-12-24: implemented* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
 ([ADR-0015](0015-container-image.md), [ADR-0020](0020-published-images.md)) and meets the security rules of
 [ADR-0031](0031-workbench-security.md) at their one real test: a server process that must listen on `0.0.0.0`.
 
@@ -176,3 +176,47 @@ Pull requests build and test, push nothing.
 1. `testrunner-workbench-web/Dockerfile`, `docker/workbench`, `.dockerignore`, `ci/smoke-test-workbench-image.sh`, the `image.yml` matrix, Dependabot, the licenses step in the `jar` job.
 2. `workbench-demo/Dockerfile`, the seed, `docker-compose.yml`, the two drift tests, `ci/smoke-test-workbench-demo.sh`.
 3. The wiki (*Quick start with Docker*), the README, `build-and-test`, the skills, ADR-0020 and ADR-0031 get an update note, the CHANGELOG a line.
+
+## Update 2026-12-24: implemented
+All three steps of the plan are in, as phase P4 of [ADR-0028](0028-workbench-vision-and-scope.md): the image, the demo, the CI legs, the tests and the documentation. Nothing in `testrunner-workbench*/src/main`, the front end or the web module's
+configuration changed; `SecurityStartupCheck`, `SecurityFilter` and the token are as they were.
+
+**What was built.**
+* `testrunner-workbench-web/Dockerfile` (stages `layers`, `base`, `validator`, `slim` last; the same base tag as the runner's, the same `VALIDATOR_VERSION` and `VALIDATOR_SHA256`, `EXPOSE 8100`, the health check, `/licenses`), the launcher
+  `docker/workbench`, `.dockerignore`. The launcher is as § 3 says; its variables were checked against the application, not taken from the text: `SERVER_ADDRESS`, `WORKBENCH_ALLOW_REMOTE`, `WORKBENCH_TOKEN`, `WORKBENCH_WORKSPACE`,
+  `WORKBENCH_VALIDATION_VALIDATORJAR` and `WORKBENCH_ALLOWED_HOSTS` bind (Spring's relaxed binding; `SERVER_PORT` too, and the health check follows it). `WORKBENCH_SEED` is checked in the launcher: a folder that is
+  not one is refused with a message.
+* `workbench-demo/Dockerfile` with `Dockerfile.dockerignore` (build context: the repository root), the seed `workbench-demo/workspace/.workbench/workbench.yml`, `docker/pack-at-core`, `docker-compose.yml` (`pack`, `hapi`, `hapi-r5`, `ready`,
+  `workbench`, as § 7: published images only, the port `127.0.0.1:${WORKBENCH_PORT:-8100}:8100`, `stop_grace_period: 40s`, named volumes), and the two drift tests in `testrunner-workbench`: `DemoWorkspaceSeedTest` (the two workspace files are
+  equal apart from the server addresses, read through `WorkbenchStore`; the demo seed names the compose services; every suite of the seed is copied into the image) and `HapiImageTagTest` (one HAPI release in the three compose files).
+* `ci/smoke-test-workbench-image.sh <image> slim|validator` and `ci/smoke-test-workbench-demo.sh`; `image.yml` with the matrix `{runner, workbench} × {slim, validator}`, the jobs `demo` and `demo-publish`, the `jar` job handing on the web module's
+  jar, notices and SBOMs and comparing the validator pin of both Dockerfiles with `build.yml` (and the checksum of the two Dockerfiles with each other); a `docker` entry in `.github/dependabot.yml`.
+* The wiki (*Quick start with Docker* before *Build it*, which is the former *Start it*; the workshop checklist and the troubleshooting table), `build-and-test` (*Workbench image*), the README, `workbench-demo/README.md`, the skill
+  `testrunner-build-and-run`; update notes in ADR-0020 and ADR-0031. The CHANGELOG line, the skills `testrunner-workbench` and `testrunner-overview` and the note in ADR-0028 are made with the workbench's other changes.
+
+**What differs from the text above.**
+* **`bom-npm.json`** is made by the front end's module, not the web module's, so the web module's `target/` does not hold it. The `jar` job copies it next to `bom.json` and the Dockerfile copies `target/bom*.json` (a local build without it still builds);
+  `ci/smoke-test-workbench-image.sh` insists on it.
+* **The empty workshop suite** is not duplicated in the seed: the Dockerfile copies `workbench-demo/workshop-r4` to `/opt/demo/workspace/workbench-demo/workshop-r4`, the path the workspace file names. The seed has the paths of the repository, which is why the two
+  workspace files can be equal apart from `baseUrl`; the notes of the servers are equal too, so they still name the lab's compose command.
+* **The demo leg is two jobs**: `demo` (after `jar`; builds the validator image and the demo image with the Docker of the runner, so the demo image can start `FROM` a local image, and runs the smoke test; pushes nothing) and `demo-publish` (after `image` and `demo`,
+  only where the runner's images are published; builds `FROM` the `sha-<commit>-validator` image in GHCR). A pull request tests the demo in parallel to the matrix and needs no registry.
+* **The compose file** passes `WORKBENCH_TOKEN` (empty: a random one) and names the image by `WORKBENCH_DEMO_IMAGE`, default `…-demo:edge` (the tag that exists after the first push to `main`; a release names its version). The project is named `workbench-demo`.
+* **The line endings** of `docker/` need no new rule: `* text=auto eol=lf` in `.gitattributes` already covers the launcher, as it does the runner's.
+* **Memory** is higher than the text said: measured, one HAPI server is 0.9–1.6 GB, the workbench with one validator 1.2 GB, so the whole demo is about 5 GB. On a Docker VM of 5.9 GB that also held another container of 1.1 GB the kernel stopped the R5 server
+  (the run ended `error`, `UnresolvedAddressException`). The documentation says 6 GB for the demo alone and 8 GB with other containers.
+
+**What was verified** (Rancher Desktop, linux/arm64, on the executable jar built 2026-12-24 10:51):
+* Both images build from the Dockerfiles; the validator pin is the runner's (the checksum is verified by `ADD --checksum`). `ci/smoke-test-workbench-image.sh` passes for **slim** and **validator**: the licenses and SBOMs; the log has the link with a token of 48 hex characters; 401 without the cookie,
+  200 with it; `Set-Cookie` is `HttpOnly; SameSite=Strict`; the page has a CSP with a nonce and no `unsafe-inline`; a foreign `Host` and a foreign `Origin` are 403; the container is healthy; an empty workspace works; `WORKBENCH_TOKEN` is used and a short one is refused;
+  `VALIDATOR_JAR` is mapped; `WORKBENCH_SEED` fills an empty workspace once and never one that has its file; SIGTERM ends the container in 1–2 s with exit code 143; the slim image has no validator. The validator image ran AT Core R4 through the REST API against a HAPI server it
+  started: create and update **pass**, the negative control **fails**.
+* The demo: the compose file is valid; `pack`, both HAPI servers with AT Core installed, `ready` and the seeded `workbench` start in that order, the port is published on `127.0.0.1` only, the seed is in the workspace; at-core-r4 (create and update) is **green** and the negative control **red** against `hapi`,
+  at-core-r5 is **green** against `hapi-r5`, `docker compose stop` ends the workbench in 1 s (exit code 143). The two drift tests were compiled with `-Werror -Xlint:all` and run, outside Maven – and then in the Maven build of the whole P4 tree (`mvn -B verify`), where they pass.
+
+**What was not verified.**
+* `docker compose up` with both HAPI servers and the whole of `ci/smoke-test-workbench-demo.sh` in one run: the VM of the test machine was too small (above). The R4 half and the R5 half were run each with one server (`up pack hapi`, `up --no-deps workbench`), and the full start order and the R4 run once together.
+* The workflows have not run on GitHub (they were parsed, no more); the arm64 images, `demo-publish`, the tag `sha-<commit>-validator` it relies on, the publication to GHCR and its visibility (the first push of a package is private), Dependabot's new entry.
+* The screenshots against a container (`WORKBENCH_DOCS_LINK`); a checkout with CRLF; a TLS proxy in front; a run behind a company CA (`USE_SYSTEM_CA_CERTS`).
+
+**Still open** (as in *Not done, and open*): `baseUrl` from the environment, an offline demo, the printed link with another port. New: the HAPI servers of the demo could be given a smaller heap (`JAVA_TOOL_OPTIONS`) to fit a 6 GB VM with other containers; untried.

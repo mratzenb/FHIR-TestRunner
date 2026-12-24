@@ -89,6 +89,7 @@ package without license information, as `license-maven-plugin` does for a Maven 
 (BSD-3-Clause for Lit, MIT for CodeMirror and Lezer); anything else is reviewed before it is merged. The CycloneDX SBOM of that jar
 has the front end's part as a second file (`bom-npm.json`). The CLI image and its notices are not affected.
 
-## Update 2026-12-24 (proposed with [ADR-0040](0040-workbench-container-image.md)): a second package for the workbench
-The workbench gets images of its own, `ghcr.io/mratzenb/fhir-testrunner-workbench` (and a demo image on top of its validator variant), with the tags, variants,
-licenses, matrix and smoke tests decided here. This ADR's decisions for the runner stay as they are; the CLI image gets no HTTP server.
+## Update 2026-12-24 ([ADR-0040](0040-workbench-container-image.md), implemented): a second package for the workbench
+The workbench has images of its own, `ghcr.io/mratzenb/fhir-testrunner-workbench` (slim and `-validator`, the tags, the validator pin, the licenses and the matrix of this ADR; a Dockerfile of its own in `testrunner-workbench-web`, with the validator's version and
+checksum repeated – `image.yml` compares all three places), and a demo image `…/fhir-testrunner-workbench-demo` built on the workbench's validator image, tried with docker compose before it is pushed. `image.yml` builds `{runner, workbench} × {slim, validator}`
+plus the demo; the runner's Action runs in the runner legs only. This ADR's decisions for the runner stay as they are; the CLI image gets no HTTP server.

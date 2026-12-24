@@ -113,12 +113,12 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   `RealValidatorIT` (the command of the "One IT only" row with `VALIDATOR_JAR`). To try a cold cache locally without
   touching `~/.fhir`: `TESTRUNNER_VALIDATION_JVMARGUMENTS=-Duser.home=/tmp/fhir-home` in front of that command. Raising the version: run that command locally with the new jar
   first; the negative control must still FAIL.
-* `.github/workflows/image.yml` (ADR-0020): jobs `jar` (`mvn verify`, `package` only on a pull request; fails if
-  `VALIDATOR_VERSION` of `build.yml` and of the Dockerfile differ; hands the exec jar on) and `image` (matrix `slim` and
-  `validator`): build for amd64, `ci/smoke-test-image.sh`, the Action (`uses: ./`, validator leg against
+* `.github/workflows/image.yml` (ADR-0020, ADR-0040): jobs `jar` (`mvn verify`, `package` only on a pull request; fails if
+  `VALIDATOR_VERSION` of `build.yml` and of both Dockerfiles differ, or their `VALIDATOR_SHA256`; hands the runner's exec jar and the workbench's exec jar, notices and SBOMs on as two artefacts) and `image` (matrix
+  `{runner, workbench}` × `{slim, validator}`): build for amd64, the smoke test of the product (`ci/smoke-test-image.sh`, `ci/smoke-test-workbench-image.sh`), for the runner the Action (`uses: ./`, validator leg against
   `docker compose run --rm hapi-ready`), and on a push to `main` or a tag `vX.Y.Z` a push of amd64+arm64 with
-  provenance and SBOM to `ghcr.io/<owner>/fhir-testrunner` (tags via `docker/metadata-action`: `X.Y.Z`, `X.Y`, `X` not for
-  0.x, `latest`, `edge`, `sha-…`, the validator image with the suffix `-validator`, also on `latest`). Pull requests push
+  provenance and SBOM to `ghcr.io/<owner>/fhir-testrunner` and `…/fhir-testrunner-workbench` (tags via `docker/metadata-action`: `X.Y.Z`, `X.Y`, `X` not for
+  0.x, `latest`, `edge`, `sha-…`, the validator image with the suffix `-validator`, also on `latest`); plus `demo` (the demo image on the workbench's validator image, `ci/smoke-test-workbench-demo.sh`) and `demo-publish`. Pull requests push
   nothing. The tag, not the POM version, names the images; the first push creates the package private.
 * Actions are pinned to major versions (`checkout@v7`, `setup-java@v6`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v8`, `docker/*` v4 to v7);
   `permissions: contents: read`.
@@ -165,7 +165,7 @@ docker compose down
   Entry point: `testrunner-app/docker/testrunner`, a launcher on the `PATH` (`exec /__cacert_entrypoint.sh java -jar
   /app/testrunner.jar "$@"`; `USE_SYSTEM_CA_CERTS=1` + `/certificates`), also what a pipeline with `entrypoint: [""]`
   calls. `.dockerignore` lets only `target/testrunner-app-*-exec.jar` and `docker/testrunner` into the context.
-* Raising the validator: `VALIDATOR_VERSION` in `build.yml` **and** the two `ARG`s of the Dockerfile (`sha256sum` of the
+* Raising the validator: `VALIDATOR_VERSION` in `build.yml` **and** the two `ARG`s of both Dockerfiles (`testrunner-app` and `testrunner-workbench-web`; `sha256sum` of the
   jar); `image.yml` fails if the versions differ. Docker on macOS: bind mounts do not keep the owner of files a container
   user creates (a run as `--user 12345` on a mount failed with `NoSuchFileException` for the result folder), so the smoke
   test uses a Docker volume.
@@ -182,6 +182,27 @@ docker compose down
   report). The GitLab template is not run on GitLab by CI. Wiki: `docs/wiki/ci-integration.md`.
 * On macOS with Rancher Desktop or Colima, `docker` may need `DOCKER_HOST` set as in the Commands section above if
   `docker info` cannot connect.
+
+### Workbench image (ADR-0040)
+
+```sh
+mvn -B -DskipTests package && cp testrunner-workbench-ui/target/classes/META-INF/bom-npm.json testrunner-workbench-web/target/
+docker build -t workbench testrunner-workbench-web                           # slim; --target validator for the HL7 validator
+ci/smoke-test-workbench-image.sh workbench slim                              # or: workbench:validator validator (internet; HAPI + REST API runs)
+docker build -f workbench-demo/Dockerfile --build-arg WORKBENCH_IMAGE=workbench:validator -t workbench-demo .   # context: repo root
+WORKBENCH_DEMO_IMAGE=workbench-demo ci/smoke-test-workbench-demo.sh          # docker compose up; AT Core R4/R5 green, negative control red; ~6 GB for Docker
+```
+
+* `testrunner-workbench-web/Dockerfile` = the runner's stages (`layers`, `base`, `validator`, `slim` last), same base tag and same `VALIDATOR_VERSION`/`VALIDATOR_SHA256` (three places with `build.yml`;
+  `image.yml` compares), `ENV WORKBENCH_VALIDATION_VALIDATORJAR`, `EXPOSE 8100`, a `bash` `/dev/tcp` HEALTHCHECK (any HTTP status line = up, 401 included; no `curl` in the image), licenses and both SBOMs in `/licenses`
+  (`bom-npm.json` is copied next to `target/bom.json` by the CI `jar` job: it lives in the front end's module). Dependabot has a `docker` entry for the folder.
+* Launcher `testrunner-workbench-web/docker/workbench` (entry point, through `/__cacert_entrypoint.sh`): random 48-hex `WORKBENCH_TOKEN` if unset (never a built-in one), `SERVER_ADDRESS=0.0.0.0`, `WORKBENCH_ALLOW_REMOTE=true`,
+  `WORKBENCH_WORKSPACE=/workspace` as overridable defaults, `VALIDATOR_JAR` → `WORKBENCH_VALIDATION_VALIDATORJAR` when that is unset, `WORKBENCH_SEED` copies a folder into a workspace without `.workbench/workbench.yml`
+  (never over one). The security check is satisfied, not changed. Publish the port as `127.0.0.1:8100:8100` only; `stop_grace_period: 40s` (a run is cancelled and waited for up to 30 s).
+* Demo: `workbench-demo/Dockerfile` (`FROM` the validator image, `COPY testdata/…`, `workspace/` seed, `docker/pack-at-core`, `ENV WORKBENCH_SEED`; `Dockerfile.dockerignore`), `workbench-demo/docker-compose.yml`
+  (`pack`, `hapi`, `hapi-r5` as the lab's settings, `ready`, `workbench`; project `workbench-demo`; `WORKBENCH_DEMO_IMAGE`, `WORKBENCH_PORT`, `WORKBENCH_TOKEN`). The seed `workbench-demo/workspace/.workbench/workbench.yml` and the
+  root `.workbench/workbench.yml` differ in `baseUrl` only (`DemoWorkspaceSeedTest`); the HAPI tag is the same in the root, lab and demo compose files (`HapiImageTagTest`). `image.yml`: `jar` → `image` (runner/workbench × slim/validator),
+  `demo` (builds with the runner's Docker, no buildx), `demo-publish` (after both, `PUBLISH_IMAGES`). The demo needs about 6 GB for the Docker VM; with less, the kernel kills a HAPI server (`UnresolvedAddressException` in the run).
 
 ## POM conventions (ADR-0010)
 

@@ -1,0 +1,101 @@
+# The workbench demo that needs nothing but Docker (ADR-0040, docs/wiki/workbench.md#quick-start-with-docker): HAPI FHIR R4 and
+# R5 with the HL7 Austria AT Core profiles installed, and the workbench with the HL7 validator on a workspace of the AT Core
+# TestScripts. One file and published images only: download it, or clone the repository.
+#
+#   docker compose up                 # the link to open is in the log: http://127.0.0.1:8100/?token=…   (first start ~1-2 minutes)
+#   docker compose down -v            # stop, and forget the workspace, the package cache and the servers' data
+#
+# WORKBENCH_PORT=8101 changes the port on your machine, WORKBENCH_TOKEN=… fixes the token of the link (a bookmark that
+# survives a restart), WORKBENCH_DEMO_IMAGE=… names another image (a release: …-demo:X.Y.Z). The Docker VM needs about 6 GB.
+#
+# The port is published on the loopback of the host only. The workbench speaks plain HTTP and the token is in the link: never
+# publish it as "8100:8100". The servers are not published; the workbench reaches them by name (http://hapi:8080/fhir and
+# http://hapi-r5:8080/fhir, the addresses in the workspace file). To use them from a browser add `ports: ["8090:8080"]`.
+name: workbench-demo
+
+x-demo-image: &demo-image ${WORKBENCH_DEMO_IMAGE:-ghcr.io/mratzenb/fhir-testrunner-workbench-demo:edge}
+
+# the settings of testrunner-server-lab/docker-compose.yml (a test checks that the HAPI release is the same there)
+x-hapi-settings: &hapi-settings
+  # lenient like HapiServerIT: fixtures reference resources that are not on the server and delete each other
+  hapi.fhir.enforce_referential_integrity_on_write: "false"
+  hapi.fhir.enforce_referential_integrity_on_delete: "false"
+  hapi.fhir.allow_multiple_delete: "true"
+  # an identical search within a minute is otherwise answered from HAPI's cache with the resources of the first one
+  hapi.fhir.reuse_cached_search_results_millis: "-1"
+  # a resource that claims an AT Core profile (meta.profile) is validated against it when it is written: 422 and an
+  # OperationOutcome if it does not conform. A resource that claims none is accepted.
+  hapi.fhir.validation.requests_enabled: "true"
+
+services:
+  # HAPI's image has no shell, so the IG packages (package.json + the StructureDefinitions of testdata/r4 and r5) are packed
+  # here, in the demo image, and handed over in volumes. HAPI installs them itself at start-up (hapi.fhir.implementationguides).
+  pack:
+    image: *demo-image
+    user: "0"
+    entrypoint: ["pack-at-core"]
+    command: ["/out/r4", "/out/r5"]
+    volumes:
+      - package:/out/r4
+      - package-r5:/out/r5
+
+  hapi: &hapi
+    # the release HapiServerIT tests against; raise it together with hapi-fhir.version
+    image: hapiproject/hapi:v8.12.0-1
+    depends_on:
+      pack:
+        condition: service_completed_successfully
+    volumes:
+      - package:/lab-package:ro
+    environment:
+      <<: *hapi-settings
+      hapi.fhir.fhir_version: R4
+      SPRING_APPLICATION_JSON: >-
+        {"hapi":{"fhir":{"implementationguides":{"atcore":{"name":"at.lab.core.r4","version":"0.0.1",
+        "packageUrl":"file:///lab-package/at-core.tgz","installMode":"STORE_AND_INSTALL"}}}}}
+
+  hapi-r5:
+    <<: *hapi
+    volumes:
+      - package-r5:/lab-package:ro
+    environment:
+      <<: *hapi-settings
+      hapi.fhir.fhir_version: R5
+      SPRING_APPLICATION_JSON: >-
+        {"hapi":{"fhir":{"implementationguides":{"atcore":{"name":"at.lab.core.r5","version":"0.0.1",
+        "packageUrl":"file:///lab-package/at-core.tgz","installMode":"STORE_AND_INSTALL"}}}}}
+
+  # HAPI's image has no shell for a health check; this waits until both servers answer
+  ready:
+    image: curlimages/curl:8.17.0
+    depends_on:
+      - hapi
+      - hapi-r5
+    command: ["--silent", "--fail", "--output", "/dev/null", "--retry", "120", "--retry-delay", "3", "--retry-all-errors",
+              "http://hapi:8080/fhir/metadata",
+              "--next", "--silent", "--fail", "--output", "/dev/null", "--retry", "120", "--retry-delay", "3", "--retry-all-errors",
+              "http://hapi-r5:8080/fhir/metadata"]
+
+  workbench:
+    image: *demo-image
+    depends_on:
+      ready:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${WORKBENCH_PORT:-8100}:8100"
+    environment:
+      # empty: the launcher makes a random token and prints the link
+      WORKBENCH_TOKEN: ${WORKBENCH_TOKEN:-}
+    volumes:
+      # the seed of the image (AT Core, the workspace file with the addresses above) is copied into an empty workspace once
+      - workspace:/workspace
+      # the packages of the validator: the first validation downloads them
+      - fhir-packages:/home/runner/.fhir/packages
+    # closing the workbench cancels a running run and waits up to 30 s for it; Docker's 10 s would kill it mid-write
+    stop_grace_period: 40s
+
+volumes:
+  workspace: {}
+  fhir-packages: {}
+  package: {}
+  package-r5: {}
