@@ -214,8 +214,9 @@ configuration changed; `SecurityStartupCheck`, `SecurityFilter` and the token ar
 * The demo: the compose file is valid; `pack`, both HAPI servers with AT Core installed, `ready` and the seeded `workbench` start in that order, the port is published on `127.0.0.1` only, the seed is in the workspace; at-core-r4 (create and update) is **green** and the negative control **red** against `hapi`,
   at-core-r5 is **green** against `hapi-r5`, `docker compose stop` ends the workbench in 1 s (exit code 143). The two drift tests were compiled with `-Werror -Xlint:all` and run, outside Maven – and then in the Maven build of the whole P4 tree (`mvn -B verify`), where they pass.
 
+**Verified afterwards, with a Docker VM of 8 GB** (the same day, on the executable jar of the P4 tree, both images built from it): the whole of `ci/smoke-test-workbench-demo.sh` in one run – `docker compose up` of both HAPI servers and the workbench, the link with a random token, the port on `127.0.0.1` only, 401 without and 200 with the token, the seeded suites and servers, the managed validator, `at-core-r4` and `at-core-r5` (create and update, with profile validation) **green**, the negative control **red** – and the compose project removed again.
+
 **What was not verified.**
-* `docker compose up` with both HAPI servers and the whole of `ci/smoke-test-workbench-demo.sh` in one run: the VM of the test machine was too small (above). The R4 half and the R5 half were run each with one server (`up pack hapi`, `up --no-deps workbench`), and the full start order and the R4 run once together.
 * The workflows have not run on GitHub (they were parsed, no more); the arm64 images, `demo-publish`, the tag `sha-<commit>-validator` it relies on, the publication to GHCR and its visibility (the first push of a package is private), Dependabot's new entry.
 * The screenshots against a container (`WORKBENCH_DOCS_LINK`); a checkout with CRLF; a TLS proxy in front; a run behind a company CA (`USE_SYSTEM_CA_CERTS`).
 
