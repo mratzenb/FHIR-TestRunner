@@ -17,7 +17,7 @@ java -jar testrunner-workbench-web/target/testrunner-workbench-web-0.1.0-SNAPSHO
 | `--workspace=<dir>` | the workspace (`workbench.workspace`, default the working directory); it is created |
 | `--server.port` | default `8100`; `0` for a free one |
 | `workbench.token` | a fixed token (at least 8 of `A-Za-z0-9._~-`), else a new random one at every start |
-| `workbench.allow-remote` | only with a `server.address` that is not loopback **and** a fixed token; the workbench never terminates TLS, a proxy must |
+| `workbench.allow-remote` | only with a `server.address` that is not loopback **and** a fixed token; the workbench never terminates TLS, a proxy must. The container image sets it, with a random token, and is published on the host's loopback only: [ADR-0040](../../adr/0040-workbench-container-image.md) |
 | `workbench.allowed-hosts` | host names besides `127.0.0.1`, `localhost`, `[::1]` that a request may be addressed to |
 | `workbench.packages.*`, `workbench.http.*`, `workbench.redact-headers`, `workbench.evaluation.*`, `workbench.validation.*`, `workbench.generation.*`, `workbench.generators.<id>.*` | [configuration](../../configuration.md#workbench) |
 
@@ -42,6 +42,7 @@ absent, not `null`.
 | `ExploreController` | `POST /explore/requests`, `/explore/exchanges/{id}[/raw]`, `POST /explore/evaluations`, `POST /explore/assertion-previews`, `POST …/exchanges/{id}/validate`, `GET …/exchanges/{id}/assertion-suggestions` |
 | `ValidatorsController` | `/validators`, `/validators/{id}`, `POST …/check` (the negative control) |
 | `TestScriptsController` | `/suites/{suite}/testscripts` (list, add), `POST …/check`, `POST …/validate`, `/suites/{suite}/testscripts/{file}` (read, replace, delete) |
+| `StructureController` | `POST /suites/{suite}/testscripts/structure` (the parts of a TestScript after the edits asked for; nothing is written), `GET /testscript-schemas/{version}` |
 | `FixturesController` | `/suites/{suite}/fixtures` (list, add), `POST …/check`, `/suites/{suite}/fixtures/{file}` (read, replace, delete), `PUT …/{file}/expectation` |
 | `WorkspaceController` | `GET /workspace/files` – what a file of the workspace could be imported as (read only) |
 | `GeneratorsController` | `GET /generators` – the generators, their options and whether they are on |

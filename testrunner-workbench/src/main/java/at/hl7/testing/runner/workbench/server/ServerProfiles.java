@@ -119,8 +119,8 @@ public final class ServerProfiles {
         store.update(document -> {
             List<ServerProfile> servers = document.list(Section.SERVERS);
             int index = indexOf(servers, id);
-            List<String> users = document.list(Section.SUITES).stream().filter(s -> id.equals(s.server()))
-                    .map(Suite::name).toList();
+            List<String> users = document.list(Section.SUITES).stream()
+                    .filter(s -> id.equals(s.server()) || s.fhirServers().containsValue(id)).map(Suite::name).toList();
             if (!users.isEmpty()) {
                 throw WorkbenchException.conflict("The server '" + id + "' is used by the suite"
                         + (users.size() > 1 ? "s " : " ") + String.join(", ", users) + "; change the suite first");

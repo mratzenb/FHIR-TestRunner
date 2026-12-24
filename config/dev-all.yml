@@ -23,8 +23,8 @@ testrunner:
       base-dir: testdata/several-servers
       fhir-version: R4
       fhir-servers:
-        1: {base-url: http://localhost:8080/fhir}
-        2: {base-url: http://localhost:8082/fhir}
+        "1": {base-url: http://localhost:8080/fhir}   # quoted: Spring's YAML loader fails on a number as a key
+        "2": {base-url: http://localhost:8082/fhir}
   execution:
     parallelism: 4
   validation:

@@ -15,11 +15,15 @@ import java.util.List;
  * @param igs           what the validator is told to load: {@code name#version} with the version found, or an absolute path –
  *                      a moving reference such as {@code 2.1.x} or {@code #current} is already what it resolves to
  * @param validatorCost what validating this suite costs, said before it starts; none if the suite has no IG
+ * @param destinations  the servers of the suite's destination indexes, for TestScripts that address several servers
+ *                      (ADR-0019), in index order; none in check mode, where nothing is sent
  */
 public record PlannedSuite(@Nonnull String name, @Nonnull String fhirVersion, @Nullable String server,
-                           @Nullable String serverUrl, @Nonnull List<String> igs, @Nullable String validatorCost) {
+                           @Nullable String serverUrl, @Nonnull List<String> igs, @Nullable String validatorCost,
+                           @Nonnull List<PlannedDestination> destinations) {
 
     public PlannedSuite {
         igs = List.copyOf(igs);
+        destinations = List.copyOf(destinations);
     }
 }

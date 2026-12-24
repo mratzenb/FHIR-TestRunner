@@ -42,7 +42,7 @@ export class WbGenerate extends LitElement {
   generatorId = '';
   values: OptionValues = {};
   kind: TargetKind = 'profile';
-  target: TargetInput = { reference: '', exchanges: '' };
+  target: TargetInput = { reference: '', exchanges: '', text: '' };
   version = '';
   seed = '';
   running = false;
@@ -144,8 +144,11 @@ export class WbGenerate extends LitElement {
         return html`<label>Exchange ids of the explorer, one per line</label>
           <textarea class="wide mono target-exchanges" rows="2" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })}></textarea>`;
       case 'capability-statement':
-        return html`<label>The CapabilityStatement – its URL, or its text</label>
-          <textarea class="wide mono target-reference" rows="4" .value=${this.target.reference} @input=${(e: Event) => set({ reference: val(e) })}></textarea>`;
+        return html`<label>The CapabilityStatement – its text, JSON or XML</label>
+          <textarea class="wide mono target-text" rows="6" .value=${this.target.text ?? ''} @input=${(e: Event) => set({ text: val(e) })}></textarea>
+          <label>or the id of the exchange of the explorer that read it (<code>GET …/metadata</code>)</label>
+          <input class="wide mono target-exchange" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })} />
+          <p class="muted">The generator is given the statement as data, never a URL to read it from. A statement the explorer read has passed the server's credentials in the explorer, not here.</p>`;
       case 'profile':
       case 'resource-type':
       case 'server':

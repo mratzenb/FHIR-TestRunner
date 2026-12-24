@@ -160,3 +160,11 @@ Added to P2's: `POST /runs/preview`, `/runs`, `/runs/{id}`, `/runs/{id}/cancel`,
 * **New problem type:** `run-active` (409).
 * **Left:** paging of the history (200 folders), several runs at once, the events of runs of earlier starts.
 
+
+## Update 2026-12: P4 – the resources that exist
+* `POST /suites/{suite}/testscripts/structure` – a TestScript described by its parts after the edits asked for (nothing is written); `GET /testscript-schemas/{version}` – what an operation and an assertion can
+  hold in a FHIR version ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)).
+* `Suite` and `SuiteView` have `fhirServers` (destination → server name); `PlannedSuite.destinations` and `PlannedDestination` (the index, the server profile and its base URL) are in the preview; `ListedTestScript`,
+  `TestScriptEntry` and `CheckedTestScript` say which `destinations` a TestScript addresses. All required, as the contract test demands of every non-null component.
+* **The known mismatch of P2 is gone:** `TargetSpec.text` is the text of a CapabilityStatement – pasted, or the response body of one exchange – and `reference` is a reference again. The new generator `capability` is the first
+  that takes the target kind `capability-statement`.

@@ -35,8 +35,9 @@ testrunner:
       include: ["*.json", "*.xml"]           # globs relative to test-scripts-dir
       fhir-server: {base-url: }              # optional own server per suite (own headers/oauth2)
       fhir-servers:                          # Map<Integer, FhirServerConfig> by TestScript.destination index (ADR-0019);
-        1: {base-url: }                      # required for every index of a TestScript with several destinations
-        2: {base-url: , headers: {}, oauth2: }   # (no fallback); a one-destination TestScript uses its index's entry
+                                             # quote the keys: Spring's YAML loader throws on a numeric one
+        "1": {base-url: }                    # required for every index of a TestScript with several destinations
+        "2": {base-url: , headers: {}, oauth2: }   # (no fallback); a one-destination TestScript uses its index's entry
                                              # if any, else fhir-server; problems(): index ≥ 1, base-url set
       parallel: true                         # false: TestScripts one after the other, before the parallel ones
       package-id:                            # instead of base-dir: name#version of a FHIR package (PackageSuites,

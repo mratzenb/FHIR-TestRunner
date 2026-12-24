@@ -50,6 +50,63 @@ class AuthoringApiTest extends ApiTestBase {
     // ---- TestScripts
 
     @Test
+    void theStructureOfATestScriptIsDescribedEditedByThePathOfAnElementAndTheEditedTextPassesTheCheck() {
+        String suite = suite();
+        String base = "/api/v1/suites/" + suite;
+        assertThat(post(base + "/fixtures", "{\"name\":\"Patient-pat-1.json\",\"text\":" + json(PATIENT_FIXTURE)
+                + ",\"replace\":false}").status()).isEqualTo(201);
+        String text = testScript("structured", "Patient/pat-1");
+
+        Response described = post(base + "/testscripts/structure", "{\"text\":" + json(text) + ",\"edits\":[]}");
+
+        assertThat(described.status()).as(described.body()).isEqualTo(200);
+        assertThat(described.json().get("editable").asBoolean()).isTrue();
+        assertThat(described.json().get("version").asText()).isEqualTo("R4");
+        assertThat(described.json().get("sections")).extracting(n -> n.get("path").asText()).containsExactly("setup", "test[0]",
+                "teardown");
+        assertThat(described.json().get("sections").get(1).get("actions").get(1).get("fields").get(0).get("name").asText())
+                .isEqualTo("responseCode");
+
+        Response edited = post(base + "/testscripts/structure", "{\"text\":" + json(text) + ",\"edits\":["
+                + "{\"op\":\"set\",\"path\":\"test[0].action[1]\",\"name\":\"responseCode\",\"value\":\"200\"},"
+                + "{\"op\":\"add-action\",\"path\":\"test[0]\",\"kind\":\"assert\",\"fields\":{\"resource\":\"Patient\"}}]}");
+
+        assertThat(edited.status()).as(edited.body()).isEqualTo(200);
+        assertThat(edited.json().get("text").asText()).contains("\"responseCode\": \"200\"").contains("\"resource\": \"Patient\"");
+        assertThat(edited.json().get("sections").get(1).get("actions")).hasSize(3);
+        Response checked = post(base + "/testscripts/check", "{\"text\":" + json(edited.json().get("text").asText()) + "}");
+        assertThat(checked.json().get("state").asText()).as(checked.body()).isEqualTo("ok");
+        assertThat(get(base + "/testscripts").json()).as("nothing was written to the suite").isEmpty();
+
+        Response refused = post(base + "/testscripts/structure", "{\"text\":" + json(text) + ",\"edits\":["
+                + "{\"op\":\"set\",\"path\":\"test[0].action[1]\",\"name\":\"responseCode\",\"value\":\"200\"},"
+                + "{\"op\":\"set\",\"path\":\"test[4]\",\"name\":\"name\",\"value\":\"x\"}]}");
+        assertThat(refused.status()).isEqualTo(400);
+        assertThat(refused.json().get("type").asText()).isEqualTo("urn:testrunner:problem:validation");
+        assertThat(refused.json().get("problems").get(0).asText()).contains("Edit 2 (set)").contains("there is no test[4]");
+
+        Response xml = post(base + "/testscripts/structure", "{\"text\":\"<TestScript xmlns=\\\"http://hl7.org/fhir\\\"/>\","
+                + "\"edits\":[]}");
+        assertThat(xml.json().get("editable").asBoolean()).isFalse();
+        assertThat(xml.json().get("reason").asText()).contains("edited as text");
+        assertThat(post("/api/v1/suites/nope/testscripts/structure", "{\"text\":\"{}\",\"edits\":[]}").status()).isEqualTo(404);
+    }
+
+    @Test
+    void whatAnOperationAndAnAssertionCanHoldIsAskedForPerFhirVersion() {
+        Response r4 = get("/api/v1/testscript-schemas/R4");
+        Response r5 = get("/api/v1/testscript-schemas/r5");
+
+        assertThat(r4.status()).isEqualTo(200);
+        assertThat(r4.json().get("version").asText()).isEqualTo("R4");
+        assertThat(r4.json().get("checks")).hasSize(12);
+        assertThat(r4.json().get("checks")).anyMatch(c -> c.get("name").asText().equals("requestMethod") && !c.get("supported").asBoolean());
+        assertThat(r4.json().get("assertion")).extracting(n -> n.get("name").asText()).doesNotContain("stopTestOnFail");
+        assertThat(r5.json().get("assertion")).extracting(n -> n.get("name").asText()).contains("stopTestOnFail");
+        assertThat(get("/api/v1/testscript-schemas/R9").status()).isEqualTo(400);
+    }
+
+    @Test
     void aTestScriptIsAddedCheckedReadEditedAndDeletedThroughTheApi() {
         String suite = suite();
         String base = "/api/v1/suites/" + suite;

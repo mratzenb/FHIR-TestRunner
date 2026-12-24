@@ -9,7 +9,7 @@ await import('../src/ui/fixture-check');
 const link = (change: Partial<FixtureLink>): FixtureLink => ({ id: 'f', origin: 'none', tried: [], autocreate: false, autodelete: false, usedBy: [], notes: [], ...change });
 
 function checked(change: Partial<CheckedTestScript> = {}): CheckedTestScript {
-  return { state: 'ok', format: 'json', tests: 2, readWarnings: [], problems: [], warnings: [], fixtures: [], profiles: [], exists: false, name: 'ReadPatient', version: 'R4', ...change };
+  return { state: 'ok', format: 'json', tests: 2, destinations: [], readWarnings: [], problems: [], warnings: [], fixtures: [], profiles: [], exists: false, name: 'ReadPatient', version: 'R4', ...change };
 }
 
 type Panel = HTMLElement & { check: CheckedTestScript | undefined };

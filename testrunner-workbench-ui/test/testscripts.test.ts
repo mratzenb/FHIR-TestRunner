@@ -13,7 +13,7 @@ await import('../src/ui/testscripts');
 const TEXT = '{"resourceType":"TestScript","name":"Read"}';
 
 function checked(change: Partial<CheckedTestScript> = {}): CheckedTestScript {
-  return { state: 'ok', format: 'json', tests: 1, readWarnings: [], problems: [], warnings: [], fixtures: [], profiles: [], exists: false, name: 'Read', version: 'R4', suggestedName: 'TestScript-read.json', ...change };
+  return { state: 'ok', format: 'json', tests: 1, destinations: [], readWarnings: [], problems: [], warnings: [], fixtures: [], profiles: [], exists: false, name: 'Read', version: 'R4', suggestedName: 'TestScript-read.json', ...change };
 }
 
 function validation(state: ValidationView['state'], change: Partial<ValidationView> = {}): ValidationView {
@@ -319,9 +319,9 @@ describe('wb-testscripts', () => {
   afterEach(() => (document.body.innerHTML = ''));
 
   const entries: TestScriptEntry[] = [
-    { file: 'TestScript-read.json', state: 'ok', name: 'Read', version: 'R4', tests: 2, problems: 0, warnings: 1, size: 100, modified: '2026-12-23T10:00:00Z' },
-    { file: 'TestScript-bad.json', state: 'problems', name: 'Bad', version: 'R4', tests: 1, problems: 2, warnings: 0, message: "Test 'x': no operation", size: 100, modified: '2026-12-23T10:00:00Z' },
-    { file: 'TestScript-broken.xml', state: 'unreadable', tests: 0, problems: 1, warnings: 0, message: 'Not a TestScript', size: 5, modified: '2026-12-23T10:00:00Z' },
+    { file: 'TestScript-read.json', state: 'ok', name: 'Read', version: 'R4', tests: 2, destinations: [], problems: 0, warnings: 1, size: 100, modified: '2026-12-23T10:00:00Z' },
+    { file: 'TestScript-bad.json', state: 'problems', name: 'Bad', version: 'R4', tests: 1, destinations: [], problems: 2, warnings: 0, message: "Test 'x': no operation", size: 100, modified: '2026-12-23T10:00:00Z' },
+    { file: 'TestScript-broken.xml', state: 'unreadable', tests: 0, destinations: [], problems: 1, warnings: 0, message: 'Not a TestScript', size: 5, modified: '2026-12-23T10:00:00Z' },
   ];
 
   async function open(extra: Record<string, unknown> = {}, props: Partial<WbTestScripts> = {}) {
@@ -343,6 +343,16 @@ describe('wb-testscripts', () => {
     expect(textOf(rows[1] as HTMLElement)).toContain("Test 'x': no operation");
     expect(textOf(rows[1] as HTMLElement)).toContain('2 problems');
     expect(textOf(element).toLowerCase()).not.toContain('validated');
+  });
+
+  it('says which TestScripts address several servers, by their destinations', async () => {
+    const several = { ...(entries[0] as TestScriptEntry), file: 'TestScript-both.json', destinations: [1, 2] };
+    const { element } = await open({ listTestScripts: vi.fn().mockResolvedValue([several, entries[0]]) });
+
+    const rows = findAll(element, 'tbody tr');
+
+    expect(textOf(rows[0] as HTMLElement)).toContain('2 servers: destinations 1, 2');
+    expect(textOf(rows[1] as HTMLElement)).not.toContain('servers');
   });
 
   it('opens a file in the editor with its text', async () => {

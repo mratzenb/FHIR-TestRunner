@@ -1,12 +1,12 @@
 ---
 name: testrunner-workbench
-description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0038, phases P1 Explore, P2 Author and P3 Run) – the modules testrunner-workbench (services), testrunner-workbench-generator-api (generator contract + test kit), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), authoring (TestScripts, fixtures, validators, profile coverage, generation from an exchange, drafts), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
+description: The workbench of the FHIR TestScript Runner (TestRunnerOnJava, ADR-0028 to ADR-0038, phases P1 Explore, P2 Author, P3 Run and P4 More) – the modules testrunner-workbench (services), testrunner-workbench-generator-api (generator contract + test kit), testrunner-workbench-web (REST, security, exec jar) and testrunner-workbench-ui (npm project), the workspace file workbench.yml, server profiles with credentials as references, IG entries and suites, the explorer (request, evaluation, assertion preview), authoring (TestScripts, fixtures, validators, profile coverage, generation from an exchange and from a CapabilityStatement, structured editing, several servers by destination, drafts), the API contract openapi.yaml, the security rules and how they are tested, and the front-end build. Use when touching any of the workbench modules, its API or its security, adding a route or a screen, or running the workbench.
 ---
 
-# Workbench (ADR-0028 … 0038; P0 foundations, P1 Explore, P2 Author and P3 Run are implemented)
+# Workbench (ADR-0028 … 0040; P0 foundations, P1 Explore, P2 Author, P3 Run and P4 More are implemented)
 
 A local web application: **explore** a server (request, exchange, evaluate FHIRPath/JSONPath/XPath as you type, preview an
-assertion), **configure** servers, IG entries and suites, **author** (add, edit, check, validate TestScripts and fixtures, generate from an exchange, drafts), **run** (preview, run or check, cancel, live events, history, result, exchanges, report, effective configuration). More (P4) is not built. One engine – the
+assertion), **configure** servers, IG entries and suites, **author** (add, edit, check, validate TestScripts and fixtures, generate from an exchange or a CapabilityStatement, edit operations and assertions as forms, drafts), **run** (preview, run or check, cancel, live events, history, result, exchanges, report, effective configuration). P4 added the structured editor, the CapabilityStatement generator, the servers-by-destination mapping and an image (ADR-0040). One engine – the
 workbench calls `FhirHttpClient`, `ExpressionEvaluator`, the version's `readTestScript`, `AssertionPreview`, `ImplementationGuides`;
 it reimplements nothing. Wiki: `docs/wiki/modules/testrunner-workbench*.md`.
 
@@ -66,6 +66,30 @@ goes into both.
 * **Web:** `RunsController` (`/runs/preview`, `/runs`, `/runs/{id}[/cancel|/events|/exchanges/{requestId}|/report|/effective-config|/log]`); `OpenApiContractTest` names `RunEvent` once (an SSE handler returns an emitter).
 * **Tests:** `RunsTest` (needs a **moving clock**: `new WorkbenchFixture(workspace, cache, backends, clock)` – the folder is named after the start; latches in `InMemoryFhirServer.beforeAnswer`, never sleeps), `RunValidatorTest`, `YamlTest`, `RunsApiTest`, front end `runs-*.test.ts`, browser `RunsIT`.
 
+## More (P4: ADR-0028 update, 0019, 0033, 0034, 0037)
+**No module was added** (the same reasoning as P3): a generator, an editor service and a field of the suite change with the services around them.
+* **Servers by destination** (ADR-0019): `Suite.fhirServers` (`Map<Integer,String>`, destination → server id; a 6-arg convenience constructor exists, the canonical one is what Jackson uses). `Suites.normalize` checks the
+  index (1..`MAX_DESTINATION` = 20) and that the server exists; `usingServer` and the server's delete conflict include mapped servers. `RunConfigurations` hands the map to `SuiteConfig.fhirServers`
+  (real *and* shown; **no mapping in check mode**), a run-wide server does not replace a mapping (warning). `TestScript.destinationIndexes()` (core) is the one source of a TestScript's indexes
+  (`Destinations.indexes` delegates); `TestRunner.Listed.destinations()` feeds `ListedTestScript`/`PlannedSuite.destinations` (+`PlannedDestination`). Semantics: one index → mapped server, else suite/run server; several
+  indexes → all mapped, no fallback; an **unmapped destination is a preview warning**, not a problem (`Runs`, run mode only). `EffectiveConfig` writes `fhir-servers`. **Spring's YAML loader throws a
+  `ClassCastException` on a numeric map key**: write `"1": server` (docs, `config/dev-all.yml`); `Yaml` quotes every key that does not start with a letter or is a YAML 1.1 reserved word. UI: `lib/destinations.ts`,
+  the form section *Servers by destination* in `ui/suites.ts`. Tests: `SeveralServersRunsTest`, `SuitesTest`, `TestScriptsTest`, `YamlTest`, `RunsApiTest` (bound back with `Binder`), core `SelectionTest`/`RunCommandTest`, `SeveralServersIT`.
+* **`CapabilityGenerator`** (`generate`, id `capability`, options `resourceTypes`, `writes`): `TargetSpec.text` (+ `Target.capabilityStatement(text)` in generator-api) is the pasted statement; `Generations.capabilityStatement(spec)`
+  takes the text *or the response body of one exchange*, **never a URL** (the workbench fetches nothing for a generation). One TestScript for each declared type + one for the server; tests per declared interaction (read, vread,
+  update, history-instance, search-type, history-type, create-and-delete); fixtures are the suite's `Type-id.json` Example Instances (`example` autocreate/autodelete, `new`); responses are checked with `responseCode` `IN` `200,204`;
+  what is skipped is in the notes; the statement's URL is never copied. Held by `CapabilityGeneratorTest` (extends `GeneratorContractTest`, which now stubs the Example Instances named in `request.existingNames()`),
+  `CapabilityRunTest` (the output runs green against `InMemoryFhirServer`) and `GenerateFromCapabilityIT`. `core.content.FhirElement` is in the core API list of both ArchUnit tests for it.
+* **Structured editor** (`author.TestScriptStructure`; records `Structure*`, top-level so that `OpenApiContractTest` schema names stay unique): `describe(suite, StructureRequest)` returns the parts (setup, test[i], teardown) with
+  their actions as fields; `StructureEdit`s are `set|clear|add-action|remove-action|move-action|add-test|remove-test|move-test` **by a strictly validated element path** (`setup`, `teardown`, `test[i]`, `…action[j]`),
+  applied together or not at all to the JSON text (two-space indent, key order and unknown elements kept; new actions get `warningOnly:false` / `encodeRequestUrl:true`; an operation `type` is the Coding of
+  `…/CodeSystem/testscript-operation-codes`). **JSON only**: XML ⇒ `editable:false` with the reason. `schema(version)` = `core.engine.ActionVocabulary` (checks → `CheckKind`, operations → `OperationKind`, derived from
+  `ActionRules`) + static metadata, **pinned against the R4 and R5 readers by `TestScriptStructureTest`** (R5 `assert.response` codes differ; `compareToSourceId` needs exactly one of expression/path, or none of the three).
+  Web: `StructureController` (`POST /suites/{suite}/testscripts/structure`, `GET /testscript-schemas/{version}`; a controller may not import core types). UI: `ui/structure.ts` (`wb-structure`), `lib/structure.ts`, the *Text* /
+  *Operations and assertions* toggle in `ui/testscript-edit.ts` (`.mode-text`, `.mode-structure`); a `structure-change` event feeds the text, so the check panel and the save are the text's. Tests:
+  `ActionVocabularyTest`, `TestScriptStructureTest`, `AuthoringApiTest`, `structure-page.test.ts`, `structure-lib.test.ts`, `StructuredEditIT`.
+* **Not done:** XML structured editing, forms for fixtures/variables/metadata, generation from a profile, generation from a URL.
+
 ## The workspace and its file
 `<workspace>/.workbench/workbench.yml`, owned by `WorkbenchStore`: read afresh per operation, written atomically (temp + move), under a lock,
 sections it does not know kept, entries rewritten from the records. Sections are `Section<T>` keys (`servers`, `igs`, `suites`, `validators`, `fixtures`); a service
@@ -119,10 +143,9 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
 * Front end P2: routes `#/validators` and `#/author/<suite>/<testscripts|fixtures|drafts|generate>/<draftId>`; the generator form is drawn from the declared options (`lib/options`), a
   generation is followed by `lib/follow` (`EventSource`, polling fallback, injectable in tests), file names are checked client-side with the rules of ADR-0031 (`lib/names`) and again by the server;
   `wb-editor` has `markers` (line findings). A suite outside the workspace has `SuiteView.writable = false`: every writing control is **disabled with its reason**, not hidden (`READ_ONLY_REASON`,
-  `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. Known contract mismatch (P4, ADR-0030 update): a
-  CapabilityStatement text is sent as `TargetSpec.reference`; `ValidateExchange.validatorId`/`version` are not offered in the Explore form.
+  `readOnlyNote()` in `ui/common.ts`); the server still refuses a write (`path-outside-workspace`), `GET /drafts?suite=` filters on the server. `ValidateExchange.validatorId`/`version` are not offered in the Explore form.
 * Front end: Vitest + jsdom (`test/`), CodeMirror stood in for by `vi.mock('../src/ui/editor')`; the logic in `src/lib` is pure.
-  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, in every build, tests on request, ADR-0039; skill `testrunner-testing` › *Browser tests*): 29 flows (`RunsIT` for P3), every one also a test of the CSP.
+  The whole in a real browser is `testrunner-workbench-e2e` (Playwright for Java, in every build, tests on request, ADR-0039; skill `testrunner-testing` › *Browser tests*): the flows of the pages (`RunsIT` for P3; `SeveralServersIT`, `GenerateFromCapabilityIT`, `StructuredEditIT` for P4), every one also a test of the CSP.
   Skipped in the default `verify` (built, not run); run it after a change of a screen (`-Pe2e`). The classes and elements of the components are its hooks – a renamed class means a test to follow.
 
 ## Front-end build (`testrunner-workbench-ui`)
@@ -136,6 +159,8 @@ Lit: `static properties` + class fields with `useDefineForClassFields: false`; d
 no inline styles (CSP) – constructable stylesheets, and CodeMirror gets the nonce.
 
 ## Running it
+**In a container (ADR-0040):** `docker compose up` in `workbench-demo/` (HAPI R4+R5 with AT Core, the demo image, `127.0.0.1:8100` only; the link is in the log; about 6 GB for the Docker VM). Images `ghcr.io/mratzenb/fhir-testrunner-workbench[:X.Y.Z[-validator]]`, built from `testrunner-workbench-web/Dockerfile`; the launcher `docker/workbench` makes a random token, sets `SERVER_ADDRESS=0.0.0.0` and `WORKBENCH_ALLOW_REMOTE=true`, maps `VALIDATOR_JAR`, and fills an empty workspace from `WORKBENCH_SEED`. The security check is satisfied, not changed. In a container `localhost` is the container: the demo seed (`workbench-demo/workspace/.workbench/workbench.yml`) names `http://hapi:8080/fhir` and `http://hapi-r5:8080/fhir`, and `DemoWorkspaceSeedTest` keeps it equal to the root `.workbench/workbench.yml` apart from `baseUrl`. Commands: `testrunner-build-and-run`.
+
 **The demo** (workshop, AT Core R4 + R5 against HAPI): `workbench-demo/demo.sh hapi|workbench|down|check` – the lab's compose file (R4 :8090, R5 :8091), the **repository root as workspace** with a versioned `.workbench/workbench.yml` (servers `hapi-r4`/`hapi-r5`, suites `at-core-r4`, `at-core-r5`, empty `workshop-r4`, the published AT Core 2.0.0 packages as unbound IG entries; `runs/`, `.workbench/explore|drafts` are git-ignored), the page `docs/wiki/workbench.md` (tour, 22 screenshots in `docs/wiki/images/workbench/`, workshop script), `workbench-demo/screenshots.sh` (fresh HAPI + a copy of the workspace at `/tmp/workshop` + the workbench + `WorkbenchDocsIT`; `MVN=` if `mvn` is not on the PATH). The repository's TestScripts use the AT Core **2.1.0** canonicals, which each suite's own `Profiles/` folder defines – the published 2.0.0 package has others (so it is *not* bound by default); select `*Create, *Update` for a green run, `*Negative*` for the negative control (red on purpose). A bash script started from zsh does not see zsh functions (`mvn`, `java25` on this machine).
 
 `java -jar testrunner-workbench-web/target/…-exec.jar --workspace=<dir>`, open the printed link. `npm run dev` in the UI module proxies `/api` to it.

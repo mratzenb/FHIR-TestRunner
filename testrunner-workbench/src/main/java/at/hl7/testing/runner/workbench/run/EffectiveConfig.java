@@ -114,6 +114,11 @@ final class EffectiveConfig {
             if (!check && suite.fhirServer() != null) {
                 map.put("fhir-server", server(suite.fhirServer()));
             }
+            if (!check && !suite.fhirServers().isEmpty()) {
+                Map<String, Object> destinations = new LinkedHashMap<>();
+                suite.fhirServers().forEach((index, destination) -> destinations.put(String.valueOf(index), server(destination)));
+                map.put("fhir-servers", destinations);
+            }
             suites.add(map);
         }
         return suites;

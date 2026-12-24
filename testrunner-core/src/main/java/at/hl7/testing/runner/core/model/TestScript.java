@@ -5,6 +5,9 @@ import jakarta.annotation.Nullable;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.stream.Stream;
 
 /**
  * A TestScript in the runner's version-neutral model.
@@ -75,6 +78,22 @@ public record TestScript(@Nonnull FhirVersion fhirVersion, @Nullable String id, 
             }
         }
         return "Unnamed TestScript";
+    }
+
+    /**
+     * Every {@code TestScript.destination} index the TestScript names – declared, used by an operation
+     * ({@code operation.destination}) or named by a required capability ({@code metadata.capability.destination}) – in index
+     * order. More than one means the TestScript addresses several servers (ADR-0019).
+     */
+    @Nonnull
+    public SortedSet<Integer> destinationIndexes() {
+        SortedSet<Integer> indexes = new TreeSet<>();
+        destinations.stream().map(Destination::index).forEach(indexes::add);
+        Stream.of(setup.stream(), tests.stream().map(TestDefinition::actions).flatMap(List::stream), teardown.stream())
+                .flatMap(actions -> actions).filter(Operation.class::isInstance).map(Operation.class::cast)
+                .map(Operation::destination).filter(Objects::nonNull).forEach(indexes::add);
+        capabilities.stream().map(CapabilityRequirement::destination).filter(Objects::nonNull).forEach(indexes::add);
+        return indexes;
     }
 
     /**

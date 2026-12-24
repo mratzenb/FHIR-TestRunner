@@ -40,6 +40,9 @@ public final class Suites {
     /** How long the IGs of a suite stay resolved for authoring and validation. */
     static final Duration KEEP = Duration.ofSeconds(30);
 
+    /** The highest destination index a suite maps to a server: a TestScript for more servers than this is not a test of a person. */
+    static final int MAX_DESTINATION = 20;
+
     private final Workspace workspace;
     private final WorkbenchStore store;
     private final IgEntries igEntries;
@@ -148,7 +151,8 @@ public final class Suites {
             List<Suite> suites = document.list(Section.SUITES);
             String name = suite.name() == null || suite.name().isBlank() ? nameOf(suite.path()) : suite.name().trim();
             Suite normalized = normalize(new Suite(name, suite.path(), suite.fhirVersion(), suite.igs(),
-                    suite.server(), suite.note()), document.list(Section.IGS), document.list(Section.SERVERS));
+                    suite.server(), suite.note(), suite.fhirServers()), document.list(Section.IGS),
+                    document.list(Section.SERVERS));
             if (find(suites, name).isPresent()) {
                 throw WorkbenchException.conflict("There is a suite '" + name + "' already");
             }
@@ -169,7 +173,8 @@ public final class Suites {
             List<Suite> suites = document.list(Section.SUITES);
             int index = indexOf(suites, name);
             Suite normalized = normalize(new Suite(name, suite.path(), suite.fhirVersion(), suite.igs(),
-                    suite.server(), suite.note()), document.list(Section.IGS), document.list(Section.SERVERS));
+                    suite.server(), suite.note(), suite.fhirServers()), document.list(Section.IGS),
+                    document.list(Section.SERVERS));
             suites.set(index, normalized);
             document.set(Section.SUITES, suites);
             return view(normalized);
@@ -217,10 +222,11 @@ public final class Suites {
         return resolved(updated);
     }
 
-    /** The suites that run against the server {@code serverId}. */
+    /** The suites that run against the server {@code serverId}: as their server, or for a destination of their TestScripts. */
     @Nonnull
     public List<SuiteView> usingServer(@Nonnull String serverId) {
-        return list().stream().filter(s -> serverId.equals(s.server())).toList();
+        return list().stream().filter(s -> serverId.equals(s.server()) || s.fhirServers().containsValue(serverId))
+                .toList();
     }
 
     private SuiteIgs resolved(Suite suite) {
@@ -275,7 +281,7 @@ public final class Suites {
         }
         boolean writable = suite.path() != null && !suite.path().isBlank() && !Path.of(suite.path()).isAbsolute();
         return new SuiteView(suite.name(), suite.path() == null ? "" : suite.path(), exists, writable,
-                suite.fhirVersion(), suite.igs(), suite.server(), suite.note());
+                suite.fhirVersion(), suite.igs(), suite.server(), suite.note(), suite.fhirServers());
     }
 
     private Suite normalize(Suite suite, List<IgEntry> igEntries, List<ServerProfile> servers) {
@@ -307,10 +313,18 @@ public final class Suites {
         if (suite.server() != null && servers.stream().noneMatch(s -> s.id().equals(suite.server()))) {
             problems.add("There is no server '" + suite.server() + "'");
         }
+        suite.fhirServers().forEach((index, id) -> {
+            if (index < 1 || index > MAX_DESTINATION) {
+                problems.add("A destination is a number from 1 to " + MAX_DESTINATION + " (TestScript.destination), not "
+                        + index);
+            } else if (servers.stream().noneMatch(s -> s.id().equals(id))) {
+                problems.add("There is no server '" + id + "' for destination " + index);
+            }
+        });
         if (!problems.isEmpty()) {
             throw WorkbenchException.invalid(problems);
         }
-        return new Suite(suite.name(), stored, version, suite.igs(), suite.server(), suite.note());
+        return new Suite(suite.name(), stored, version, suite.igs(), suite.server(), suite.note(), suite.fhirServers());
     }
 
     private static List<String> igProblems(List<String> ids, List<IgEntry> entries) {

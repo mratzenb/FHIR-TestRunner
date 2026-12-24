@@ -64,8 +64,8 @@ testrunner:
       fhir-server:                         # optional: own server for this suite (e.g. an R5 server)
         base-url: http://localhost:8081/fhir   # with headers and oauth2 of its own, if needed
       fhir-servers:                        # optional: the server of each TestScript.destination index, for
-        1: {base-url: http://localhost:8080/fhir}   # TestScripts that address several servers; see below
-        2: {base-url: http://localhost:8082/fhir}
+        "1": {base-url: http://localhost:8080/fhir}   # TestScripts that address several servers; see below
+        "2": {base-url: http://localhost:8082/fhir}   # (the index is quoted: Spring's YAML loader fails on a number as a key)
       parallel: true                       # false: with parallelism > 1, run this suite's TestScripts one after
                                            # the other before all others, see ADR-0008
     - package-id: hl7.at.fhir.core.r4#2.1.0  # instead of base-dir: a suite read from a FHIR package, see below;
@@ -414,6 +414,8 @@ variable is read when a request is sent; nothing secret is written to the worksp
 **A run from the workbench has no `testrunner.*` file of its own** – it is built from the profiles at its start and writes the configuration it ran with as
 `<workspace>/runs/run_<timestamp>/effective-config.yml` ([ADR-0032](adr/0032-workspace-and-server-configuration.md)): the `testrunner.*` tree above, credentials still as `${NAME}`, each
 suite's IGs as `name#version` with the version found. `java -jar testrunner-app.jar --config=runs/run_…/effective-config.yml` (add `--check` for a check) repeats the run with the same environment variables.
+A suite of the workspace may map the destinations of its TestScripts to servers (`fhirServers: {"1": hapi-r4, "2": hapi-r5}` in its entry of `workbench.yml`; destination 1 to 20, a server profile that exists); the effective
+configuration then has `fhir-servers` for that suite, with the servers' own settings and the numeric keys quoted, because Spring's YAML loader refuses a number as a key ([ADR-0019](adr/0019-several-servers.md)).
 The workbench's own settings feed it: `workbench.http.*`, `workbench.packages.*`, `workbench.redact-headers` and – as the managed validator – `workbench.validation.*`; the options of a run (parallelism,
 time limits, fail-fast, validating the TestScripts) are chosen in the form.
 

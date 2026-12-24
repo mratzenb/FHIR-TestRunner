@@ -3,7 +3,6 @@ package at.hl7.testing.runner.core.engine;
 import at.hl7.testing.runner.core.config.FhirServerConfig;
 import at.hl7.testing.runner.core.config.RunConfiguration;
 import at.hl7.testing.runner.core.config.SuiteConfig;
-import at.hl7.testing.runner.core.model.CapabilityRequirement;
 import at.hl7.testing.runner.core.model.Destination;
 import at.hl7.testing.runner.core.model.Operation;
 import at.hl7.testing.runner.core.model.TestDefinition;
@@ -13,11 +12,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
-import java.util.TreeSet;
 import java.util.stream.Stream;
 
 /**
@@ -36,12 +33,7 @@ final class Destinations {
 
     /** Every destination index the TestScript names, declared or used. */
     static SortedSet<Integer> indexes(TestScript testScript) {
-        SortedSet<Integer> indexes = new TreeSet<>();
-        testScript.destinations().stream().map(Destination::index).forEach(indexes::add);
-        operations(testScript).map(Operation::destination).filter(Objects::nonNull).forEach(indexes::add);
-        testScript.capabilities().stream().map(CapabilityRequirement::destination).filter(Objects::nonNull)
-                .forEach(indexes::add);
-        return indexes;
+        return testScript.destinationIndexes();
     }
 
     /** Whether the TestScript addresses more than one server. */

@@ -230,3 +230,9 @@ the writer of `effective-config.yml` – has no second user yet (the command lin
   `RunLogFileListener`, which writes `testrunner.log` into the run's folder – so the web module adds no listener of its own and the services stay free of Spring and Logback.
 * **The front end** grows by three components and a lib (`wb-runs`, `wb-run-start`, `wb-run-detail`, `lib/runs`); the contract is `openapi.yaml` as before.
 
+
+## Update 2026-12: P4 – no module more, and the revisit criteria
+The generator from a CapabilityStatement (`workbench.generate`), the structured editor (`workbench.author.TestScriptStructure`) and the mapping (`workbench.suite`, `workbench.run`) are packages of
+`testrunner-workbench`, for the reasons given for P3. The web module has one controller more (`StructureController`) and the architecture tests one more type each in the core API list (`ActionVocabulary`,
+`FhirElement`). Of the four reasons to revisit Angular, **(a) did not happen**: the structured editor is a single component over pure functions in `src/lib`, with no form library written; the front end is
+57 files and about 7,300 lines now.

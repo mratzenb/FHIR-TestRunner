@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -22,7 +23,10 @@ final class Yaml {
     }
 
     private static final ObjectMapper JSON = new ObjectMapper();
-    private static final Pattern PLAIN_KEY = Pattern.compile("[A-Za-z0-9_][A-Za-z0-9_.-]*");
+    // a key that starts with a letter is a string to YAML; 1 is a number (Spring's loader then fails on it), so it is quoted, and
+    // so are the words that YAML 1.1 reads as a boolean or null
+    private static final Pattern PLAIN_KEY = Pattern.compile("[A-Za-z_][A-Za-z0-9_.-]*");
+    private static final Set<String> RESERVED = Set.of("y", "n", "yes", "no", "true", "false", "on", "off", "null");
 
     private Yaml() {
     }
@@ -93,7 +97,8 @@ final class Yaml {
     }
 
     private static String key(String key) {
-        return PLAIN_KEY.matcher(key).matches() ? key : scalar(key);
+        return PLAIN_KEY.matcher(key).matches() && !RESERVED.contains(key.toLowerCase(java.util.Locale.ROOT)) ? key
+                : scalar(key);
     }
 
     private static String scalar(Object value) {

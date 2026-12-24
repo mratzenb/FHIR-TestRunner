@@ -180,3 +180,12 @@ Implemented as decided (`TestScripts`, `TestScriptChecker`, `Drafts`, `ExchangeG
   `<Type>-<id>`; a taken name gets `-2`, and the fixture's reference follows its file); how a deliberately invalid fixture is marked – an **expectation in the workspace**
   (`fixtures` of `workbench.yml`), not in the resource and not something the runner reads ([ADR-0038](0038-fixture-management-in-the-workbench.md)).
 * **Not done:** the editor's structured form (P4), generation from a CapabilityStatement (P4) and from a profile (later), the `validateProfileId` of a *preview*.
+
+## Update 2026-12: P4 – generate from a CapabilityStatement, and the structured editor
+* **Generate from a CapabilityStatement** is built (`CapabilityGenerator`, id `capability`): one TestScript for each declared resource type and one for the server, tests for the interactions the statement
+  declares, the suite's Example Instances as fixtures, and notes that say what was left out and why. The statement is **pasted, or the response of an exchange** – the workbench does not fetch an address
+  on its own account. `CapabilityRunTest` runs the output against the in-memory server.
+* **The structured editor** is built as decided above: a second view of the editor, forms drawn from a schema that the server gives per FHIR version (built from the runner's own `ActionVocabulary`, pinned by tests to the
+  R4 and R5 readers), and **edits by the path of an element** applied to the text – `set`, `clear`, `add-action`, `remove-action`, `move-action`, `add-test`, `remove-test`, `move-test`, atomically, with
+  what the runner ignores kept in place. The result goes through the same check as typed text. **JSON only:** a TestScript in XML is shown as not editable, with the reason.
+* **Still not done:** generation from a profile; forms for fixtures, variables, profiles and the metadata of a TestScript; a structured editor of XML.

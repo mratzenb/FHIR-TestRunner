@@ -136,3 +136,8 @@ entry are not kept – the file is the workbench's). A broken file is a `workspa
   settled: in the request, for the one run, nowhere else; the next run asks again.
 * **Not yet:** importing a runner configuration, export, and the selection and options of the last run in `workbench.yml` (the form starts empty).
 
+
+## Update 2026-12: P4 – servers by destination
+`Suite.fhirServers` (`fhirServers` in `workbench.yml`: destination index 1–20 → name of a profile) is validated when a suite is saved (the server must exist), counts as a use of that server (delete says so), and `RunConfigurations` hands it to
+`SuiteConfig.fhirServers`. `effective-config.yml` writes `fhir-servers` with quoted keys, so the command line repeats the run ([ADR-0019](0019-several-servers.md)). With a mapping the preview names, for each
+suite, the servers by destination; destinations of a selected TestScript that nobody maps are a warning, and a run-wide server does not replace a mapping.

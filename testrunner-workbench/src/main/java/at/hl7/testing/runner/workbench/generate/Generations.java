@@ -375,10 +375,34 @@ public final class Generations implements AutoCloseable {
             List<ExchangeData> exchanges = spec.exchangeIds().stream().map(explorer::exchangeData).toList();
             return Target.exchanges(exchanges);
         }
+        if (kind == TargetKind.CAPABILITY_STATEMENT) {
+            return capabilityStatement(spec);
+        }
         if (spec.reference() == null || spec.reference().isBlank()) {
             throw WorkbenchException.invalid("The target " + spec.kind() + " needs a reference");
         }
         return Target.of(kind, spec.reference());
+    }
+
+    /**
+     * A CapabilityStatement is data, never a URL to fetch: the text the author gave, or the response of one exchange of the
+     * explorer – which sent the request, with the server's credentials, as the author could see – and that must be
+     * {@code GET …/metadata}'s answer.
+     */
+    private Target capabilityStatement(TargetSpec spec) {
+        if (spec.text() != null) {
+            return Target.capabilityStatement(spec.text());
+        }
+        if (spec.exchangeIds().size() == 1) {
+            ExchangeData exchange = explorer.exchangeData(spec.exchangeIds().getFirst());
+            if (exchange.responseBody() == null || exchange.responseBody().isBlank()) {
+                throw WorkbenchException.invalid("The exchange " + exchange.requestId() + " has no response body: choose the"
+                        + " exchange that read the CapabilityStatement (GET …/metadata)");
+            }
+            return Target.capabilityStatement(exchange.responseBody());
+        }
+        throw WorkbenchException.invalid("A CapabilityStatement is given as its text, or as the one exchange of the explorer"
+                + " that read it (GET …/metadata)");
     }
 
     private static String describe(Target target) {

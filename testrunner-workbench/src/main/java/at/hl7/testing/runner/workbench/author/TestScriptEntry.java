@@ -4,6 +4,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * A TestScript file of a suite, with what reading and checking it says in short. It says nothing about validation: that is
@@ -15,6 +16,7 @@ import java.time.Instant;
  * @param url      {@code TestScript.url}
  * @param version  the FHIR version, {@code null} if it could not be determined
  * @param tests    how many tests it has
+ * @param destinations the {@code TestScript.destination} indexes it names, as {@link CheckedTestScript#destinations()}
  * @param problems how many problems a run would report
  * @param warnings how many warnings
  * @param message  the first problem, for a list
@@ -22,6 +24,10 @@ import java.time.Instant;
  * @param modified when it was last written
  */
 public record TestScriptEntry(@Nonnull String file, @Nonnull String state, @Nullable String name, @Nullable String url,
-                              @Nullable String version, int tests, int problems, int warnings, @Nullable String message,
-                              long size, @Nonnull Instant modified) {
+                              @Nullable String version, int tests, @Nonnull List<Integer> destinations, int problems,
+                              int warnings, @Nullable String message, long size, @Nonnull Instant modified) {
+
+    public TestScriptEntry {
+        destinations = List.copyOf(destinations);
+    }
 }

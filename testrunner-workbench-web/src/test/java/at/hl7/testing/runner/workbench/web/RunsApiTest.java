@@ -199,6 +199,57 @@ class RunsApiTest extends ApiTestBase {
         }
     }
 
+    /** A TestScript for two servers (ADR-0019): it asks the destinations 1 and 2 for their CapabilityStatement. */
+    static final String TWO_SERVERS = """
+            {"resourceType":"TestScript","id":"two","url":"http://example.org/TestScript/two","name":"two","status":"draft",
+             "destination":[{"index":1,"profile":{"system":"http://terminology.hl7.org/CodeSystem/testscript-profile-destination-types",
+                                                  "code":"FHIR-Server"}},
+                            {"index":2,"profile":{"system":"http://terminology.hl7.org/CodeSystem/testscript-profile-destination-types",
+                                                  "code":"FHIR-Server"}}],
+             "test":[{"id":"t1","name":"both","action":[
+               {"operation":{"type":{"system":"http://terminology.hl7.org/CodeSystem/testscript-operation-codes",
+                                     "code":"capabilities"},"destination":1}},
+               {"assert":{"direction":"response","responseCode":"200","warningOnly":false}},
+               {"operation":{"type":{"system":"http://terminology.hl7.org/CodeSystem/testscript-operation-codes",
+                                     "code":"capabilities"},"destination":2}},
+               {"assert":{"direction":"response","responseCode":"200","warningOnly":false}}]}]}""";
+
+    @Test
+    void aSuiteMapsTheDestinationsOfATestScriptToServersARunUsesThemAndTheConfigurationBindsBack() throws Exception {
+        String first = unique("srv");
+        String second = unique("srv");
+        try (InMemoryFhirServer one = fhirServer(first); InMemoryFhirServer two = fhirServer(second)) {
+            String name = unique("two-servers");
+            Response created = post("/api/v1/suites", "{\"name\":\"" + name + "\",\"path\":\"" + name
+                    + "\",\"fhirVersion\":\"R4\",\"igs\":[],\"fhirServers\":{\"1\":\"" + first + "\",\"2\":\"" + second
+                    + "\"}}");
+            assertThat(created.status()).as(created.body()).isEqualTo(201);
+            assertThat(created.json().get("fhirServers").get("2").asText()).isEqualTo(second);
+            Files.writeString(Files.createDirectories(WORKSPACE.resolve(name).resolve("Test_Scripts"))
+                    .resolve("TestScript-two.json"), TWO_SERVERS);
+            assertThat(get("/api/v1/suites/" + name + "/testscripts").json().get(0).get("destinations"))
+                    .extracting(JsonNode::asInt).containsExactly(1, 2);
+
+            Response preview = post("/api/v1/runs/preview", start(name));
+            assertThat(preview.json().get("problems")).as(preview.body()).isEmpty();
+            assertThat(preview.json().get("suites").get(0).get("destinations")).extracting(d -> d.get("server").asText())
+                    .containsExactly(first, second);
+            assertThat(preview.json().get("testScripts").get(0).get("destinations")).extracting(JsonNode::asInt)
+                    .containsExactly(1, 2);
+
+            String id = post("/api/v1/runs", start(name)).json().get("id").asText();
+            assertThat(await(id).get("outcome").asText()).isEqualTo("pass");
+            assertThat(one.requestLines()).containsExactly("GET /metadata");
+            assertThat(two.requestLines()).containsExactly("GET /metadata");
+
+            RunConfiguration bound = bind(get("/api/v1/runs/" + id + "/effective-config").body(), Map.of());
+            assertThat(bound.problems()).as("the command line accepts the file").isEmpty();
+            assertThat(bound.suites().getFirst().fhirServers()).containsOnlyKeys(1, 2);
+            assertThat(bound.suites().getFirst().fhirServers().get(1).base()).contains(one.baseUrl());
+            assertThat(bound.suites().getFirst().fhirServers().get(2).base()).contains(two.baseUrl());
+        }
+    }
+
     static RunConfiguration bind(String yaml, Map<String, Object> environment) throws IOException {
         List<PropertySource<?>> loaded = new YamlPropertySourceLoader().load("effective-config",
                 new ByteArrayResource(yaml.getBytes(StandardCharsets.UTF_8)));

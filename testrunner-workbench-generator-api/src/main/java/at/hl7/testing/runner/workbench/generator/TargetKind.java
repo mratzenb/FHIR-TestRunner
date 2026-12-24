@@ -6,7 +6,7 @@ public enum TargetKind {
     PROFILE,
     /** A resource type, e.g. {@code Patient}. */
     RESOURCE_TYPE,
-    /** A CapabilityStatement, given as its text in {@link Target#reference()}. */
+    /** A CapabilityStatement, given as its text in {@link Target#text()}. */
     CAPABILITY_STATEMENT,
     /** A server profile of the workbench, named by its id; the generator gets no URL and no credential. */
     SERVER,

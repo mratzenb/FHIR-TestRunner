@@ -17,7 +17,7 @@ repository, and the rule "only an adapter knows its library" is checked by `Work
 | `Generator` | `info()`, `configure(settings)` (once, before the first generation), `generate(request, context)` |
 | `GeneratorInfo`, `GeneratorOption` | id, label, version, the target kinds and FHIR versions it accepts, whether it is deterministic and local, and its **declared options** (`STRING`, `TEXT`, `BOOLEAN`, `INTEGER`, `CHOICE`) – the workbench draws the form from them, nothing generator-specific in the front end |
 | `GenerationRequest` | FHIR version, the suite's IGs as `IgLocation`s, the `Target`, option values, a seed, the names already in the suite. **No credential and no URL of a server.** |
-| `Target`, `TargetKind`, `ExchangeData` | what to generate for: `profile`, `resource-type`, `capability-statement`, `server`, `exchange` (the request and response as data, the path relative to the base, secrets masked) |
+| `Target`, `TargetKind`, `ExchangeData` | what to generate for: `profile`, `resource-type`, `capability-statement` (its `text`, set by `Target.capabilityStatement(text)`), `server`, `exchange` (the request and response as data, the path relative to the base, secrets masked) |
 | `GenerationResult`, `Artifact`, `ArtifactKind`, `Expectation` | artifacts that belong together and notes; an artifact is a `TESTSCRIPT` or a `FIXTURE` with a name, a version, JSON or XML, **the text as produced** (never passed through the model), and for a fixture whether it is meant to be `valid` or `invalid` – with the reason |
 | `GenerationContext` | `checkCancelled()`, `progress(message, fraction)`, `maxArtifacts()`, `maxArtifactCharacters()` |
 | `GenerationException`, `GenerationCancelledException` | the message tells the author what to change; cancelling is not a failure |
@@ -25,7 +25,7 @@ repository, and the rule "only an adapter knows its library" is checked by `Work
 
 ## The contract test kit (test-jar)
 
-`GeneratorContractTest` is an abstract JUnit class. **Every generator passes it** – the workbench's own `ExchangeGenerator`, the `FakeGenerator`
+`GeneratorContractTest` is an abstract JUnit class. **Every generator passes it** – the workbench's own `ExchangeGenerator` and `CapabilityGenerator`, the `FakeGenerator`
 and each adapter:
 
 ```java

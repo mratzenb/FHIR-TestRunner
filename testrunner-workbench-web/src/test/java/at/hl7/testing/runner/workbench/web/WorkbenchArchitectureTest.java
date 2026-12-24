@@ -49,7 +49,8 @@ class WorkbenchArchitectureTest {
 
     /**
      * The public API of the core, as in {@code ArchitectureTest} of {@code testrunner-app} (the two lists are the same on
-     * purpose: using anything else from outside the core means adding it there and here). The workbench adds nothing.
+     * purpose: using anything else from outside the core means adding it there and here). The workbench adds nothing
+     * of its own.
      */
     static final List<String> CORE_API_PACKAGES = List.of(
             "at.hl7.testing.runner.core.model..", "at.hl7.testing.runner.core.config..",
@@ -61,6 +62,10 @@ class WorkbenchArchitectureTest {
             "at.hl7.testing.runner.core.engine.RunControl", "at.hl7.testing.runner.core.engine.RunListener",
             "at.hl7.testing.runner.core.engine.RunInfo", "at.hl7.testing.runner.core.engine.AssertionPreview",
             "at.hl7.testing.runner.core.engine.TestScriptInspector",
+            // what the runner understands of an operation and an assertion, as data: the structured editor offers it (P4)
+            "at.hl7.testing.runner.core.engine.ActionVocabulary",
+            // a resource read from JSON or XML into one shape: what the generator of a CapabilityStatement reads it with (P4)
+            "at.hl7.testing.runner.core.content.FhirElement",
             "at.hl7.testing.runner.core.engine.ConfigurationException",
             "at.hl7.testing.runner.core.http.HttpTransport", "at.hl7.testing.runner.core.http.JdkHttpTransport",
             "at.hl7.testing.runner.core.http.Exchange", "at.hl7.testing.runner.core.http.FhirRequest",

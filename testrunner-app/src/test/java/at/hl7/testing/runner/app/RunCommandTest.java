@@ -85,14 +85,14 @@ class RunCommandTest {
     }
 
     @Test
-    void listShowsTheTestScriptsWithTheirSelectedTestsAndTheCounts() {
+    void listShowsTheTestScriptsWithTheirSelectedTestsTheServersOfOneThatAddressesSeveralAndTheCounts() {
         List<TestRunner.Listed> listed = List.of(
                 new TestRunner.Listed(1, "r4", Path.of("r4/Test_Scripts/a.json"), FhirVersion.R4, "A", "http://x/a",
-                        List.of("read", "search"), 2, null),
+                        List.of("read", "search"), 2, null, List.of()),
                 new TestRunner.Listed(2, "r4", Path.of("r4/Test_Scripts/b.json"), FhirVersion.R4, "B", null,
-                        List.of("read"), 3, null),
+                        List.of("read"), 3, null, List.of(1, 2)),
                 new TestRunner.Listed(3, "r4", Path.of("r4/Test_Scripts/broken.json"), null, null, null, List.of(), 0,
-                        "The FHIR version of broken.json could not be determined, it is …\n  R4: …"));
+                        "The FHIR version of broken.json could not be determined, it is …\n  R4: …", List.of()));
 
         String text = RunCommand.list(listed, new SelectConfig(null, List.of("read", "search")));
 
@@ -100,7 +100,7 @@ class RunCommandTest {
                  1. r4: %s  (FHIR R4) A
                       read
                       search
-                 2. r4: %s  (FHIR R4) B – 1 of 3 tests
+                 2. r4: %s  (FHIR R4) B – addresses 2 servers (destinations 1, 2) – 1 of 3 tests
                       read
                  3. r4: %s  (cannot be read: The FHIR version of broken.json could not be determined, it is …)
                 3 TestScript(s), 3 test(s) would run (selected: tests [read, search])

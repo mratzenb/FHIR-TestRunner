@@ -282,6 +282,7 @@ export class WbRunStart extends LitElement {
               ${preview.suites.map(
                 (s) => html`<li>
                   <strong>${s.name}</strong> · FHIR ${s.fhirVersion} · ${s.serverUrl ? `server ${s.server ?? ''} ${s.serverUrl}` : 'no server'} · IGs ${s.igs.length > 0 ? s.igs.join(', ') : 'none'}
+                  ${s.destinations.length > 0 ? html`<div class="muted destinations">Destinations: ${s.destinations.map((d) => `${d.index} → ${d.server} ${d.serverUrl}`).join(', ')}</div>` : nothing}
                   ${s.validatorCost ? html`<div class="muted">${s.validatorCost}</div>` : nothing}
                 </li>`,
               )}
@@ -292,7 +293,7 @@ export class WbRunStart extends LitElement {
             <ol class="listed">
               ${preview.testScripts.map(
                 (t) => html`<li class=${t.problem ? 'bad' : ''}>
-                  <span class="mono">${t.file}</span> ${t.name ?? ''} <span class="muted">(${t.suite}) · ${t.testCount} test${t.testCount === 1 ? '' : 's'}${t.tests.length > 0 ? `: ${t.tests.join(', ')}` : ''}</span>
+                  <span class="mono">${t.file}</span> ${t.name ?? ''} <span class="muted">(${t.suite}) · ${t.testCount} test${t.testCount === 1 ? '' : 's'}${t.tests.length > 0 ? `: ${t.tests.join(', ')}` : ''}${t.destinations.length > 1 ? ` · servers ${t.destinations.join(', ')}` : ''}</span>
                   ${t.problem ? html`<div class="bad">${t.problem}</div>` : nothing}
                 </li>`,
               )}

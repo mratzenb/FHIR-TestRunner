@@ -142,3 +142,8 @@ Built, without the library, as the ADR intended – **no adapter module exists**
 * **Simplified:** a draft holds text only (no re-targeting, see [ADR-0033](0033-fhir-version-and-testscript-encoder.md)); a request names one exchange for the generator of this repository; the target kinds
   `profile`, `capability-statement` and `server` exist in the contract and the API, and no generator of this repository takes them yet.
 * **Open as before:** which binding the library allows; the build profile of the web module that puts an adapter on the class path; the licence of the library in the notices.
+
+## Update 2026-12: P4 – the target kind `capability-statement` is taken
+`Target` has a `text`, set by `Target.capabilityStatement(text)`, and the contract test kit stubs the Example Instances a request names (`existingNames`), so a generator that uses the suite's fixtures is held
+to the contract. The second built-in generator of this repository, `capability` ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md)), passes the kit like `exchange` and the fake one do. The kinds `profile` and `server`
+are still taken by no generator here.

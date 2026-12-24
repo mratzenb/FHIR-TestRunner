@@ -706,6 +706,56 @@ paths:
         '400': {$ref: '#/components/responses/Problem'}
         '404': {$ref: '#/components/responses/Problem'}
 
+  /suites/{suite}/testscripts/structure:
+    parameters:
+      - {$ref: '#/components/parameters/Suite'}
+    post:
+      tags: [testscripts]
+      operationId: structureTestScript
+      summary: Describe a TestScript by its parts, after the edits that are asked for (the structured editor)
+      description: |
+        A JSON TestScript as setup, tests and teardown with their operations and assertions, each addressed by the path of its
+        element, for a form to be drawn from. `edits` change the text **by the path of an element** and nothing else – what the runner
+        ignores stays in the file – and are applied as a whole: one that cannot be made is a `validation` problem that names it, and
+        none is made. The answer carries the text after the edits. Nothing is written to the suite: the editor saves the text as it
+        saves any text, through the gates (ADR-0034). A TestScript in XML is `editable: false` with the reason (ADR-0028 P4).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StructureRequest'}
+      responses:
+        '200':
+          description: The TestScript described, edited if edits were asked for
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Structure'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '404': {$ref: '#/components/responses/Problem'}
+
+  /testscript-schemas/{version}:
+    parameters:
+      - name: version
+        in: path
+        required: true
+        description: R4 or R5
+        schema: {type: string}
+    get:
+      tags: [testscripts]
+      operationId: getTestScriptSchema
+      summary: What an operation and an assertion can hold in a FHIR version
+      description: |
+        The elements with their types, the kinds of check with the operators each allows and the types of operation with what each needs –
+        the runner's own rules (`ActionVocabulary` of the core), arranged for a form. A form is drawn from this; nothing in the front end
+        knows an element by name.
+      responses:
+        '200':
+          description: The schema
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StructureSchema'}
+        '400': {$ref: '#/components/responses/Problem'}
+
   /suites/{suite}/testscripts/{file}:
     parameters:
       - {$ref: '#/components/parameters/Suite'}
@@ -1593,7 +1643,7 @@ components:
 
     Suite:
       type: object
-      required: [name, path, fhirVersion, igs]
+      required: [name, path, fhirVersion, igs, fhirServers]
       properties:
         name:
           type: string
@@ -1612,10 +1662,16 @@ components:
           type: string
           description: The id of the server profile it runs against
         note: {type: string}
+        fhirServers:
+          type: object
+          description: |
+            The server profile of each `TestScript.destination` index (1 to 20), as `suites[n].fhir-servers` of a run (ADR-0019): a TestScript that
+            addresses several servers is sent to these and needs every index it names mapped. A suite that sets none maps none.
+          additionalProperties: {type: string}
 
     SuiteView:
       type: object
-      required: [name, path, exists, writable, fhirVersion, igs]
+      required: [name, path, exists, writable, fhirVersion, igs, fhirServers]
       properties:
         name: {type: string}
         path: {type: string}
@@ -1631,6 +1687,10 @@ components:
           items: {type: string}
         server: {type: string}
         note: {type: string}
+        fhirServers:
+          type: object
+          description: The server profile of each destination index; empty if none is mapped
+          additionalProperties: {type: string}
 
     IgIds:
       type: object
@@ -1952,7 +2012,7 @@ components:
 
     TestScriptEntry:
       type: object
-      required: [file, state, tests, problems, warnings, size, modified]
+      required: [file, state, tests, destinations, problems, warnings, size, modified]
       properties:
         file: {type: string}
         state: {type: string, enum: [ok, problems, unreadable]}
@@ -1960,6 +2020,10 @@ components:
         url: {type: string}
         version: {type: string}
         tests: {type: integer}
+        destinations:
+          type: array
+          description: The `TestScript.destination` indexes it names (declared, used or required); more than one means several servers
+          items: {type: integer, format: int32}
         problems: {type: integer, description: How many problems a run would report}
         warnings: {type: integer}
         message: {type: string, description: The first problem}
@@ -2006,9 +2070,178 @@ components:
         check: {$ref: '#/components/schemas/CheckedTestScript'}
         validation: {$ref: '#/components/schemas/ValidationView'}
 
+    StructureRequest:
+      type: object
+      required: [text, edits]
+      properties:
+        text: {type: string, description: The TestScript, JSON}
+        edits:
+          type: array
+          description: The edits, applied in this order as a whole; none to only describe the text
+          items: {$ref: '#/components/schemas/StructureEdit'}
+
+    StructureEdit:
+      type: object
+      required: [op, fields]
+      description: |
+        One edit, addressed by the path of an element: `setup`, `teardown`, `test[1]` for the parts, `test[1].action[2]` for an action.
+      properties:
+        op:
+          type: string
+          enum: [set, clear, add-action, remove-action, move-action, add-test, remove-test, move-test]
+        path: {type: string, description: 'What it is done to: an action or a test (set, clear, remove, move), the part (add-action)'}
+        name: {type: string, description: The element to set or clear, or the name of a new test}
+        value: {type: string, description: 'The new value as text: true or false for a boolean, digits for an integer; empty clears the element'}
+        kind: {type: string, enum: [operation, assert], description: For add-action}
+        index: {type: integer, format: int32, description: Where an action or a test goes, from 0; the end if absent}
+        fields:
+          type: object
+          description: The elements a new action starts with, by name
+          additionalProperties: {type: string}
+
+    Structure:
+      type: object
+      required: [version, format, text, editable, sections, ids, profileIds]
+      properties:
+        version: {type: string, description: 'The FHIR version it is edited as: the suite''s pin, else the one it reads as, else R4'}
+        format: {type: string, enum: [json, xml]}
+        text: {type: string, description: The TestScript text, after the edits that were asked for}
+        editable: {type: boolean, description: Whether the parts are a description of the text}
+        reason: {type: string, description: Why it is not editable}
+        sections:
+          type: array
+          description: Setup, the tests, teardown
+          items: {$ref: '#/components/schemas/StructurePart'}
+        ids:
+          type: array
+          description: 'The ids an action can refer to by sourceId, targetId and so on: fixtures and the responseId and requestId of operations'
+          items: {type: string}
+        profileIds:
+          type: array
+          description: The ids validateProfileId can name
+          items: {type: string}
+
+    StructurePart:
+      type: object
+      required: [kind, path, allowsAssertions, actions]
+      properties:
+        kind: {type: string, enum: [setup, test, teardown]}
+        path: {type: string, description: 'setup, test[1], teardown: what an edit names'}
+        name: {type: string}
+        description: {type: string}
+        allowsAssertions: {type: boolean, description: The teardown holds operations only}
+        actions:
+          type: array
+          items: {$ref: '#/components/schemas/StructureAction'}
+
+    StructureAction:
+      type: object
+      required: [path, kind, summary, fields, others]
+      properties:
+        path: {type: string, description: 'test[1].action[2]'}
+        kind: {type: string, enum: [operation, assert, unknown]}
+        summary: {type: string, description: What it does, in a line}
+        fields:
+          type: array
+          description: The elements it has that the form edits, in the order of the specification – the check of an assertion first
+          items: {$ref: '#/components/schemas/StructureField'}
+        others:
+          type: array
+          description: The elements it has that the form does not edit; change them in the text
+          items: {type: string}
+
+    StructureField:
+      type: object
+      required: [name, value]
+      properties:
+        name: {type: string}
+        value: {type: string, description: Its value as text; the code of a coding}
+
+    StructureSchema:
+      type: object
+      required: [version, operation, assertion, checks, operations, operators, newOperation, newAssertion]
+      properties:
+        version: {type: string}
+        operation:
+          type: array
+          description: The elements of an operation the form edits, in the order of the specification
+          items: {$ref: '#/components/schemas/FieldSpec'}
+        assertion:
+          type: array
+          description: The elements of an assertion the form edits that are not a check
+          items: {$ref: '#/components/schemas/FieldSpec'}
+        checks:
+          type: array
+          description: The kinds of check; an assertion has exactly one
+          items: {$ref: '#/components/schemas/CheckSpec'}
+        operations:
+          type: array
+          items: {$ref: '#/components/schemas/OperationSpec'}
+        operators:
+          type: array
+          description: Every operator the runner evaluates
+          items: {type: string}
+        newOperation:
+          type: object
+          description: What a new operation starts with, by element
+          additionalProperties: {type: string}
+        newAssertion:
+          type: object
+          description: What a new assertion starts with, by element
+          additionalProperties: {type: string}
+
+    FieldSpec:
+      type: object
+      required: [name, label, description, type, choices, refers, advanced]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [string, code, boolean, integer, coding]}
+        choices:
+          type: array
+          description: The values a code offers; empty for free text
+          items: {type: string}
+        refers: {type: string, enum: [ids, profiles, none], description: What an id names}
+        advanced: {type: boolean, description: Whether a form keeps it out of the way}
+
+    CheckSpec:
+      type: object
+      required: [name, label, description, type, choices, refers, example, operators, comparesWithValue, supported]
+      properties:
+        name: {type: string}
+        label: {type: string}
+        description: {type: string}
+        type: {type: string, enum: [string, code, boolean, integer, coding]}
+        choices:
+          type: array
+          items: {type: string}
+        refers: {type: string, enum: [ids, profiles, none]}
+        example: {type: string, description: 'A value that makes sense, for a check that has just been chosen; empty for an id, which is chosen from the ids'}
+        operators:
+          type: array
+          description: The operators it can be used with, the default first; empty if it ignores the operator or the runner cannot evaluate it
+          items: {type: string}
+        comparesWithValue: {type: boolean, description: Whether the assertion needs value or compareToSourceId}
+        supported: {type: boolean, description: Whether the runner can evaluate it}
+        unsupportedReason: {type: string}
+
+    OperationSpec:
+      type: object
+      required: [code, label, needsSource, needsResource, fixedUrl, allowsTargetId, allowsParams]
+      properties:
+        code: {type: string}
+        label: {type: string}
+        defaultMethod: {type: string}
+        needsSource: {type: boolean, description: Whether it sends a body and so needs a sourceId}
+        needsResource: {type: boolean, description: Whether params need a resource type}
+        fixedUrl: {type: boolean, description: Whether the address is fixed}
+        allowsTargetId: {type: boolean}
+        allowsParams: {type: boolean}
+
     CheckedTestScript:
       type: object
-      required: [state, format, tests, readWarnings, problems, warnings, fixtures, profiles, exists]
+      required: [state, format, tests, destinations, readWarnings, problems, warnings, fixtures, profiles, exists]
       properties:
         state:
           type: string
@@ -2019,6 +2252,10 @@ components:
         version: {type: string}
         format: {type: string, enum: [json, xml]}
         tests: {type: integer}
+        destinations:
+          type: array
+          description: The `TestScript.destination` indexes it names; more than one means it addresses several servers
+          items: {type: integer, format: int32}
         readWarnings:
           type: array
           description: What the version module ignored while reading
@@ -2241,10 +2478,15 @@ components:
       required: [kind, exchangeIds]
       properties:
         kind: {type: string, enum: [profile, resource-type, capability-statement, server, exchange]}
-        reference: {type: string, description: 'The canonical URL of a profile, a resource type, the id of a server profile'}
+        reference: {type: string, description: 'The canonical URL of a profile, a resource type, the id of a server profile; none for an exchange and for a CapabilityStatement'}
+        text:
+          type: string
+          description: |
+            The text of a CapabilityStatement, JSON or XML, for `capability-statement`. The alternative is the one exchange of the explorer that
+            read it (`GET …/metadata`), named in `exchangeIds`: a generator is given data, never a URL to fetch it from (ADR-0037)
         exchangeIds:
           type: array
-          description: The exchanges of the explorer's session the author chose
+          description: The exchanges of the explorer's session the author chose, for `exchange`; for `capability-statement` the one whose response is the statement
           items: {type: string}
 
     StartGeneration:
@@ -2460,7 +2702,7 @@ components:
 
     PlannedSuite:
       type: object
-      required: [name, fhirVersion, igs]
+      required: [name, fhirVersion, igs, destinations]
       properties:
         name: {type: string}
         fhirVersion: {type: string, enum: [AUTO, R4, R5]}
@@ -2471,10 +2713,22 @@ components:
           description: 'What the validator is told to load: `name#version` with the version found, or an absolute path'
           items: {type: string}
         validatorCost: {type: string, description: What validating this suite costs, said before it starts}
+        destinations:
+          type: array
+          description: The servers of the suite's destination indexes (ADR-0019), in index order; none in a check, where nothing is sent
+          items: {$ref: '#/components/schemas/PlannedDestination'}
+
+    PlannedDestination:
+      type: object
+      required: [index, server, serverUrl]
+      properties:
+        index: {type: integer, format: int32}
+        server: {type: string, description: The server profile}
+        serverUrl: {type: string}
 
     ListedTestScript:
       type: object
-      required: [index, suite, file, tests, testCount]
+      required: [index, suite, file, tests, testCount, destinations]
       properties:
         index: {type: integer, format: int32}
         suite: {type: string}
@@ -2488,6 +2742,12 @@ components:
           items: {type: string}
         testCount: {type: integer, format: int32}
         problem: {type: string, description: Why the file cannot be read; the run reports it as an error}
+        destinations:
+          type: array
+          description: |
+            The `TestScript.destination` indexes it names; more than one means it addresses several servers, each of which the suite must map
+            (ADR-0019)
+          items: {type: integer, format: int32}
 
     RunPreview:
       type: object

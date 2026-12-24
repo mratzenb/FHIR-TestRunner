@@ -228,7 +228,7 @@ there too) → read it in `TestScriptMapper.assertion` (`testrunner-fhir-version
 * The required CapabilityStatement is looked up in Example Instances, then next to the TestScripts (package root).
 * Destinations (ADR-0019): `TestScript.destination` → `model.Destination`; `operation.destination` →
   `Operation.destination()`; `metadata.capability.destination` → `CapabilityRequirement.destination()`. The runner
-  plays every origin. `Destinations.indexes` = every index named; **one** (or none) ⇒ one server:
+  plays every origin. `TestScript.destinationIndexes()` (model; `Destinations.indexes` delegates, `TestRunner.Listed.destinations()` exposes it; `run --list` prints "addresses N servers") = every index named; **one** (or none) ⇒ one server:
   `suite.fhirServers().get(index)` else `fhirServerOf(suite)` (one undeclared `destination: 1` is fine). **Several** ⇒
   `Destinations.map` needs each index in `suites[n].fhir-servers` (no fallback to `fhir-server`), else a Load `error`
   naming `testrunner.suites[i].fhir-servers.<n>.base-url` (in `TestRunner.execute`, run only – `--check` needs no

@@ -17,6 +17,9 @@ import java.util.List;
  * @param version        the FHIR version it was read in; {@code null} if none could be determined
  * @param format         {@code json} or {@code xml}
  * @param tests          how many tests it has
+ * @param destinations   the {@code TestScript.destination} indexes it names – declared, used by an operation or required by a
+ *                       capability –, in order; more than one means it addresses several servers, which the suite maps to server
+ *                       profiles ({@code fhirServers}, ADR-0019); empty if it names none
  * @param readWarnings   what the version module ignored while reading
  * @param problems       what a run reports as {@code error}: it cannot run
  * @param warnings       what a run reports before sending and goes on
@@ -28,7 +31,7 @@ import java.util.List;
  */
 public record CheckedTestScript(@Nonnull String state, @Nullable String name, @Nullable String url,
                                 @Nullable String version, @Nonnull String format, int tests,
-                                @Nonnull List<String> readWarnings, @Nonnull List<String> problems,
+                                @Nonnull List<Integer> destinations, @Nonnull List<String> readWarnings, @Nonnull List<String> problems,
                                 @Nonnull List<String> warnings, @Nonnull List<FixtureLink> fixtures,
                                 @Nonnull List<ProfileCoverageView> profiles, @Nullable String suggestedName,
                                 @Nullable String file, boolean exists) {
@@ -38,6 +41,7 @@ public record CheckedTestScript(@Nonnull String state, @Nullable String name, @N
     public static final String UNREADABLE = "unreadable";
 
     public CheckedTestScript {
+        destinations = List.copyOf(destinations);
         readWarnings = List.copyOf(readWarnings);
         problems = List.copyOf(problems);
         warnings = List.copyOf(warnings);

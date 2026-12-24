@@ -87,6 +87,20 @@ class TestScriptsTest {
     }
 
     @Test
+    void theListNamesTheDestinationsATestScriptAddressesSoThatASuiteKnowsWhichServersItNeedsToMap() {
+        Samples.write(scripts, "TestScript-one.json", Samples.containedTestScript("one"));
+        Samples.write(scripts, "TestScript-two.json", Samples.twoServersTestScript("two"));
+
+        List<TestScriptEntry> entries = testScripts.list("s1");
+
+        assertThat(entries).extracting(TestScriptEntry::file, TestScriptEntry::destinations).containsExactly(
+                org.assertj.core.groups.Tuple.tuple("TestScript-one.json", List.of()),
+                org.assertj.core.groups.Tuple.tuple("TestScript-two.json", List.of(1, 2)));
+        assertThat(testScripts.check("s1", new CheckTestScript(null, Samples.twoServersTestScript("two"))).destinations())
+                .as("a check of a text says it too, as it is typed").containsExactly(1, 2);
+    }
+
+    @Test
     void aFileIsReadAsItIsWithoutTouchingItsText() throws IOException {
         String text = Samples.testScript("good", "Patient/pat-1", null).replace("\"status\":\"draft\",",
                 "\"status\":\"draft\",\n   \"publisher\":\"kept although the runner ignores it\",");

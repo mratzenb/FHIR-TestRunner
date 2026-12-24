@@ -88,6 +88,10 @@ class ArchitectureTest {
             at.hl7.testing.runner.core.engine.AssertionPreview.class,
             // what the workbench's authoring checks a TestScript with, without a run (ADR-0038)
             at.hl7.testing.runner.core.engine.TestScriptInspector.class,
+            // what the runner understands of an operation and an assertion, as data: the workbench's structured editor offers it (P4)
+            at.hl7.testing.runner.core.engine.ActionVocabulary.class,
+            // a resource read from JSON or XML into one shape: what the workbench's generator of a CapabilityStatement reads it with
+            at.hl7.testing.runner.core.content.FhirElement.class,
             at.hl7.testing.runner.core.engine.ConfigurationException.class,
             at.hl7.testing.runner.core.http.HttpTransport.class,
             at.hl7.testing.runner.core.http.JdkHttpTransport.class,

@@ -1,6 +1,6 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed; P0, P1, P2 and P3 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+**Status: proposed; P0, P1, P2, P3 and P4 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
 the [server lab](0027-server-lab-module.md).
 
 ## Context
@@ -69,7 +69,7 @@ Two things are certain to change, and the design must not stand in their way:
   | P1 Explore – **implemented 2026-12** ([note](#update-2026-12-p1-explore-is-implemented)) | the three modules; servers, requests, exchanges, live evaluation, assertion preview; **IG entries, their check and profile list, binding to suites** | P0 evaluation and IG API |
   | P2 Author – **implemented 2026-12** ([note](#update-2026-12-p2-author-is-implemented)) | add, edit, check, validate; **profile coverage**; **fixture management – the most important part of authoring next to evaluation, designed in [ADR-0038](0038-fixture-management-in-the-workbench.md) before P2 started ([ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2))**; generate from an exchange; **the generator contract with fixtures, text drafts and generations, tested with a fake generator; fixtures validated against the suite's IGs** | P0 encoder and attach mode, P1 IGs |
   | P3 Run – **implemented 2026-12** ([note](#update-2026-12-p3-run-is-implemented)) | run, cancel, live progress, history, report, communication viewer; selection as in [ADR-0014](0014-author-workflow.md) (and a check that sends nothing); the effective configuration with the IGs of every run | P1 |
-  | P4 More | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image | P2, P3 |
+  | P4 More – **implemented 2026-12** ([note](#update-2026-12-p4-more-is-implemented)) | generate from a CapabilityStatement, structured editing of operations and assertions, several-servers mapping ([ADR-0019](0019-several-servers.md)), an image ([ADR-0040](0040-workbench-container-image.md)) | P2, P3 |
   | when its API is known | the adapter of the **external generator** ([ADR-0037](0037-external-generators.md)); not on the critical path, possible from P2 on | P2 |
 
 * **The lab stays the test bed**: its compose file, AT Core profiles and pinned experiments. `Probe` and `LabScript` are
@@ -232,6 +232,50 @@ images change in nothing, and nothing in the core had to change either: a run is
   `testrunner.log` of the application's listener, and the effective configuration bound by Spring's `Binder` to the configuration the run ran with), the front end's tests and
   `RunsIT` in a browser under the strict CSP.
 
-## Update 2026-12-24: distribution as a container is proposed
+## Update 2026-12-24: distribution as a container is proposed (implemented with P4)
 [ADR-0040](0040-workbench-container-image.md) proposes an image of the workbench and a demo that needs only Docker. Principle 6 holds: the product's images carry no Implementation
 Guide, the AT Core demo is a separate image on top of them. A hosted service for several users stays a non-goal.
+
+## Update 2026-12: P4 More is implemented
+No new module, again on purpose. The generator from a CapabilityStatement is a second built-in generator next to `ExchangeGenerator` – it uses the same contract
+([ADR-0037](0037-external-generators.md)), is found the same way and has no dependency the services module lacks; the structured editor is a service of `workbench.author` that
+edits the text of a TestScript by the path of an element, as [ADR-0033](0033-fhir-version-and-testscript-encoder.md) and [ADR-0034](0034-authoring-testscripts-add-edit-generate.md) said it would; the mapping
+is a field of the suite. Nothing here changes independently of the services around it (the same reasoning as for P3), and the front end stayed in its module. The image is the work of
+[ADR-0040](0040-workbench-container-image.md) and touches the build, not the code.
+
+| P4 item | Where | Decided in |
+|---|---|---|
+| several servers: the destinations of a TestScript mapped to servers of the workspace | `Suite.fhirServers` → `SuiteConfig.fhirServers` in `RunConfigurations`; `TestScript.destinationIndexes()` in the core; the preview says `destinations` and warns about one nobody maps | [0019](0019-several-servers.md), [0032](0032-workspace-and-server-configuration.md) |
+| generate from a CapabilityStatement | `workbench.generate.CapabilityGenerator` (id `capability`; options `resourceTypes`, `writes`), fed by `TargetSpec.text` – the pasted statement or the response of an exchange | [0034](0034-authoring-testscripts-add-edit-generate.md), [0037](0037-external-generators.md) |
+| structured editing of operations and assertions | `workbench.author.TestScriptStructure` (`POST /suites/{suite}/testscripts/structure`, `GET /testscript-schemas/{version}`), the schema built from `core.engine.ActionVocabulary`; `wb-structure` in the UI | [0033](0033-fhir-version-and-testscript-encoder.md), [0034](0034-authoring-testscripts-add-edit-generate.md) |
+| an image – **implemented 2026-12-24** | workbench and demo images, launcher, compose file, CI legs and smoke tests (`testrunner-workbench-web/Dockerfile`, `workbench-demo/`, `ci/`, `image.yml`); the security rules are unchanged | [0040](0040-workbench-container-image.md) |
+| the flows in a real browser | `testrunner-workbench-e2e` (`SeveralServersIT`, `GenerateFromCapabilityIT`, `StructuredEditIT`) | [0039](0039-browser-tests-of-the-workbench.md) |
+
+* **The mapping follows ADR-0019.** A TestScript with one destination goes to the server mapped to it, else to the server of the suite (or of the run); one with several needs *every* index
+  mapped, with no fallback. A server chosen for the whole run does not replace a mapping – the preview warns about it. An unmapped destination is a **warning**, not a problem: the other
+  TestScripts run, and the selection may leave the one that needs it out. The mapping is validated when a suite is saved (an index from 1 to 20, a server that exists), a server a suite maps
+  is *in use*, and `effective-config.yml` writes it, so the command line repeats the run.
+* **The generator writes smoke tests, and says what it did not write.** One TestScript for each declared resource type – read, vread, update, history of an instance, search, history of a type,
+  create-and-delete, each only for an interaction the statement declares – and one for the server. A fixture is an Example Instance *of the suite* (`Type-id.json`); a type with none, a `writes` option that is off, a statement without a delete, and what needs values only the
+  author knows (search parameters, operations, patch) are listed in the notes instead of being guessed. The statement's URL is never copied into a TestScript.
+  `CapabilityRunTest` runs what it generates against the in-memory server, so the output is shown to be a TestScript the runner passes, not only one it reads.
+* **The editor edits the text, not a model.** Edits are `set`, `clear`, `add-action`, `remove-action`, `move-action`, `add-test`, `remove-test`, `move-test`, each on a strictly validated path
+  (`setup`, `teardown`, `test[i]`, `…action[j]`) and applied together or not at all; unknown elements stay, the key order stays, the result is two-space-indented JSON. XML is shown as
+  *not editable* with the reason – a structure over XML would need its own tree editor, and a TestScript in XML is edited as text. The form of each action is drawn from a schema the
+  server serves per FHIR version, built from `ActionVocabulary` (the runner's own rules, so a check the runner does not support is offered with that warning, never silently) and pinned by
+  `TestScriptStructureTest` against the R4 and R5 readers.
+* **Changes outside the services, additive:** `TestScript.destinationIndexes()`, `TestRunner.Listed.destinations()` and `run --list` showing them; `core.engine.ActionVocabulary` (in the core API list of
+  both architecture tests, as is `core.content.FhirElement`, which the generator reads); `Target.text` in the generator contract, whose test kit now stubs the Example Instances a
+  request names, so a generator that needs a fixture can be held to the contract.
+* **Answers to the open points:** the *known mismatch* of [0030](0030-workbench-api-and-live-events.md) – the target of a generation has a `text` of its own now; the revisit criterion (a) of the Angular
+  note in [0029](0029-workbench-modules-and-layering.md) – the structured editor is one component with a set of pure functions in `src/lib` and needed **no form library**, so the front end stays as it is
+  (about 7,300 lines in 57 files, 30 test files with 490 tests).
+* **Found on the way, fixed because it is tightly coupled:** Spring's YAML loader throws a `ClassCastException` on a numeric map key, so `fhir-servers: {1: …}` as written in `config/dev-all.yml` and
+  `docs/configuration.md` could not be loaded; both quote the key (`"1":`), and the writer of `effective-config.yml` quotes any key that is not a name. The schema of the editor was first written from
+  the R4 reader and was wrong for R5 (other response codes) – the pin test found it; `compareToSourceId` must come with exactly one of `compareToSourcePath` and `compareToSourceExpression`, or none of the three.
+* **Not done, on purpose:** structured editing of a TestScript in XML; editing fixtures, variables, profiles or metadata as forms (the text view does it); generation **from a profile** (still later) and
+  from a CapabilityStatement of a URL (the statement is pasted or comes from an exchange – the workbench does not fetch it on its own); merging a generated TestScript
+  into one that exists (a generation is a draft, saved as a file of its own).
+* **Verified:** `ActionVocabularyTest`, `TestScriptStructureTest` (19 tests; both versions), `CapabilityGeneratorTest` (the contract kit plus the generator's own cases), `CapabilityRunTest`,
+  `SeveralServersRunsTest`, `SuitesTest`, `TestScriptsTest`, `RunsApiTest` (the mapping bound back by Spring's `Binder`), `AuthoringApiTest`, `OpenApiContractTest`, the front end's tests and the three
+  browser tests under the strict CSP.

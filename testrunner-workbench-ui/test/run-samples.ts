@@ -45,11 +45,11 @@ export function runEvent(sequence: number, type: RunEvent['type'], message: stri
 }
 
 export function planned(change: Partial<PlannedSuite> = {}): PlannedSuite {
-  return { name: 'AT', fhirVersion: 'R4', server: 'local', serverUrl: 'http://localhost:8080/fhir', igs: ['hl7.fhir.at.core#2.0.0'], validatorCost: 'about 40 s for the first validation', ...change };
+  return { name: 'AT', fhirVersion: 'R4', server: 'local', serverUrl: 'http://localhost:8080/fhir', igs: ['hl7.fhir.at.core#2.0.0'], validatorCost: 'about 40 s for the first validation', destinations: [], ...change };
 }
 
 export function listed(index: number, change: Partial<ListedTestScript> = {}): ListedTestScript {
-  return { index, suite: 'AT', file: `TestScript-${index}.json`, name: `Script ${index}`, tests: ['read', 'search'], testCount: 2, ...change };
+  return { index, suite: 'AT', file: `TestScript-${index}.json`, name: `Script ${index}`, tests: ['read', 'search'], testCount: 2, destinations: [], ...change };
 }
 
 export function preview(change: Partial<RunPreview> = {}): RunPreview {

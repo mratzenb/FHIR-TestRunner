@@ -334,7 +334,7 @@ class GenerationsTest {
     void theListOfGeneratorsShowsTheOptionsSoAFormCanBeDrawnForOneTheFrontEndHasNeverSeen() {
         List<GeneratorView> list = fixture.workbench.generators().list();
 
-        assertThat(list).extracting(GeneratorView::id).containsExactly("exchange", "fake", "remote-fake");
+        assertThat(list).extracting(GeneratorView::id).containsExactly("exchange", "capability", "fake", "remote-fake");
         GeneratorView exchange = list.getFirst();
         assertThat(exchange.builtIn()).isTrue();
         assertThat(exchange.accepts()).containsExactly("exchange");
@@ -343,7 +343,8 @@ class GenerationsTest {
                 "dropServerAssigned");
         assertThat(exchange.options().get(2).type()).isEqualTo("choice");
         assertThat(exchange.options().get(2).allowedValues()).containsExactly("auto", "request", "response", "none");
-        assertThat(list.get(1).builtIn()).isFalse();
+        assertThat(list.get(1).builtIn()).isTrue();
+        assertThat(list.get(2).builtIn()).isFalse();
     }
 
     @Test

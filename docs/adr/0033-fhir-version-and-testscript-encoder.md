@@ -117,3 +117,8 @@ narrative are pinned in the version modules' tests as well; the others in the la
 * **The version of a TestScript in the workbench** is the suite's pin, else the detection of the runner (`FhirVersionRegistry.detect`: where a TestScript reads in
   several versions, **the newest** – a sample written in R4 elements only is R5 in an `AUTO` suite, as it is in a run); of a fixture, that of the TestScripts that use
   it, else the suite's pin, else the newest ([ADR-0038](0038-fixture-management-in-the-workbench.md)); of a draft, chosen at generation and shown.
+
+## Update 2026-12: P4 – the structured editor edits the text
+As this ADR said, the editor for operations and assertions works on the text by the path of an element and does not go through the model. Where an element has a different shape in R4 and R5 the schema says so per
+version – the response codes of `assert.response` differ (`bad`, `unprocessable` in R4; `badRequest`, `unprocessableContent` and more in R5), which the pin tests of `TestScriptStructure` found. The operation type is
+a Coding of `http://terminology.hl7.org/CodeSystem/testscript-operation-codes` in both, as the encoder writes it.

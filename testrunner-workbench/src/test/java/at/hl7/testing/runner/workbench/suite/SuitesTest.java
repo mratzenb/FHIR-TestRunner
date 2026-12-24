@@ -15,6 +15,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -91,6 +92,53 @@ class SuitesTest {
                 .anyMatch(p -> p.contains("There is no IG entry 'nope'"))
                 .anyMatch(p -> p.contains("'other' is listed twice"))
                 .anyMatch(p -> p.contains("There is no server 'no-server'")));
+    }
+
+    @Test
+    void aSuiteMapsTheDestinationsOfItsTestScriptsToServersAndTheMappingSurvivesTheFile() {
+        fixture.workbench.servers().create(server("one"));
+        fixture.workbench.servers().create(server("two"));
+
+        SuiteView created = suites.create(new Suite("multi", "suites/multi", "R4", List.of(), "one", null,
+                Map.of(2, "two", 1, "one")));
+
+        assertThat(created.fhirServers()).containsExactly(Map.entry(1, "one"), Map.entry(2, "two"));
+        assertThat(suites.get("multi").fhirServers()).isEqualTo(created.fhirServers());
+        assertThat(workspace.resolve(".workbench/workbench.yml")).content().contains("fhirServers:").contains("\"1\": one")
+                .contains("\"2\": two");
+        assertThat(suites.setIgs("multi", List.of("other")).suite()).isEqualTo("multi");
+        assertThat(suites.get("multi").fhirServers()).as("binding an IG leaves the mapping alone").hasSize(2);
+        assertThat(suites.usingServer("two")).extracting(SuiteView::name).as("a destination uses a server too")
+                .containsExactly("multi");
+        suites.update("multi", new Suite("multi", "suites/multi", "R4", List.of(), "one", null));
+        assertThat(suites.get("multi").fhirServers()).as("what the update says is what is kept").isEmpty();
+    }
+
+    @Test
+    void aMappingNamesDestinationsThatExistAndServersThatExist() {
+        fixture.workbench.servers().create(server("one"));
+
+        assertThatThrownBy(() -> suites.create(new Suite("s", "suites/s", "R4", List.of(), null, null,
+                Map.of(0, "one", 2, "ghost", 99, "one")))).isInstanceOfSatisfying(WorkbenchException.class,
+                e -> assertThat(e.problems())
+                        .anyMatch(p -> p.contains("a number from 1 to 20") && p.contains("not 0"))
+                        .anyMatch(p -> p.contains("There is no server 'ghost' for destination 2"))
+                        .anyMatch(p -> p.contains("not 99")));
+    }
+
+    @Test
+    void aServerThatIsOnlyTheServerOfADestinationCannotBeDeleted() {
+        fixture.workbench.servers().create(server("one"));
+        fixture.workbench.servers().create(server("two"));
+        suites.create(new Suite("multi", "suites/multi", "R4", List.of(), "one", null, Map.of(2, "two")));
+
+        assertThatThrownBy(() -> fixture.workbench.servers().delete("two")).isInstanceOfSatisfying(WorkbenchException.class,
+                e -> assertThat(e.getMessage()).contains("used by the suite multi"));
+    }
+
+    private static at.hl7.testing.runner.workbench.workspace.ServerProfile server(String id) {
+        return new at.hl7.testing.runner.workbench.workspace.ServerProfile(id, id, "http://localhost:1/" + id, Map.of(),
+                null, "R4", null, null);
     }
 
     @Test

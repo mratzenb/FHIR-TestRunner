@@ -52,6 +52,26 @@ public final class Samples {
                 .formatted(id, id.replaceAll("[^A-Za-z0-9]", ""));
     }
 
+    /**
+     * An R4 TestScript for several servers (ADR-0019): it declares the destinations 1 and 2 and asks each for its
+     * CapabilityStatement; it needs no fixture.
+     */
+    public static String twoServersTestScript(String id) {
+        String capabilities = """
+                {"operation":{"type":{"system":"http://terminology.hl7.org/CodeSystem/testscript-operation-codes",
+                                      "code":"capabilities"},"destination":%d}},
+                {"assert":{"direction":"response","responseCode":"200","warningOnly":false}}""";
+        String destination = """
+                {"index":%d,"profile":{"system":"http://terminology.hl7.org/CodeSystem/testscript-profile-destination-types",
+                                      "code":"FHIR-Server"}}""";
+        return """
+                {"resourceType":"TestScript","id":"%1$s","url":"http://example.org/TestScript/%1$s","name":"%2$s",
+                 "status":"draft","destination":[%3$s,%4$s],
+                 "test":[{"id":"t1","name":"both","action":[%5$s,%6$s]}]}"""
+                .formatted(id, id.replaceAll("[^A-Za-z0-9]", ""), destination.formatted(1), destination.formatted(2),
+                        capabilities.formatted(1), capabilities.formatted(2));
+    }
+
     /** Writes a file, creating the folder. */
     public static void write(Path folder, String name, String text) {
         try {

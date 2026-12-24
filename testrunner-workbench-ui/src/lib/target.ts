@@ -13,10 +13,14 @@ export const TARGET_LABELS: Record<TargetKind, string> = {
   exchange: 'an exchange of the explorer',
 };
 
-/** What the author typed for a target: a reference, or exchange ids. */
+/**
+ * What the author typed for a target: a reference, exchange ids, or – for a CapabilityStatement – its text. A CapabilityStatement is data: the text
+ * pasted, or the one exchange of the explorer that read it (<code>GET …/metadata</code>); never a URL for the generator to fetch.
+ */
 export interface TargetInput {
   reference: string;
   exchanges: string;
+  text?: string;
 }
 
 /** The kinds of target a generator accepts, those this front end knows, in a fixed order. */
@@ -31,6 +35,11 @@ export function exchangeIds(text: string): string[] {
 
 export function targetSpec(kind: TargetKind, input: TargetInput): TargetSpec {
   if (kind === 'exchange') return { kind, exchangeIds: exchangeIds(input.exchanges) };
+  if (kind === 'capability-statement') {
+    const text = (input.text ?? '').trim();
+    if (text !== '') return { kind, text, exchangeIds: [] };
+    return { kind, exchangeIds: exchangeIds(input.exchanges).slice(0, 1) };
+  }
   const reference = input.reference.trim();
   return reference === '' ? { kind, exchangeIds: [] } : { kind, reference, exchangeIds: [] };
 }
@@ -38,6 +47,11 @@ export function targetSpec(kind: TargetKind, input: TargetInput): TargetSpec {
 /** What is missing from the target, or nothing. */
 export function targetProblem(kind: TargetKind, input: TargetInput): string | undefined {
   if (kind === 'exchange') return exchangeIds(input.exchanges).length === 0 ? 'Give the id of an exchange of the explorer (REQ-0001).' : undefined;
+  if (kind === 'capability-statement') {
+    return (input.text ?? '').trim() === '' && exchangeIds(input.exchanges).length === 0
+      ? 'Paste the CapabilityStatement, or give the id of the exchange of the explorer that read it (GET …/metadata).'
+      : undefined;
+  }
   if (input.reference.trim() === '') return `Say which ${TARGET_LABELS[kind].replace(/ \(.*\)$/, '')}.`;
   return undefined;
 }

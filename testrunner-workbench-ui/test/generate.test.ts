@@ -147,7 +147,40 @@ describe('wb-generate', () => {
     expect(find(element, 'textarea.target-exchanges')).toBeDefined();
     choose(kind, 'capability-statement');
     await flush(element);
-    expect(find(element, 'textarea.target-reference')).toBeDefined();
+    expect(find(element, 'textarea.target-text')).toBeDefined();
+    expect(find(element, 'input.target-exchange')).toBeDefined();
+  });
+
+  async function capabilityForm() {
+    const opened = await open([generator({ options: [] })]);
+    choose(find<HTMLSelectElement>(opened.element, 'select.target-kind') as HTMLSelectElement, 'capability-statement');
+    await flush(opened.element);
+    return opened;
+  }
+
+  it('starts from the text of a CapabilityStatement – the text, never a URL to read it from', async () => {
+    const { element, startGeneration } = await capabilityForm();
+    const start = find<HTMLButtonElement>(element, 'button.start') as HTMLButtonElement;
+    expect(start.disabled).toBe(true);
+    expect(textOf(element)).toContain('Paste the CapabilityStatement, or give the id of the exchange');
+
+    typeInto(find<HTMLTextAreaElement>(element, 'textarea.target-text') as HTMLTextAreaElement, ' {"resourceType":"CapabilityStatement"} ');
+    await flush(element);
+    start.click();
+    await flush(element);
+
+    expect(startGeneration.mock.calls[0]?.[0].target).toEqual({ kind: 'capability-statement', text: '{"resourceType":"CapabilityStatement"}', exchangeIds: [] });
+  });
+
+  it('starts from the one exchange of the explorer that read the CapabilityStatement', async () => {
+    const { element, startGeneration } = await capabilityForm();
+
+    typeInto(find<HTMLInputElement>(element, 'input.target-exchange') as HTMLInputElement, 'REQ-0004');
+    await flush(element);
+    (find(element, 'button.start') as HTMLButtonElement).click();
+    await flush(element);
+
+    expect(startGeneration.mock.calls[0]?.[0].target).toEqual({ kind: 'capability-statement', exchangeIds: ['REQ-0004'] });
   });
 
   it('starts any generator with the suite, version, seed, target and the values of its form', async () => {
@@ -314,9 +347,9 @@ describe('wb-suggestions', () => {
     const api = fakeApi({
       assertionSuggestions,
       listSuites: vi.fn().mockResolvedValue([
-        { name: 'AT', path: 'AT', exists: true, writable: true, fhirVersion: 'R4', igs: [] },
-        { name: 'Other', path: 'o', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
-        { name: 'Package', path: '/opt/p', exists: true, writable: false, fhirVersion: 'R4', igs: [] },
+        { name: 'AT', path: 'AT', exists: true, writable: true, fhirVersion: 'R4', igs: [], fhirServers: {} },
+        { name: 'Other', path: 'o', exists: true, writable: true, fhirVersion: 'R5', igs: [], fhirServers: {} },
+        { name: 'Package', path: '/opt/p', exists: true, writable: false, fhirVersion: 'R4', igs: [], fhirServers: {} },
       ]),
       startGeneration,
       getGeneration: vi.fn().mockResolvedValue(generation('running', { id: 'GEN-9' })),

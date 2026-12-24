@@ -37,6 +37,9 @@ import type {
   ServerProfile,
   StartGeneration,
   StartRun,
+  Structure,
+  StructureRequest,
+  StructureSchema,
   SuggestionView,
   Suite,
   SuiteIgs,
@@ -239,6 +242,14 @@ export class ApiClient {
   }
   checkTestScript(suite: string, body: CheckTestScript): Promise<CheckedTestScript> {
     return this.request('POST', `${suitePath(suite)}/testscripts/check`, body);
+  }
+  /** A TestScript described by its parts, after the edits (by the path of an element) that are asked for; nothing is written to the suite. */
+  structureTestScript(suite: string, body: StructureRequest): Promise<Structure> {
+    return this.request('POST', `${suitePath(suite)}/testscripts/structure`, body);
+  }
+  /** What an operation and an assertion can hold in a FHIR version: the form of the structured editor is drawn from it. */
+  getTestScriptSchema(version: string): Promise<StructureSchema> {
+    return this.request('GET', `/testscript-schemas/${encodeURIComponent(version)}`);
   }
   validateTestScript(suite: string, body: ValidateTestScript): Promise<ValidationView> {
     return this.request('POST', `${suitePath(suite)}/testscripts/validate`, body);

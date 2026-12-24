@@ -23,9 +23,48 @@ version modules' evaluators and the validator, and reimplements none of them; **
 folders are the runner's own layout, reviewable in git and runnable from the CLI; **nothing silent** – what was not validated says so, a
 generated assertion is a suggestion you tick, nothing is written without a step you can see.
 
-## Start it
+## Quick start with Docker
 
-You need Docker (for HAPI), Java 25, Maven 3.9 and the HL7 validator (`validator_cli.jar` in the repository root, see
+You need **Docker** and one file – no Java, Maven, Node, clone or validator download. The Docker VM needs about 6 GB to itself (two HAPI servers about 2.5 GB, the
+workbench with its validators about 2 GB; Docker Desktop and Rancher Desktop default to less) and the internet at the first start. The file
+[`workbench-demo/docker-compose.yml`](../../workbench-demo/docker-compose.yml) starts **HAPI FHIR R4 and R5 with the AT Core profiles** and **the workbench with the HL7 validator**
+on a workspace of the AT Core TestScripts of this repository:
+
+```sh
+curl -O https://raw.githubusercontent.com/mratzenb/FHIR-TestRunner/main/workbench-demo/docker-compose.yml     # or, in a clone: cd workbench-demo
+docker compose up                                                              # ~1-2 minutes the first time; the link is in the log
+```
+
+```text
+workbench-1  | … The workbench is running. Open http://127.0.0.1:8100/?token=3f9a…
+```
+
+Open exactly that link: it carries the access token, which is new at every start (`WORKBENCH_TOKEN=… docker compose up` fixes it, for a bookmark). Then the tour below works as shown:
+the servers `hapi-r4` and `hapi-r5`, the suites `at-core-r4`, `at-core-r5` and `workshop-r4`, the validator. `docker compose down -v` stops everything and forgets it all; without
+`-v` the workspace – what you generate or edit – and the package cache stay in their volumes for the next start.
+
+* **The port is on the loopback of your machine only** (`127.0.0.1:8100`; `WORKBENCH_PORT=8101` changes it). The workbench speaks plain HTTP and the token is in the link: never publish it as `-p 8100:8100`, which
+  would open it to the network. Reaching it by another name (a proxy, `host.docker.internal`) needs `WORKBENCH_ALLOWED_HOSTS=name1,name2`; a TLS proxy in front is the answer for anything beyond one machine
+  ([ADR-0040](../adr/0040-workbench-container-image.md), [ADR-0031](../adr/0031-workbench-security.md)).
+* **`localhost` in a container is the container.** The workspace of the demo names the servers by their service names in the compose network, `http://hapi:8080/fhir` and `http://hapi-r5:8080/fhir`; the repository's own
+  `.workbench/workbench.yml` (a run on the host, [below](#build-it)) says `http://localhost:8090/fhir`. The servers are not published; to use them from a browser add `ports: ["8090:8080"]` to `hapi`.
+* The first validation of each FHIR version downloads the FHIR packages (kept in the volume `fhir-packages`); a workshop on a poor network should run it once before.
+
+The image alone, for **your own project folder** – a workspace is any folder, and an empty one works (the lists are empty, the first entry you save creates `.workbench/workbench.yml`):
+
+```sh
+docker run --rm -p 127.0.0.1:8100:8100 -v "$PWD:/workspace" --user "$(id -u):$(id -g)" \
+    -v fhir-packages:/home/runner/.fhir/packages ghcr.io/mratzenb/fhir-testrunner-workbench:latest-validator
+```
+
+`…-workbench:X.Y.Z` is the same without a validator (bring one with `-v …/validator_cli.jar:/opt/validator/validator_cli.jar -e VALIDATOR_JAR=/opt/validator/validator_cli.jar`; without one, every validation says
+*not validated*, never *valid*). A server on your machine is `http://host.docker.internal:8080/fhir` from inside the container. Docker on macOS does not keep the owner of files a container user creates in
+a bind mount; use a volume (`-v my-workspace:/workspace`) there, or accept that the owner is another one. The tags are those of the runner's images ([ADR-0020](../adr/0020-published-images.md)); how the images are built
+and tested is in [Build and test › Workbench image](build-and-test.md#workbench-image).
+
+## Build it
+
+For developers of the workbench, or for the jar from the working tree: you need Docker (for HAPI), Java 25, Maven 3.9 and the HL7 validator (`validator_cli.jar` in the repository root, see
 [validation](../validation.md)). Then, from the repository root:
 
 ```sh
@@ -120,6 +159,12 @@ runs against and the **IGs it is validated against, in order**. Edit `workshop-r
 **Resolve IGs** says what a run with these IGs costs *before* it starts – a managed validator for FHIR R4 with one IG, 5–7 s the first time – and what is
 wrong with them together (another FHIR version, a canonical URL two IGs define). A suite with a problem does not run.
 
+**Servers by destination.** A TestScript can address several servers (`TestScript.destination`, [ADR-0019](../adr/0019-several-servers.md)): the list of TestScripts says "2 servers: destinations 1, 2".
+The suite form then has the section *Servers by destination*: one select for each destination that its TestScripts name (and *Another destination* for one they do not), each choosing a server of the
+workspace. A TestScript with one destination goes to the server mapped to it, else to the server of the suite or the run; one with several destinations needs **every** one mapped – there is no fallback. The preview
+lists the destinations of the suite, warns about one nobody maps (the TestScripts that need it will not run) and about a server chosen for the whole run, which does not replace the mapping. The mapping is in
+`effective-config.yml` (`fhir-servers`, the keys quoted), so the command line repeats the run. A server that a suite maps cannot be deleted.
+
 ## 4. Validators
 
 ![The page Validators: the managed validator, and its check – valid TestScript valid, invalid TestScript invalid, for R4 and R5](images/workbench/07-validators.png)
@@ -145,6 +190,10 @@ each with its place), resolve its fixtures. **Open** shows the editor:
   the **profiles** it names with **profile coverage** – defined by the suite's `Profiles/` folder here. A profile no IG of the suite defines is said so
   *before* a run asks the validator.
 * **Validate** asks the validator – the real HL7 validator here – and puts the findings on the **lines** of the text. Warnings and information are shown, not hidden.
+* **Operations and assertions** is the second view of the editor, next to *Text*. Each action of the Setup, the tests and the Teardown is a form – the type of an operation and what it takes, the check of an
+  assertion with its operator and value – drawn from what the runner supports for the file's FHIR version (R4 and R5 differ, e.g. in the response codes). A change is made in the text and checked as typing is;
+  you can add, remove and move actions and tests, and an assertion that the runner does not support says so. What the forms do not show (the metadata, `publisher`, anything the runner ignores) stays in the file as it was.
+  A TestScript in XML is edited as text, and the view says so.
 * **Save** writes the file only if the checks and the validator pass; a name is never a path, a write is atomic, an existing file is replaced only if you
   say so. (*Not validated* is written and shown as such.) A suite outside the workspace is read-only, and every control that writes says why it is off.
 
@@ -173,8 +222,15 @@ written; fixtures are written before TestScripts.
 
 ![The TestScripts of workshop-r4: the generated one, state ok](images/workbench/14-workshop-testscripts.png)
 
-The generator is a **contract** ([ADR-0037](../adr/0037-external-generators.md)): this one builds from an exchange; another project's generator – from a
-profile, a resource type, a CapabilityStatement – plugs in behind the same draft, the same checks and the same save.
+### Generate TestScripts from a CapabilityStatement
+
+The second generator, *capability*, takes a **CapabilityStatement**: paste its JSON, or give the id of an exchange of *Explore* whose response is one (`GET [base]/metadata`) – it never fetches an address on its own.
+It writes one TestScript for each resource type the statement declares and one for the server: **read, vread, update, history, search and create-and-delete**, each only for an interaction the statement declares,
+with the **Example Instances of the suite** as fixtures (`Patient-pat-1.json` for a Patient; the options `resourceTypes` and `writes` narrow it). What it did not write – a type for which the suite has no Example Instance, a
+statement without a delete, search parameters, operations and patch, which need values only you know – is in the notes of the draft, which is saved like any other.
+
+The generator is a **contract** ([ADR-0037](../adr/0037-external-generators.md)): these two are built in; another project's generator – from a
+profile, a resource type – plugs in behind the same draft, the same checks and the same save.
 
 ## 6. Runs
 
@@ -266,8 +322,9 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 
 ## A workshop in 75 minutes
 
-**Before** (each participant, 20 minutes, with a network): the checklist of [Start it](#start-it) – `demo.sh check` is green, the link opens the page, *Servers › Check* answers
-for both servers. Do this the day before: the HAPI image is about 500 MB, the first validator start downloads packages.
+**Before** (each participant, 20 minutes, with a network): the checklist of [Quick start with Docker](#quick-start-with-docker) – `docker compose up` shows the link, the link opens the page, *Servers › Check* answers
+for both servers (with the build of [Build it](#build-it): `demo.sh check` is green). Do this the day before: the images are about 1.3 GB together, and the first validation of each FHIR version downloads packages –
+run the AT Core suites once; the packages stay in the volume `fhir-packages` until `docker compose down -v`.
 
 | Min | Show | Say / do | Look for |
 |---|---|---|---|
@@ -288,7 +345,11 @@ sent (`docker compose -f testrunner-server-lab/docker-compose.yml logs -f hapi` 
 **Reset between two sessions:**
 
 ```sh
-workbench-demo/demo.sh down && workbench-demo/demo.sh hapi                  # new HAPI servers
+docker compose down -v && docker compose up                                 # Docker: new servers, a fresh workspace from the image
+```
+
+```sh
+workbench-demo/demo.sh down && workbench-demo/demo.sh hapi                  # a build: new HAPI servers
 git checkout .workbench/workbench.yml                                      # the IG binding and fixture marks
 git clean -fdx runs .workbench/explore .workbench/drafts workbench-demo/workshop-r4   # what the workbench wrote
 ```
@@ -298,11 +359,13 @@ git clean -fdx runs .workbench/explore .workbench/drafts workbench-demo/workshop
 | You see | Because | Do |
 |---|---|---|
 | `wrong java: version 17 …` | the first `java` on the PATH is older than 25 | put a JDK 25 first on the PATH (`JAVA_HOME`) |
-| *Check* of a server: `unreachable` | HAPI is not up (yet) | `workbench-demo/demo.sh hapi`; the first start takes ~40 s |
-| the page says *Unauthorized* | the link without `?token=`, or an old token | open the link printed at start; each start has a new one (`WORKBENCH_TOKEN=… demo.sh workbench` fixes it) |
-| port 8100 is in use | another workbench | `WORKBENCH_PORT=8101 workbench-demo/demo.sh workbench` |
+| *Check* of a server: `unreachable` | HAPI is not up (yet) | `workbench-demo/demo.sh hapi`; the first start takes ~40 s. In a container: the address must be a service name of the compose file (`http://hapi:8080/fhir`), not `localhost` |
+| the page says *Unauthorized* | the link without `?token=`, or an old token | open the link printed at start (`docker compose logs workbench`); each start has a new one (`WORKBENCH_TOKEN=… docker compose up` or `… demo.sh workbench` fixes it) |
+| port 8100 is in use | another workbench | `WORKBENCH_PORT=8101 docker compose up` or `WORKBENCH_PORT=8101 workbench-demo/demo.sh workbench` |
+| `docker compose up`: a server container disappears, runs end `error` with `UnresolvedAddressException` or `ConnectException`, everything gets slow | the Docker VM is out of memory and the kernel stopped a HAPI server | give Docker 6 GB for the demo alone, 8 GB if other containers run (*Settings › Resources*); `docker compose ps -a` shows what exited |
+| the browser says *Forbidden* at an address other than `127.0.0.1` or `localhost` | `Host` and `Origin` are checked (DNS rebinding) | open the link as printed; for another name `WORKBENCH_ALLOWED_HOSTS=name` |
 | *Validators* is empty, runs say *not validated* | no validator is configured | `validator_cli.jar` in the repository root, or `VALIDATOR_JAR=…`; see [validation](../validation.md) |
-| the first validation takes a minute | the validator downloads the FHIR packages once | wait; it is in `~/.fhir/packages` afterwards |
+| the first validation takes a minute | the validator downloads the FHIR packages once | wait; it is in `~/.fhir/packages` afterwards (Docker: the volume `fhir-packages`) |
 | the preview says *environment variable … is not set* | a server profile refers to `${NAME}` | export it before you start the workbench, or type it for this run |
 | a run ends `error` with "Did not end" | it was stopped while a request ran | see the run's `testrunner.log`; [run lifecycle](run-lifecycle.md) |
 | `422` from HAPI on your own resource | it claims an AT Core profile it does not meet – that is the feature | read `OperationOutcome.issue.diagnostics` in *Evaluate* |
@@ -316,9 +379,9 @@ the diff of the pictures.
 
 ## What it does not do yet
 
-The workbench is built in phases ([ADR-0028](../adr/0028-workbench-vision-and-scope.md)); explore, configure, author and run are in. **Not yet:** a structured editor for operations and
-assertions, generation from a CapabilityStatement or a profile, the mapping of several servers to one TestScript, several runs at a time, remembering the last selection, and paging of the history. The
-update of the ADR lists them with the reasons. One generator is built in; the contract for others is there and no external adapter exists.
+The workbench is built in phases ([ADR-0028](../adr/0028-workbench-vision-and-scope.md)); explore, configure, author (with the structured editor and generation from an exchange or a CapabilityStatement), the mapping of several servers and run are in. **Not yet:**
+structured editing of a TestScript in XML, generation from a profile, several runs at a time, remembering the last selection, and paging of the history. The updates of the ADR list them with the reasons. Two generators
+are built in; the contract for others is there and no external adapter exists.
 
 ## See also
 

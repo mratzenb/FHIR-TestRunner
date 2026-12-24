@@ -87,7 +87,10 @@ export class WbTestScripts extends LitElement {
     return html`<tr>
       <td>${pill(checkPill(entry.state))}</td>
       <td class="mono wrap">${entry.file}</td>
-      <td>${entry.name ?? html`<span class="muted">–</span>`}</td>
+      <td>
+        ${entry.name ?? html`<span class="muted">–</span>`}
+        ${entry.destinations.length > 1 ? html`<div class="muted several">${entry.destinations.length} servers: destinations ${entry.destinations.join(', ')}</div>` : nothing}
+      </td>
       <td>${entry.version ?? html`<span class="muted">–</span>`}</td>
       <td>${entry.tests}</td>
       <td class="wrap">${detail}${counts ? html`<div class="muted">${counts}</div>` : nothing}</td>

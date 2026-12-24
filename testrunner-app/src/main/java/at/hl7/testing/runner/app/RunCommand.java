@@ -130,8 +130,8 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
     }
 
     /**
-     * The text of {@code --list}: one line per TestScript – position, suite, file, FHIR version, name – then its tests
-     * that would run, indented, and a last line with the counts.
+     * The text of {@code --list}: one line per TestScript – position, suite, file, FHIR version, name, and the destinations
+     * if it addresses several servers – then its tests that would run, indented, and a last line with the counts.
      */
     static String list(List<TestRunner.Listed> listed, SelectConfig select) {
         StringBuilder text = new StringBuilder();
@@ -144,6 +144,11 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
                 continue;
             }
             text.append("  (FHIR ").append(testScript.fhirVersion()).append(") ").append(testScript.name());
+            if (testScript.destinations().size() > 1) {
+                text.append(" – addresses ").append(testScript.destinations().size()).append(" servers (destinations ")
+                        .append(testScript.destinations().stream().map(String::valueOf).collect(java.util.stream.Collectors
+                                .joining(", "))).append(')');
+            }
             if (testScript.tests().size() < testScript.testCount()) {
                 text.append(" – ").append(testScript.tests().size()).append(" of ").append(testScript.testCount())
                         .append(" tests");

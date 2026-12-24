@@ -10,10 +10,12 @@ import at.hl7.testing.runner.workbench.author.Fixtures;
 import at.hl7.testing.runner.workbench.author.ProfileCoverage;
 import at.hl7.testing.runner.workbench.author.SuiteFiles;
 import at.hl7.testing.runner.workbench.author.TestScriptChecker;
+import at.hl7.testing.runner.workbench.author.TestScriptStructure;
 import at.hl7.testing.runner.workbench.author.TestScripts;
 import at.hl7.testing.runner.workbench.common.References;
 import at.hl7.testing.runner.workbench.explore.ExchangeValidator;
 import at.hl7.testing.runner.workbench.explore.Explorer;
+import at.hl7.testing.runner.workbench.generate.CapabilityGenerator;
 import at.hl7.testing.runner.workbench.generate.Drafts;
 import at.hl7.testing.runner.workbench.generate.ExchangeGenerator;
 import at.hl7.testing.runner.workbench.generate.Generations;
@@ -62,6 +64,7 @@ public final class Workbench implements AutoCloseable {
     private final Explorer explorer;
     private final Validators validators;
     private final TestScripts testScripts;
+    private final TestScriptStructure structure;
     private final Fixtures fixtures;
     private final Generators generators;
     private final Generations generations;
@@ -73,7 +76,8 @@ public final class Workbench implements AutoCloseable {
     private final AutoCloseable transport;
 
     private Workbench(Workspace workspace, FhirVersionRegistry versions, ServerProfiles servers, IgEntries igs,
-                      Suites suites, Explorer explorer, Validators validators, TestScripts testScripts, Fixtures fixtures,
+                      Suites suites, Explorer explorer, Validators validators, TestScripts testScripts,
+                      TestScriptStructure structure, Fixtures fixtures,
                       Generators generators, Generations generations, Drafts drafts, Suggestions suggestions,
                       ExchangeValidator exchangeValidator, Runs runs, List<String> redactHeaders,
                       AutoCloseable transport) {
@@ -85,6 +89,7 @@ public final class Workbench implements AutoCloseable {
         this.explorer = explorer;
         this.validators = validators;
         this.testScripts = testScripts;
+        this.structure = structure;
         this.fixtures = fixtures;
         this.generators = generators;
         this.generations = generations;
@@ -182,15 +187,16 @@ public final class Workbench implements AutoCloseable {
         SuiteFiles files = new SuiteFiles(workspace);
         TestScriptChecker checker = new TestScriptChecker(versions, new ProfileCoverage(igs));
         TestScripts testScripts = new TestScripts(suites, files, checker, validators);
+        TestScriptStructure structure = new TestScriptStructure(suites, versions);
         Fixtures fixtures = new Fixtures(suites, files, store, validators, checker, versions);
         Generators generators = new Generators(versions, config.generation(),
-                List.of(new ExchangeGenerator(versions, clock)), adapters);
+                List.of(new ExchangeGenerator(versions, clock), new CapabilityGenerator(versions, clock)), adapters);
         Drafts drafts = new Drafts(workspace, suites, files, checker, fixtures, validators, versions, clock);
         Generations generations = new Generations(generators, suites, files, explorer, drafts, versions,
                 config.generation(), clock, () -> secrets(servers, environment));
         Runs runs = new Runs(workspace, suites, servers, igs, validators, versions, config, runListeners, runTransports,
                 clock, environment);
-        return new Workbench(workspace, versions, servers, igs, suites, explorer, validators, testScripts, fixtures,
+        return new Workbench(workspace, versions, servers, igs, suites, explorer, validators, testScripts, structure, fixtures,
                 generators, generations, drafts, new Suggestions(explorer), new ExchangeValidator(explorer, validators),
                 runs, config.redactHeaders(), closeable);
     }
@@ -259,6 +265,12 @@ public final class Workbench implements AutoCloseable {
     @Nonnull
     public TestScripts testScripts() {
         return testScripts;
+    }
+
+    /** The structured editor of a TestScript: its operations and assertions as parts, and edits by the path of an element (P4). */
+    @Nonnull
+    public TestScriptStructure testScriptStructure() {
+        return structure;
     }
 
     @Nonnull

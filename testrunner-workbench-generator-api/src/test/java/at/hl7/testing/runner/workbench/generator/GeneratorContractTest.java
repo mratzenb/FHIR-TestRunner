@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -28,7 +29,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <ul>
  *   <li>the declared {@link GeneratorInfo} is complete and consistent;</li>
  *   <li>each artifact is JSON or XML as it says, its name obeys {@link ArtifactNames}, and a TestScript reads with its
- *       version module and passes the checks of a run – including that every fixture it refers to is among the artifacts;</li>
+ *       version module and passes the checks of a run – including that every fixture it refers to is among the artifacts or is
+ *       an Example Instance the request says the suite has ({@link GenerationRequest#existingNames()}, named
+ *       {@code Type-id.json}, which the kit stands in for with a minimal resource);</li>
  *   <li>no credential is in a result;</li>
  *   <li>a generator that is cancelled does no work, and the limits of the context are honoured: it stays within them or
  *       throws a {@link GenerationException};</li>
@@ -40,6 +43,8 @@ public abstract class GeneratorContractTest {
 
     private static final Pattern SECRET = Pattern.compile("(?i)(authorization\\s*[:=]|bearer\\s+[a-z0-9._~+/=-]{8,}"
             + "|client[_-]?secret|api[_-]?key\\s*[:=])");
+
+    private static final Pattern EXAMPLE_NAME = Pattern.compile("([A-Z][A-Za-z]+)-(.+)\\.(json|xml)");
 
     @TempDir
     Path folder;
@@ -176,6 +181,9 @@ public abstract class GeneratorContractTest {
         for (GenerationRequest request : sampleRequests()) {
             GenerationResult result = run(request);
             Path examples = Files.createTempDirectory(folder, "examples");
+            for (String name : request.existingNames()) {
+                writeExample(examples, name);
+            }
             for (Artifact fixture : result.artifacts()) {
                 if (fixture.kind() == ArtifactKind.FIXTURE) {
                     Files.writeString(examples.resolve(fixture.name()), fixture.content());
@@ -198,6 +206,19 @@ public abstract class GeneratorContractTest {
                         fixture -> assertThat(fixture.origin()).isNotEqualTo(TestScriptInspector.Origin.MISSING));
             }
         }
+    }
+
+    /** The Example Instance of the suite a request names, as a minimal resource: the kit knows its name, not its content. */
+    private static void writeExample(Path examples, String name) throws IOException {
+        Matcher matcher = EXAMPLE_NAME.matcher(name);
+        if (!matcher.matches() || matcher.group(1).equals("TestScript")) {
+            return;
+        }
+        String type = matcher.group(1);
+        String id = matcher.group(2);
+        Files.writeString(examples.resolve(name), matcher.group(3).equals("json")
+                ? "{\"resourceType\":\"" + type + "\",\"id\":\"" + id + "\"}"
+                : "<" + type + " xmlns=\"http://hl7.org/fhir\"><id value=\"" + id + "\"/></" + type + ">");
     }
 
     @Test

@@ -200,7 +200,8 @@ public final class TestRunner {
                         testScript == null ? null : testScript.url(),
                         testScript == null ? List.of() : selection.tests(testScript).stream().map(TestDefinition::name)
                                 .toList(),
-                        testScript == null ? 0 : testScript.tests().size(), problem));
+                        testScript == null ? 0 : testScript.tests().size(), problem,
+                        testScript == null ? List.of() : List.copyOf(testScript.destinationIndexes())));
             }
         }
         return listed;
@@ -218,13 +219,17 @@ public final class TestRunner {
      * @param tests       the names of the tests that would run
      * @param testCount   how many tests the TestScript has, selected or not
      * @param problem     why the file cannot be read, {@code null} if it can; the run reports it as {@code error}
+     * @param destinations the {@code TestScript.destination} indexes it names, in order (ADR-0019); more than one means it
+     *                    addresses several servers, which {@code suites[n].fhir-servers} must map; empty if it names none
+     *                    or cannot be read
      */
     public record Listed(int index, @Nonnull String suite, @Nonnull Path file, @Nullable FhirVersion fhirVersion,
                          @Nullable String name, @Nullable String url, @Nonnull List<String> tests, int testCount,
-                         @Nullable String problem) {
+                         @Nullable String problem, @Nonnull List<Integer> destinations) {
 
         public Listed {
             tests = List.copyOf(tests);
+            destinations = List.copyOf(destinations);
         }
     }
 

@@ -14,6 +14,7 @@ import './check-panel';
 import type { EditorMarker, WbEditor } from './editor';
 import './editor';
 import './problem';
+import './structure';
 import './validation';
 
 /** A TestScript to edit: one of the suite (`file`), or text that is not in the suite yet. */
@@ -55,6 +56,7 @@ export class WbTestScriptEdit extends LitElement {
     savedFile: { state: true },
     failure: { state: true },
     kept: { state: true },
+    mode: { state: true },
   };
   api: ApiClient = api;
   suite = '';
@@ -79,6 +81,8 @@ export class WbTestScriptEdit extends LitElement {
   savedFile: string | undefined;
   failure: Failure | undefined;
   kept: DraftView | undefined;
+  /** The TestScript as text, or as its parts (the structured editor, ADR-0034 P4); both change the same text. */
+  mode: 'text' | 'structure' = 'text';
 
   private nameTouched = false;
   private conflict = false;
@@ -155,13 +159,19 @@ export class WbTestScriptEdit extends LitElement {
         <button @click=${() => this.dispatchEvent(new CustomEvent('close'))}>Close</button>
       </div>
       ${this.readOnly ? readOnlyNote() : nothing} ${file ? nothing : this.renderName()}
-      <wb-editor
-        .cspNonce=${this.cspNonce}
-        .language=${editorLanguage(this.format)}
-        .value=${this.text}
-        .markers=${this.markers}
-        @editor-change=${(e: CustomEvent<string>) => this.onText(e.detail)}
-      ></wb-editor>
+      <div class="row modes" role="tablist">
+        <button class="mode-text ${this.mode === 'text' ? 'primary' : ''}" role="tab" aria-selected=${this.mode === 'text'} @click=${() => (this.mode = 'text')}>Text</button>
+        <button class="mode-structure ${this.mode === 'structure' ? 'primary' : ''}" role="tab" aria-selected=${this.mode === 'structure'} @click=${() => (this.mode = 'structure')}>Operations and assertions</button>
+      </div>
+      ${this.mode === 'text'
+        ? html`<wb-editor
+            .cspNonce=${this.cspNonce}
+            .language=${editorLanguage(this.format)}
+            .value=${this.text}
+            .markers=${this.markers}
+            @editor-change=${(e: CustomEvent<string>) => this.onText(e.detail)}
+          ></wb-editor>`
+        : html`<wb-structure .api=${this.api} .suite=${this.suite} .text=${this.text} @structure-change=${(e: CustomEvent<string>) => this.onText(e.detail)}></wb-structure>`}
       <div class="row actions">
         <select title="The validator" .value=${this.validatorId} @change=${(e: Event) => (this.validatorId = val(e))}>
           <option value="">the validator that fits (by version and IGs)</option>

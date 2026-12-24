@@ -154,6 +154,21 @@ class SelectionTest extends EngineTestBase {
     }
 
     @Test
+    void listNamesTheDestinationsOfATestScriptSoThatOneForSeveralServersIsSeenBeforeItRuns() {
+        harness.add("TestScript-one", script().named("One", null).test(test("only", op("capabilities"))).build());
+        harness.add("TestScript-two", script().named("Two", null).destination(1).destination(2)
+                .requires("http://example.org/CapabilityStatement/b", 3)
+                .test(test("both", Scripts.toDestination(op("capabilities"), 1), Scripts.toDestination(op("capabilities"), 2)))
+                .build());
+
+        List<TestRunner.Listed> listed = harness.list();
+
+        assertThat(listed).extracting(TestRunner.Listed::name).containsExactly("One", "Two");
+        assertThat(listed.get(0).destinations()).as("names none").isEmpty();
+        assertThat(listed.get(1).destinations()).as("declared, used and required").containsExactly(1, 2, 3);
+    }
+
+    @Test
     void emptyPatternIsAConfigurationProblem() {
         threeTestScripts();
 

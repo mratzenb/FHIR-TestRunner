@@ -74,3 +74,10 @@ a capability applies to.
   `CapabilityRequirement` a sixth, `destination`. `TestScriptResult.fhirServer` became `fhirServers`, and
   `TestReportContent.server` became `servers` (CHANGELOG).
 * An autocreated fixture costs one request per server, and as many on teardown.
+
+## Update 2026-12: the mapping in the workbench (P4)
+A suite of the workbench maps the destinations of its TestScripts to servers of the workspace: `fhir-servers` of the suite in `workbench.yml`, bound to `SuiteConfig.fhirServers` of the run
+([ADR-0028](0028-workbench-vision-and-scope.md), [ADR-0032](0032-workspace-and-server-configuration.md)). What this ADR decided holds as it was: a TestScript with one destination goes to the server mapped
+to it, else to the server of the suite or the run; one with several needs every index mapped. New in the core: `TestScript.destinationIndexes()` (the one place that says which indexes a TestScript addresses –
+`Destinations` uses it), and `TestRunner.Listed.destinations()`, which `run --list` prints when it is more than one. **Found on the way:** Spring's YAML loader fails with a `ClassCastException` on a
+numeric map key, so the property is written `"1": server` in the YAML of the examples and of the effective configuration.

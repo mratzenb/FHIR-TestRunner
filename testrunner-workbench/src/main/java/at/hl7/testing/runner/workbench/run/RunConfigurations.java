@@ -181,8 +181,21 @@ final class RunConfigurations {
                 }
             }
             if (server == null && !check && request.server() == null && view.server() == null) {
-                problems.add("The suite '" + name + "' has no server: bind one to the suite, or choose one for the run");
+                if (view.fhirServers().isEmpty()) {
+                    problems.add("The suite '" + name + "' has no server: bind one to the suite, or choose one for the run");
+                } else {
+                    warnings.add("The suite '" + name + "' has no server of its own: a TestScript that addresses one server is"
+                            + " skipped unless its destination (1 if it names none) is one of the mapped ones, "
+                            + view.fhirServers().keySet());
+                }
             }
+            Map<Integer, ServerProfile> mapped = mapped(name, view, check, problems, warnings, pinned);
+            if (request.server() != null && !check && !mapped.isEmpty()) {
+                warnings.add("The suite '" + name + "' maps the destination" + (mapped.size() > 1 ? "s " : " ")
+                        + mapped.keySet() + " to servers; the server chosen for the run does not replace them, it serves the"
+                        + " TestScripts whose destination is not mapped");
+            }
+            mapped.values().forEach(profile -> used.put(profile.id(), profile));
             if (server != null && server.fhirVersion() != null && pinned != null
                     && !server.fhirVersion().equalsIgnoreCase(pinned.name())) {
                 warnings.add("The server '" + server.id() + "' is FHIR " + server.fhirVersion() + ", the suite '" + name
@@ -193,9 +206,11 @@ final class RunConfigurations {
             }
             SuiteIgs igs = use.igs().isEmpty() ? null : suites.igs(name);
             planned.add(new PlannedSuite(name, view.fhirVersion(), server == null ? null : server.id(),
-                    server == null ? null : server.baseUrl(), use.igSources(), igs == null ? null : igs.validatorCost()));
+                    server == null ? null : server.baseUrl(), use.igSources(), igs == null ? null : igs.validatorCost(),
+                    mapped.entrySet().stream().map(e -> new PlannedDestination(e.getKey(), e.getValue().id(),
+                            e.getValue().baseUrl())).toList()));
             igNotes.put(name, igNotes(view, use));
-            chosen.add(new Chosen(name, use, pinned, server));
+            chosen.add(new Chosen(name, use, pinned, server, mapped));
         }
 
         // the server of the run, as one writes a configuration: the one every suite uses; a suite that uses another has its own
@@ -210,9 +225,10 @@ final class RunConfigurations {
         for (Chosen c : chosen) {
             boolean own = !check && c.server() != null && (defaultServer == null
                     || !c.server().id().equals(defaultServer.id()));
-            realSuites.add(suite(c.name(), c.use(), c.pinned(), own ? server(c.server(), real, missing) : null));
+            realSuites.add(suite(c.name(), c.use(), c.pinned(), own ? server(c.server(), real, missing) : null,
+                    servers(c.mapped(), real, missing)));
             shownSuites.add(suite(c.name(), c.use(), c.pinned(), own ? server(c.server(), shown, new LinkedHashSet<>())
-                    : null));
+                    : null, servers(c.mapped(), shown, new LinkedHashSet<>())));
         }
         FhirServerConfig runReal = defaultServer == null ? null : server(defaultServer, real, missing);
         FhirServerConfig runShown = defaultServer == null ? null : server(defaultServer, shown, new LinkedHashSet<>());
@@ -289,13 +305,48 @@ final class RunConfigurations {
         return notes;
     }
 
-    /** A suite of the request that was found, with the server it runs against. */
-    private record Chosen(String name, SuiteUse use, @Nullable FhirVersion pinned, @Nullable ServerProfile server) {
+    /** A suite of the request that was found, with the server it runs against and the servers of its destinations. */
+    private record Chosen(String name, SuiteUse use, @Nullable FhirVersion pinned, @Nullable ServerProfile server,
+                          Map<Integer, ServerProfile> mapped) {
     }
 
-    private SuiteConfig suite(String name, SuiteUse use, @Nullable FhirVersion pinned, @Nullable FhirServerConfig own) {
+    private SuiteConfig suite(String name, SuiteUse use, @Nullable FhirVersion pinned, @Nullable FhirServerConfig own,
+                              Map<Integer, FhirServerConfig> destinations) {
         return new SuiteConfig(name, pinned == null ? SuiteConfig.AUTO : pinned.name(), use.folders().root(), null, null,
-                null, use.igSources(), null, own, null, null, null);
+                null, use.igSources(), null, own, null, null, destinations);
+    }
+
+    /**
+     * The servers of the suite's destinations (ADR-0019): profiles that exist. In check mode nothing is sent, so nothing is
+     * mapped, as a suite's own server is not either.
+     */
+    private Map<Integer, ServerProfile> mapped(String suite, SuiteView view, boolean check, List<String> problems,
+                                               List<String> warnings, @Nullable FhirVersion pinned) {
+        Map<Integer, ServerProfile> mapped = new LinkedHashMap<>();
+        if (check) {
+            return mapped;
+        }
+        view.fhirServers().forEach((index, id) -> {
+            ServerProfile profile = find(id);
+            if (profile == null) {
+                problems.add("The server '" + id + "' of destination " + index + " of the suite '" + suite
+                        + "' does not exist");
+                return;
+            }
+            mapped.put(index, profile);
+            if (profile.fhirVersion() != null && pinned != null && !profile.fhirVersion().equalsIgnoreCase(pinned.name())) {
+                warnings.add("The server '" + profile.id() + "' of destination " + index + " is FHIR " + profile.fhirVersion()
+                        + ", the suite '" + suite + "' is FHIR " + pinned.name());
+            }
+        });
+        return mapped;
+    }
+
+    private static Map<Integer, FhirServerConfig> servers(Map<Integer, ServerProfile> mapped,
+                                                          Function<String, String> lookup, Set<String> missing) {
+        Map<Integer, FhirServerConfig> servers = new LinkedHashMap<>();
+        mapped.forEach((index, profile) -> servers.put(index, server(profile, lookup, missing)));
+        return servers;
     }
 
     private ServerProfile find(String id) {

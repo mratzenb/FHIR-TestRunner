@@ -27,6 +27,33 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Added
 
+* **The workbench, phase P4: More** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the generator and the editor belong with the services they extend – and
+  the CLI and its images change only in what the points *For the runner* and *Fixed* say):
+  * **Several servers in a suite** ([ADR-0019](docs/adr/0019-several-servers.md)): a suite maps the destinations of its TestScripts to servers (`fhirServers` in `workbench.yml` – the form
+    *Servers by destination*, the table of suites, the preview *Destinations*, and a note in the list of TestScripts that one addresses more than one server). A TestScript with one destination goes to the
+    server mapped to it, else to the server of the suite or of the run; a TestScript with several needs every one of them mapped. The mapping reaches `effective-config.yml`, so
+    `java -jar testrunner-app.jar --config=…/effective-config.yml` repeats the run; an unmapped destination of a selected TestScript is a warning of the preview, not a silent default. A server that is
+    mapped is in use: it cannot be deleted from under a suite.
+  * **Generate from a CapabilityStatement**: the new generator `capability` (options `resourceTypes` and `writes`) takes the pasted statement – or the response of an exchange of the explorer,
+    never a URL – and writes one TestScript for each declared resource type and one for the server: read, vread, update, history, search and create-and-delete for the interactions it declares, with the
+    suite's own Example Instances as fixtures (`Type-id.json`). What it skipped, and why, is in the notes of the draft; the URL of the statement is never copied. Its TestScripts run green against
+    the in-memory server of the tests.
+  * **Operations and assertions as forms**: the editor of a TestScript has a second view next to the text. Each action of the Setup, the tests and the Teardown is a form drawn from a schema
+    that the server gives for the FHIR version (`GET /testscript-schemas/{version}`, pinned by tests to what the R4 and R5 readers read – R5 has other response codes than R4); a change is an edit
+    *by the path of an element* (`POST /suites/{suite}/testscripts/structure`), applied to the JSON text, so what the runner ignores stays in the file; the result is checked as the text is. Assertions say
+    when a check is one the runner does not support. A TestScript in XML is edited as text, and the view says so.
+  * **`Target.text` / `TargetSpec.text`** is the text of a statement in the target of a generation, which was a known mismatch since P2 ([ADR-0030](docs/adr/0030-workbench-api-and-live-events.md)); the contract
+    test kit of the generator API stubs the suite's Example Instances the request names.
+  * **The workbench in a container** ([ADR-0040](docs/adr/0040-workbench-container-image.md)): images `ghcr.io/mratzenb/fhir-testrunner-workbench` (`X.Y.Z`, and `-validator` with the HL7 validator; a launcher that starts
+    with a random access token on `0.0.0.0`, the port published on the host's loopback only) and a demo image; `docker compose up` of `workbench-demo/docker-compose.yml` starts HAPI FHIR R4 and R5 with AT Core and the
+    workbench – Docker is all a participant needs. `image.yml` builds and smoke-tests `{runner, workbench} × {slim, validator}` and the demo; the validator pin is compared in both Dockerfiles. The security rules
+    are unchanged: the check that refuses a non-loopback address is satisfied, not bypassed. Not run on GitHub yet: the arm64 build, `demo-publish` and the push to GHCR.
+  * **For the runner**: `TestScript.destinationIndexes()` and `TestRunner.Listed.destinations()` say which servers a TestScript addresses; `run --list` prints "addresses N servers (destinations 1, 2)" when it is more
+    than one. `ActionVocabulary` (new, `core.engine`) names the checks and operations the runner supports – one source for the runner's own rules and the editor.
+  * **Fixed:** numeric keys of `fhir-servers` (`1: …`) made Spring's YAML loader throw a `ClassCastException`; the documented examples in [`config/dev-all.yml`](config/dev-all.yml) and
+    [configuration](docs/configuration.md) quote them (`"1": …`), and the writer of the effective configuration does.
+  * Browser tests: `SeveralServersIT`, `GenerateFromCapabilityIT`, `StructuredEditIT`.
+
 * **A workbench demo with HAPI FHIR R4 and R5 and the AT Core profiles, and a guided tour with screenshots** ([docs/wiki/workbench.md](docs/wiki/workbench.md)): `.workbench/workbench.yml` (servers `hapi-r4` and `hapi-r5` of the
   [server lab](docs/wiki/server-lab.md), the suites `at-core-r4`, `at-core-r5` and an empty `workshop-r4`, the published AT Core 2.0.0 packages as IG entries), `workbench-demo/demo.sh` (starts HAPI and the workbench, `check` says what is missing), the page with 22
   screenshots and the script of a 75-minute workshop, `workbench-demo/screenshots.sh` and `WorkbenchDocsIT` that make the pictures again from a clean start, and the command line configurations

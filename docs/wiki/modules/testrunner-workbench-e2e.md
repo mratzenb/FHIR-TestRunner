@@ -56,6 +56,9 @@ A **failed test** writes a trace and a screenshot to `target/e2e/<Class>.<method
 | `ValidatorsIT` | attach, the negative control (the fake validator is *not ready* – it validates nothing), invalid is marked and not written, valid is saved with the validator's answer |
 | `GenerateFromExchangeIT` | a POST of the explorer → suggestions → generation → draft → saved to a suite → its check is `ok` |
 | `WorkbenchDocsIT` | **not a test of the product**: makes the screenshots of [the workbench tour](../workbench.md) against a workbench that is already running, with HAPI R4 and R5 and the real validator (`WORKBENCH_DOCS_LINK`, `WORKBENCH_DOCS_OUT`; skipped without them) – `workbench-demo/screenshots.sh` runs it |
+| `SeveralServersIT` | the page *Suites* maps the destinations of a TestScript to two servers (the preview warns while one is not mapped and names both when they are); the run sends each request to its own server |
+| `GenerateFromCapabilityIT` | a CapabilityStatement pasted → generation → draft with a TestScript for the type and one for the server → saved to the suite |
+| `StructuredEditIT` | a TestScript opened in *Operations and assertions*: a value changed, an assertion added, one the runner does not support says so, the saved file keeps what the runner ignores; XML is not editable |
 | `RunsIT` | preview → start → live → result → an exchange, the report in a sandboxed frame, the effective configuration, the history; the selection and a check; a variable that is not set, given for one run and written nowhere; a run that is cancelled |
 
 ## Writing a test

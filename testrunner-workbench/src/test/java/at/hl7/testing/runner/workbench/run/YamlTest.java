@@ -43,20 +43,21 @@ class YamlTest {
     }
 
     @Test
-    void aValueThatLooksLikeYamlIsAStringAndAKeyThatIsNoNameIsQuoted() {
+    void aValueThatLooksLikeYamlIsAStringAndAKeyThatIsNoNameOrIsANumberOrAYamlWordIsQuoted() {
         Map<String, Object> root = new LinkedHashMap<>();
         root.put("headers", new LinkedHashMap<>(Map.of("X-Api-Key", "${KEY}")));
         Map<String, Object> odd = new LinkedHashMap<>();
         odd.put("a: b", "- c\nd: e # f");
         odd.put("true", "true");
+        odd.put("2", "two");
         odd.put("quote", "say \"hi\" \\ done");
         root.put("odd", odd);
 
         String yaml = Yaml.write(root);
 
-        assertThat(yaml).contains("X-Api-Key: \"${KEY}\"", "\"a: b\": \"- c\\nd: e # f\"", "true: \"true\"",
-                "quote: \"say \\\"hi\\\" \\\\ done\"");
-        assertThat(yaml.lines()).as("nothing a value says is a line of its own").hasSize(6);
+        assertThat(yaml).contains("X-Api-Key: \"${KEY}\"", "\"a: b\": \"- c\\nd: e # f\"", "\"true\": \"true\"",
+                "\"2\": \"two\"", "quote: \"say \\\"hi\\\" \\\\ done\"");
+        assertThat(yaml.lines()).as("nothing a value says is a line of its own").hasSize(7);
     }
 
     @Test

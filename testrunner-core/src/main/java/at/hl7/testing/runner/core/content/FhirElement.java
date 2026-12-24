@@ -1,6 +1,8 @@
 package at.hl7.testing.runner.core.content;
 
 import at.hl7.testing.runner.core.model.Body;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -32,7 +34,7 @@ import java.util.stream.Collectors;
  * @param value    the primitive value, {@code null} for a complex element or a primitive with extensions only
  * @param children the child elements by name, in document order
  */
-public record FhirElement(String value, Map<String, List<FhirElement>> children) {
+public record FhirElement(@Nullable String value, @Nullable Map<String, List<FhirElement>> children) {
 
     private static final String XHTML = "http://www.w3.org/1999/xhtml";
 
@@ -45,7 +47,7 @@ public record FhirElement(String value, Map<String, List<FhirElement>> children)
      *
      * @throws IllegalArgumentException if the body is neither JSON nor XML or cannot be parsed
      */
-    public static FhirElement of(Body body) {
+    public static @Nonnull FhirElement of(@Nonnull Body body) {
         return switch (body.format()) {
             case JSON -> fromJson(Json.read(body.text()));
             case XML -> resource(Xml.parse(body.text()).getDocumentElement());
@@ -54,17 +56,17 @@ public record FhirElement(String value, Map<String, List<FhirElement>> children)
     }
 
     /** All values of a child element, empty if there is none. */
-    public List<FhirElement> all(String name) {
+    public @Nonnull List<FhirElement> all(@Nonnull String name) {
         return children.getOrDefault(name, List.of());
     }
 
     /** The value of the first child element of that name. */
-    public Optional<String> valueOf(String name) {
+    public @Nonnull Optional<String> valueOf(@Nonnull String name) {
         return all(name).stream().map(FhirElement::value).filter(v -> v != null).findFirst();
     }
 
     /** A copy without the child elements of that name, e.g. {@code id}. */
-    public FhirElement without(String name) {
+    public @Nonnull FhirElement without(@Nonnull String name) {
         Map<String, List<FhirElement>> copy = new LinkedHashMap<>(children);
         copy.remove(name);
         return new FhirElement(value, copy);
@@ -74,7 +76,7 @@ public record FhirElement(String value, Map<String, List<FhirElement>> children)
      * A copy with only the elements on the given paths, e.g. {@code rest.resource.type} keeps {@code rest},
      * {@code rest.resource} and {@code rest.resource.type}, but no other child of them.
      */
-    public FhirElement only(Set<String> paths) {
+    public @Nonnull FhirElement only(@Nonnull Set<String> paths) {
         return only(paths, "");
     }
 
@@ -98,7 +100,7 @@ public record FhirElement(String value, Map<String, List<FhirElement>> children)
      * @param path the path of this element, prefixed to every difference, e.g. {@code Patient}
      * @return a description of every difference, empty if this element is contained in {@code actual}
      */
-    public List<String> notContainedIn(FhirElement actual, String path) {
+    public @Nonnull List<String> notContainedIn(@Nonnull FhirElement actual, @Nonnull String path) {
         return notContainedIn(actual, path, "", EQUAL);
     }
 
@@ -115,17 +117,17 @@ public record FhirElement(String value, Map<String, List<FhirElement>> children)
          * @param expected the expected value
          * @param actual   the actual value, {@code null} if the element has none
          */
-        boolean satisfies(String path, String expected, String actual);
+        boolean satisfies(@Nonnull String path, @Nonnull String expected, @Nullable String actual);
     }
 
     /** Values must be equal, as for {@code minimumId}. */
-    public static final ValueMatch EQUAL = (path, expected, actual) -> expected.equals(actual);
+    public static final @Nonnull ValueMatch EQUAL = (path, expected, actual) -> expected.equals(actual);
 
     /**
      * Like {@link #notContainedIn(FhirElement, String)}, with values compared by {@code values}, e.g. so that a server
      * offering more than required satisfies the requirement.
      */
-    public List<String> notContainedIn(FhirElement actual, String path, ValueMatch values) {
+    public @Nonnull List<String> notContainedIn(@Nonnull FhirElement actual, @Nonnull String path, @Nonnull ValueMatch values) {
         return notContainedIn(actual, path, "", values);
     }
 

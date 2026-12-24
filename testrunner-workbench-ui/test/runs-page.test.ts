@@ -9,8 +9,8 @@ import { FakeEventSource, HOSTILE, counts, preview, runEvent, runSummary, runVie
 await import('../src/ui/runs');
 
 const suites: SuiteView[] = [
-  { name: 'AT', path: 'suites/at', exists: true, writable: true, fhirVersion: 'R4', igs: [], server: 'local' },
-  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
+  { name: 'AT', path: 'suites/at', exists: true, writable: true, fhirVersion: 'R4', igs: [], server: 'local', fhirServers: {} },
+  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [], fhirServers: {} },
 ];
 const servers: ServerProfile[] = [{ id: 'local', name: 'Local HAPI', baseUrl: 'http://localhost:8080/fhir', headers: {} }];
 

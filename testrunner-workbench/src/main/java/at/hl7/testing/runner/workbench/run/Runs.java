@@ -153,7 +153,7 @@ public final class Runs implements AutoCloseable {
                 listed = runner(noTransport(), List.of()).list(plan.configuration()).stream()
                         .map(l -> new ListedTestScript(l.index(), l.suite(), RunViews.file(l.file()),
                                 l.fhirVersion() == null ? null : l.fhirVersion().name(), l.name(), l.url(), l.tests(),
-                                l.testCount(), l.problem())).toList();
+                                l.testCount(), l.problem(), l.destinations())).toList();
                 if (listed.isEmpty()) {
                     problems.add(request.testScripts().isEmpty() && request.tests().isEmpty()
                             ? "The suites hold no TestScript to run"
@@ -163,7 +163,36 @@ public final class Runs implements AutoCloseable {
                 problems.addAll(e.problems());
             }
         }
-        return new Planned(plan, List.copyOf(problems), plan.warnings(), listed);
+        List<String> warnings = new ArrayList<>(plan.warnings());
+        if (!plan.check()) {
+            warnings.addAll(unmappedDestinations(listed, plan.suites()));
+        }
+        return new Planned(plan, List.copyOf(problems), List.copyOf(warnings), listed);
+    }
+
+    /**
+     * What a run would report as a {@code Load} error and the person can still fix: a TestScript that addresses several servers
+     * (ADR-0019) whose suite does not map each of its destinations. A warning, not a problem – the other TestScripts run, and
+     * the selection may leave this one out.
+     */
+    private static List<String> unmappedDestinations(List<ListedTestScript> listed, List<PlannedSuite> suites) {
+        List<String> warnings = new ArrayList<>();
+        for (ListedTestScript testScript : listed) {
+            if (testScript.destinations().size() < 2) {
+                continue;
+            }
+            List<Integer> mapped = suites.stream().filter(s -> s.name().equals(testScript.suite())).findFirst()
+                    .map(s -> s.destinations().stream().map(PlannedDestination::index).toList()).orElse(List.of());
+            List<Integer> unmapped = testScript.destinations().stream().filter(d -> !mapped.contains(d)).toList();
+            if (!unmapped.isEmpty()) {
+                warnings.add("The TestScript " + testScript.file() + " of the suite '" + testScript.suite() + "' addresses "
+                        + testScript.destinations().size() + " servers (destinations " + testScript.destinations() + "), but"
+                        + " destination" + (unmapped.size() > 1 ? "s " : " ") + unmapped + (unmapped.size() > 1 ? " are" : " is")
+                        + " not mapped to a server: the run reports it as an error and sends nothing. Map "
+                        + (unmapped.size() > 1 ? "them" : "it") + " in the suite");
+            }
+        }
+        return warnings;
     }
 
     /** What a listing is given as transport: it sends nothing. */
@@ -232,6 +261,8 @@ public final class Runs implements AutoCloseable {
         List<String> servers = new ArrayList<>();
         for (SuiteConfig suite : configuration.suites()) {
             configuration.fhirServerOf(suite).base().filter(b -> !servers.contains(b)).ifPresent(servers::add);
+            suite.fhirServers().values().forEach(mapped -> mapped.base().filter(b -> !servers.contains(b))
+                    .ifPresent(servers::add));
         }
         return servers;
     }

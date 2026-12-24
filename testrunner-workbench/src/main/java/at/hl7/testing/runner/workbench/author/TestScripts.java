@@ -68,7 +68,7 @@ public final class TestScripts {
             String text = files.read(use.folders().testScripts(), info.name()).orElse("");
             CheckedTestScript checked = checker.check(use, text, format(info.name()), info.name(), true, null).view();
             entries.add(new TestScriptEntry(info.name(), checked.state(), checked.name(), checked.url(),
-                    checked.version(), checked.tests(), checked.problems().size(),
+                    checked.version(), checked.tests(), checked.destinations(), checked.problems().size(),
                     checked.warnings().size() + checked.readWarnings().size(),
                     checked.problems().isEmpty() ? null : checked.problems().getFirst(), info.size(), info.modified()));
         }

@@ -53,6 +53,8 @@ describe('targets', () => {
     expect(targetSpec('exchange', { reference: 'ignored', exchanges: 'REQ-0001, REQ-0002\nREQ-0001' })).toEqual({ kind: 'exchange', exchangeIds: ['REQ-0001', 'REQ-0002'] });
     expect(targetSpec('server', none)).toEqual({ kind: 'server', exchangeIds: [] });
     expect(exchangeIds('')).toEqual([]);
+    expect(targetSpec('capability-statement', { reference: 'http://x/metadata', exchanges: 'REQ-1 REQ-2', text: '  ' })).toEqual({ kind: 'capability-statement', exchangeIds: ['REQ-1'] });
+    expect(targetSpec('capability-statement', { reference: '', exchanges: 'REQ-1', text: ' <CapabilityStatement/> ' })).toEqual({ kind: 'capability-statement', text: '<CapabilityStatement/>', exchangeIds: [] });
   });
 
   it('says what is missing', () => {
@@ -61,6 +63,8 @@ describe('targets', () => {
     expect(targetProblem('exchange', none)).toContain('exchange');
     expect(targetProblem('exchange', { reference: '', exchanges: 'REQ-1' })).toBeUndefined();
     expect(targetProblem('capability-statement', none)).toContain('CapabilityStatement');
+    expect(targetProblem('capability-statement', { reference: '', exchanges: '', text: '{}' })).toBeUndefined();
+    expect(targetProblem('capability-statement', { reference: '', exchanges: 'REQ-3' })).toBeUndefined();
   });
 
   it('offers the kinds a generator accepts in a fixed order, and none that is unknown', () => {

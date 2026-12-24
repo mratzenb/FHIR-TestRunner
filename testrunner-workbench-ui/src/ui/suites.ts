@@ -1,7 +1,8 @@
 import { LitElement, html, nothing } from 'lit';
 import { api } from '../api/instance';
 import type { ApiClient } from '../api/client';
-import type { IgEntry, ServerProfile, SuiteIgs, SuiteView } from '../api/types';
+import type { IgEntry, ServerProfile, SuiteIgs, SuiteView, TestScriptEntry } from '../api/types';
+import { MAX_DESTINATION, describeMapping, destinationRows, mappingOf, unmappedIndexes } from '../lib/destinations';
 import { describeError, type Failure } from '../lib/problems';
 import { base, checked, val } from './common';
 import './problem';
@@ -14,10 +15,14 @@ interface SuiteForm {
   server: string;
   note: string;
   igs: string[];
+  /** The server profile of each `TestScript.destination` index (ADR-0019), by the index as text. */
+  fhirServers: Record<string, string>;
+  /** An index the person added by hand, that no TestScript names yet. */
+  extra: number[];
 }
 
 function toForm(s: SuiteView): SuiteForm {
-  return { isNew: false, name: s.name, path: s.path, fhirVersion: s.fhirVersion, server: s.server ?? '', note: s.note ?? '', igs: [...s.igs] };
+  return { isNew: false, name: s.name, path: s.path, fhirVersion: s.fhirVersion, server: s.server ?? '', note: s.note ?? '', igs: [...s.igs], fhirServers: { ...s.fhirServers }, extra: [] };
 }
 
 /**
@@ -34,6 +39,8 @@ export class WbSuites extends LitElement {
     form: { state: true },
     resolved: { state: true },
     resolving: { state: true },
+    entries: { state: true },
+    newDestination: { state: true },
     failure: { state: true },
   };
   api: ApiClient = api;
@@ -43,6 +50,9 @@ export class WbSuites extends LitElement {
   form: SuiteForm | undefined;
   resolved: Record<string, SuiteIgs> = {};
   resolving: string | undefined;
+  /** The TestScripts of the suite being edited: they say which destinations it needs mapped. */
+  entries: TestScriptEntry[] = [];
+  newDestination = '';
   failure: Failure | undefined;
 
   connectedCallback(): void {
@@ -73,17 +83,20 @@ export class WbSuites extends LitElement {
                     <td class="mono wrap">${s.path} ${s.exists ? nothing : html`<span class="warn">(does not exist yet)</span>`}</td>
                     <td>${s.fhirVersion}</td>
                     <td>${s.igs.length === 0 ? html`<span class="muted">none</span>` : s.igs.join(', ')}</td>
-                    <td>${s.server ?? html`<span class="muted">not set</span>`}</td>
+                    <td>
+                      ${s.server ?? html`<span class="muted">not set</span>`}
+                      ${Object.keys(s.fhirServers).length > 0 ? html`<div class="muted destinations">${describeMapping(s.fhirServers)}</div>` : nothing}
+                    </td>
                     <td class="row">
                       <button ?disabled=${this.resolving === s.name} @click=${() => this.resolve(s.name)}>${this.resolving === s.name ? 'Resolving…' : 'Resolve IGs'}</button>
-                      <button @click=${() => (this.form = toForm(s))}>Edit</button>
+                      <button @click=${() => this.edit(s)}>Edit</button>
                       <button class="danger" @click=${() => this.deleteEntry(s)}>Delete</button>
                     </td>
                   </tr>`,
                 )}
               </tbody>
             </table>`}
-        <p><button class="primary" @click=${() => (this.form = { isNew: true, name: '', path: '', fhirVersion: 'AUTO', server: '', note: '', igs: [] })}>New suite</button></p>
+        <p><button class="primary" @click=${() => this.edit(undefined)}>New suite</button></p>
       </section>
       ${this.form ? this.renderForm(this.form) : nothing} ${Object.values(this.resolved).map((r) => this.renderResolved(r))}`;
   }
@@ -126,8 +139,78 @@ export class WbSuites extends LitElement {
         )}
       </ul>
       <p class="muted">A change of the IGs of a suite is another validator when it runs: it starts once (5–7 s, about 1 GB).</p>
+      ${this.renderDestinations(f, set)}
       <p class="row"><button class="primary" @click=${this.save}>Save</button><button @click=${() => (this.form = undefined)}>Cancel</button></p>
     </form>`;
+  }
+
+  /**
+   * The servers of the destinations (ADR-0019): a TestScript can address several servers by <code>TestScript.destination</code> index. The suite
+   * maps each index to a server; a TestScript that names more than one index needs every one of them mapped, else a run reports it as an error.
+   */
+  private renderDestinations(f: SuiteForm, set: (change: Partial<SuiteForm>) => void) {
+    const rows = destinationRows(this.entries, f.fhirServers);
+    for (const index of f.extra) if (!rows.some((r) => r.index === index)) rows.push({ index, files: [], server: '' });
+    rows.sort((a, b) => a.index - b.index);
+    const missing = unmappedIndexes(this.entries, f.fhirServers);
+    const change = (index: number, server: string): void => {
+      const next = mappingOf(rows.map((r) => (r.index === index ? { ...r, server } : r)));
+      set({ fhirServers: next });
+    };
+    const add = (): void => {
+      const index = Number(this.newDestination);
+      if (!Number.isInteger(index) || index < 1 || index > MAX_DESTINATION || rows.some((r) => r.index === index)) return;
+      this.newDestination = '';
+      set({ extra: [...f.extra, index] });
+    };
+    return html`<div class="destinations-form">
+      <h3>Servers by destination</h3>
+      <p class="muted">
+        A TestScript for several servers names them as <code>destination</code> 1, 2, … and its operations say which one gets a request. The suite maps each
+        index to a server; a TestScript that names one index goes to the suite's server unless that index is mapped here, and a server chosen for the run does
+        not replace a mapping.
+      </p>
+      ${missing.length > 0 ? html`<div class="box warn unmapped">Not mapped, though a TestScript for several servers names ${missing.length === 1 ? 'it' : 'them'}: ${missing.join(', ')}. A run reports that TestScript as an error and sends nothing.</div>` : nothing}
+      ${rows.length === 0
+        ? html`<p class="muted">${f.isNew ? 'Save the suite and add TestScripts first: the destinations they name are listed here.' : 'No TestScript of this suite names a destination, and none is mapped.'}</p>`
+        : html`<table class="destinations-table">
+            <thead><tr><th>Destination</th><th>Named by</th><th>Server</th></tr></thead>
+            <tbody>
+              ${rows.map(
+                (r) => html`<tr data-index=${r.index}>
+                  <td>${r.index}</td>
+                  <td class="mono wrap">${r.files.length > 0 ? r.files.join(', ') : html`<span class="muted">no TestScript</span>`}</td>
+                  <td>
+                    <select class="destination-server" .value=${r.server} @change=${(e: Event) => change(r.index, val(e))}>
+                      <option value="" ?selected=${r.server === ''}>not mapped</option>
+                      ${this.servers.map((srv) => html`<option value=${srv.id} ?selected=${srv.id === r.server}>${srv.name}</option>`)}
+                    </select>
+                  </td>
+                </tr>`,
+              )}
+            </tbody>
+          </table>`}
+      <p class="row">
+        <label class="row">Another destination <input class="new-destination" type="number" min="1" max=${MAX_DESTINATION} .value=${this.newDestination} @input=${(e: Event) => (this.newDestination = val(e))} /></label>
+        <button class="add-destination" @click=${add}>Add</button>
+      </p>
+    </div>`;
+  }
+
+  /** Opens the form; for a suite that exists, reads its TestScripts first so that the destinations they name are on offer. */
+  private edit(suite: SuiteView | undefined): void {
+    this.entries = [];
+    this.newDestination = '';
+    this.form = suite ? toForm(suite) : { isNew: true, name: '', path: '', fhirVersion: 'AUTO', server: '', note: '', igs: [], fhirServers: {}, extra: [] };
+    if (suite?.exists) {
+      const name = suite.name;
+      this.api
+        .listTestScripts(name)
+        .then((entries) => {
+          if (this.form?.name === name) this.entries = entries;
+        })
+        .catch(() => undefined); // the destinations are a help: a suite whose TestScripts cannot be read can still be edited
+    }
   }
 
   private renderResolved(r: SuiteIgs) {
@@ -154,7 +237,7 @@ export class WbSuites extends LitElement {
   private async save(): Promise<void> {
     const f = this.form;
     if (!f) return;
-    const suite = { name: f.name, path: f.path, fhirVersion: f.fhirVersion, igs: f.igs, server: f.server === '' ? undefined : f.server, note: f.note === '' ? undefined : f.note };
+    const suite = { name: f.name, path: f.path, fhirVersion: f.fhirVersion, igs: f.igs, server: f.server === '' ? undefined : f.server, note: f.note === '' ? undefined : f.note, fhirServers: f.fhirServers };
     try {
       if (f.isNew) await this.api.createSuite(suite);
       else await this.api.updateSuite(f.name, suite);

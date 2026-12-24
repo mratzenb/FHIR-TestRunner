@@ -67,7 +67,9 @@ public final class TestScriptChecker {
         CheckedTestScript view = new CheckedTestScript(state, testScript == null ? null : testScript.displayName(),
                 testScript == null ? null : testScript.url(),
                 inspection.fhirVersion() == null ? null : inspection.fhirVersion().name(), format,
-                testScript == null ? 0 : testScript.tests().size(), inspection.readWarnings(), inspection.problems(),
+                testScript == null ? 0 : testScript.tests().size(),
+                testScript == null ? List.of() : List.copyOf(testScript.destinationIndexes()),
+                inspection.readWarnings(), inspection.problems(),
                 inspection.warnings(), fixtures, testScript == null ? List.of()
                 : coverage.of(use, testScript.profiles()), suggestedName(testScript, format), file, exists);
         return new Checked(view, inspection);

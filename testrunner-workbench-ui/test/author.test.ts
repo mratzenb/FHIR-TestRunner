@@ -12,9 +12,9 @@ await import('../src/ui/exchange-validate');
 await import('../src/ui/app');
 
 const suites: SuiteView[] = [
-  { name: 'AT-Core', path: 'suites/at-core', exists: true, writable: true, fhirVersion: 'R4', igs: ['at-core'] },
-  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
-  { name: 'Package', path: '/opt/suites/package', exists: true, writable: false, fhirVersion: 'R4', igs: [] },
+  { name: 'AT-Core', path: 'suites/at-core', exists: true, writable: true, fhirVersion: 'R4', igs: ['at-core'], fhirServers: {} },
+  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [], fhirServers: {} },
+  { name: 'Package', path: '/opt/suites/package', exists: true, writable: false, fhirVersion: 'R4', igs: [], fhirServers: {} },
 ];
 
 function authorApi(extra: Record<string, unknown> = {}) {

@@ -16,13 +16,16 @@ import java.util.List;
  * @param url         {@code TestScript.url}, if it has one
  * @param tests       the names of the tests that would run
  * @param testCount   how many tests the TestScript has, selected or not
+ * @param destinations the {@code TestScript.destination} indexes it names; more than one means it addresses several servers and
+ *                    each must be mapped in the suite (ADR-0019)
  * @param problem     why the file cannot be read; the run reports it as an error
  */
 public record ListedTestScript(int index, @Nonnull String suite, @Nonnull String file, @Nullable String fhirVersion,
                                @Nullable String name, @Nullable String url, @Nonnull List<String> tests, int testCount,
-                               @Nullable String problem) {
+                               @Nullable String problem, @Nonnull List<Integer> destinations) {
 
     public ListedTestScript {
         tests = List.copyOf(tests);
+        destinations = List.copyOf(destinations);
     }
 }

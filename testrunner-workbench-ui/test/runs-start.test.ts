@@ -8,8 +8,8 @@ import { HOSTILE, RUN, listed, planned, preview, runView } from './run-samples';
 await import('../src/ui/run-start');
 
 const suites: SuiteView[] = [
-  { name: 'AT', path: 'suites/at', exists: true, writable: true, fhirVersion: 'R4', igs: [], server: 'local' },
-  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [] },
+  { name: 'AT', path: 'suites/at', exists: true, writable: true, fhirVersion: 'R4', igs: [], server: 'local', fhirServers: {} },
+  { name: 'Other', path: 'suites/other', exists: true, writable: true, fhirVersion: 'R5', igs: [], fhirServers: {} },
 ];
 
 const servers: ServerProfile[] = [
@@ -144,8 +144,11 @@ describe('wb-run-start: the preview', () => {
         ready: false,
         problems: ['The IG at-core of the suite AT cannot be resolved', 'The suite Other has no server'],
         warnings: ['The server local is FHIR R5, the suite AT is FHIR R4'],
-        suites: [planned(), planned({ name: 'Other', server: undefined, serverUrl: undefined, igs: [], validatorCost: undefined })],
-        testScripts: [listed(0, { tests: ['read', 'search'], testCount: 2 }), listed(1, { name: undefined, problem: 'The file is not a TestScript', tests: [], testCount: 0 })],
+        suites: [
+          planned({ destinations: [{ index: 1, server: 'local', serverUrl: 'http://localhost:8080/fhir' }, { index: 2, server: 'other', serverUrl: 'http://localhost:8082/fhir' }] }),
+          planned({ name: 'Other', server: undefined, serverUrl: undefined, igs: [], validatorCost: undefined }),
+        ],
+        testScripts: [listed(0, { tests: ['read', 'search'], testCount: 2, destinations: [1, 2] }), listed(1, { name: undefined, problem: 'The file is not a TestScript', tests: [], testCount: 0 })],
       }),
     );
     const { element } = await open({ previewRun });
@@ -165,6 +168,8 @@ describe('wb-run-start: the preview', () => {
     expect(textOf(planned0[0] as HTMLElement)).toContain('http://localhost:8080/fhir');
     expect(textOf(planned0[0] as HTMLElement)).toContain('hl7.fhir.at.core#2.0.0');
     expect(textOf(planned0[0] as HTMLElement)).toContain('about 40 s for the first validation');
+    expect(textOf(planned0[0] as HTMLElement)).toContain('Destinations: 1 → local http://localhost:8080/fhir, 2 → other http://localhost:8082/fhir');
+    expect(textOf(planned0[1] as HTMLElement)).not.toContain('Destinations');
     expect(textOf(planned0[1] as HTMLElement)).toContain('no server');
 
     const listedItems = findAll(panel(element), 'ol.listed li');
@@ -172,6 +177,8 @@ describe('wb-run-start: the preview', () => {
     expect(textOf(listedItems[0] as HTMLElement)).toContain('TestScript-0.json');
     expect(textOf(listedItems[0] as HTMLElement)).toContain('Script 0');
     expect(textOf(listedItems[0] as HTMLElement)).toContain('read, search');
+    expect(textOf(listedItems[0] as HTMLElement)).toContain('servers 1, 2');
+    expect(textOf(listedItems[1] as HTMLElement)).not.toContain('servers');
     expect(listedItems[0]?.classList.contains('bad')).toBe(false);
     expect(listedItems[1]?.classList.contains('bad')).toBe(true);
     expect(textOf(listedItems[1] as HTMLElement)).toContain('The file is not a TestScript');

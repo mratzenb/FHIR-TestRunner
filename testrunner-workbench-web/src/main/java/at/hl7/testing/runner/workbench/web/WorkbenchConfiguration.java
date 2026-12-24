@@ -11,6 +11,7 @@ import at.hl7.testing.runner.workbench.Workbench;
 import at.hl7.testing.runner.workbench.WorkbenchConfig;
 import at.hl7.testing.runner.workbench.explore.EvaluationLimits;
 import at.hl7.testing.runner.workbench.author.Fixtures;
+import at.hl7.testing.runner.workbench.author.TestScriptStructure;
 import at.hl7.testing.runner.workbench.author.TestScripts;
 import at.hl7.testing.runner.workbench.explore.ExchangeValidator;
 import at.hl7.testing.runner.workbench.explore.Explorer;
@@ -112,6 +113,12 @@ class WorkbenchConfiguration {
     @Nonnull
     TestScripts testScripts(@Nonnull Workbench workbench) {
         return workbench.testScripts();
+    }
+
+    @Bean
+    @Nonnull
+    TestScriptStructure testScriptStructure(@Nonnull Workbench workbench) {
+        return workbench.testScriptStructure();
     }
 
     @Bean
