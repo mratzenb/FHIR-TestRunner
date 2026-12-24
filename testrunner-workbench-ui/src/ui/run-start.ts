@@ -36,7 +36,7 @@ export class WbRunStart extends LitElement {
       .fields select {
         width: 100%;
       }
-      .preview {
+      div.preview {
         border-top: 1px solid var(--line);
         margin-top: 0.8rem;
         padding-top: 0.4rem;
