@@ -88,3 +88,7 @@ written by a license plugin of the front end's build from the packages the bundl
 package without license information, as `license-maven-plugin` does for a Maven library. The licenses expected are permissive
 (BSD-3-Clause for Lit, MIT for CodeMirror and Lezer); anything else is reviewed before it is merged. The CycloneDX SBOM of that jar
 has the front end's part as a second file (`bom-npm.json`). The CLI image and its notices are not affected.
+
+## Update 2026-12-24 (proposed with [ADR-0040](0040-workbench-container-image.md)): a second package for the workbench
+The workbench gets images of its own, `ghcr.io/mratzenb/fhir-testrunner-workbench` (and a demo image on top of its validator variant), with the tags, variants,
+licenses, matrix and smoke tests decided here. This ADR's decisions for the runner stay as they are; the CLI image gets no HTTP server.

@@ -232,3 +232,6 @@ images change in nothing, and nothing in the core had to change either: a run is
   `testrunner.log` of the application's listener, and the effective configuration bound by Spring's `Binder` to the configuration the run ran with), the front end's tests and
   `RunsIT` in a browser under the strict CSP.
 
+## Update 2026-12-24: distribution as a container is proposed
+[ADR-0040](0040-workbench-container-image.md) proposes an image of the workbench and a demo that needs only Docker. Principle 6 holds: the product's images carry no Implementation
+Guide, the AT Core demo is a separate image on top of them. A hosted service for several users stays a non-goal.

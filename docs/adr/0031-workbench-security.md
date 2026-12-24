@@ -155,3 +155,6 @@ Writing files is now part of the workbench, so the rules of "files only below th
   A suite outside the workspace is read and run, never written.
 * **Later phases:** none for runs.
 
+## Update 2026-12-24: a container is the one legitimate `allow-remote` ([ADR-0040](0040-workbench-container-image.md), proposed)
+A server in a container has to listen on `0.0.0.0`, so the start check fires there. The image's launcher satisfies it – `workbench.allow-remote=true` and a **random** token per start, printed
+in the link – instead of changing it, and the port is published on the host's loopback only. There is no fixed default token. `SecurityStartupCheck` and `SecurityFilter` stay unchanged.
