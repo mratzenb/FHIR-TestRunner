@@ -3,6 +3,7 @@ package at.hl7.testing.runner.core.content;
 import at.hl7.testing.runner.core.model.Body;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -13,7 +14,7 @@ class FhirElementTest {
         return FhirElement.of(Body.json(json));
     }
 
-    private static java.util.List<String> differences(String minimum, String actual) {
+    private static List<String> differences(String minimum, String actual) {
         return json(minimum).notContainedIn(json(actual), "Patient");
     }
 

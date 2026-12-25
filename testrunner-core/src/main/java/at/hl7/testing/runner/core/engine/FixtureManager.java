@@ -18,6 +18,7 @@ import org.slf4j.LoggerFactory;
 import java.net.URI;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
@@ -289,7 +291,7 @@ final class FixtureManager {
         fixtures.stream().filter(FixtureDefinition::autodelete).forEach(f -> autodelete.add(f.id()));
         List<String> problems = new ArrayList<>();
         List<ExecutionState.Created> created = new ArrayList<>(state.createdFixtures());
-        java.util.Collections.reverse(created);
+        Collections.reverse(created);
         Map<Integer, Servers.Endpoint> byIndex = new HashMap<>();
         servers.all().forEach(s -> byIndex.put(s.index(), s));
         for (ExecutionState.Created entry : created) {
@@ -381,7 +383,7 @@ final class FixtureManager {
         return text.length() > 500 ? text.substring(0, 500) + "..." : text;
     }
 
-    private static String safe(java.util.function.Supplier<String> value) {
+    private static String safe(Supplier<String> value) {
         try {
             return value.get();
         } catch (RuntimeException e) {

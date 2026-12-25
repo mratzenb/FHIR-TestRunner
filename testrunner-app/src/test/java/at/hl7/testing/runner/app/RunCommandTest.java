@@ -21,6 +21,9 @@ import at.hl7.testing.runner.core.spi.ProfileValidator;
 import at.hl7.testing.runner.testsupport.InMemoryFhirServer;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -111,14 +114,14 @@ class RunCommandTest {
     /** Lets {@code control} go through a run without TestScripts, as {@code TestRunner.run} does. */
     private static void finishedRun(RunControl control) {
         try (InMemoryFhirServer server = InMemoryFhirServer.start("4.0.1")) {
-            Path dir = java.nio.file.Files.createTempDirectory("run-command-test");
-            java.nio.file.Files.createDirectories(dir.resolve("suite/Test_Scripts"));
+            Path dir = Files.createTempDirectory("run-command-test");
+            Files.createDirectories(dir.resolve("suite/Test_Scripts"));
             var configuration = new RunConfiguration(FhirServerConfig.of(server.baseUrl()),
                     List.of(SuiteConfig.of(dir.resolve("suite"), "R4")), null, null, ValidationConfig.disabled(),
                     new ReportingConfig(dir.resolve("results"), null, false, false, null, null), null, null);
             TestRunners.create(HttpConfig.defaults(), ProfileValidator.DISABLED).run(configuration, control);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
         }
     }
 

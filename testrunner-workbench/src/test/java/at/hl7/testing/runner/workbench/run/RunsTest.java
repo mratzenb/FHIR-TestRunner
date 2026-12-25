@@ -32,6 +32,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -257,7 +258,7 @@ class RunsTest {
         List<RunEvent> events = follow(id);
 
         assertThat(events).extracting(RunEvent::sequence).containsExactlyElementsOf(
-                java.util.stream.LongStream.rangeClosed(1, events.size()).boxed().toList());
+                LongStream.rangeClosed(1, events.size()).boxed().toList());
         assertThat(events.getFirst().type()).isEqualTo("run-started");
         assertThat(events.getLast().type()).isEqualTo("run-finished");
         assertThat(events).allSatisfy(e -> assertThat(e.run()).isEqualTo(id));

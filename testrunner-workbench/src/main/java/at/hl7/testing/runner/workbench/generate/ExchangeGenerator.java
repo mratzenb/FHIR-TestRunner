@@ -13,6 +13,7 @@ import at.hl7.testing.runner.core.spi.AuthoringInfo;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.core.spi.FhirVersionSupport;
 import at.hl7.testing.runner.core.spi.TestScriptFormatException;
+import at.hl7.testing.runner.workbench.common.Identifiers;
 import at.hl7.testing.runner.workbench.generator.Artifact;
 import at.hl7.testing.runner.workbench.generator.ExchangeData;
 import at.hl7.testing.runner.workbench.generator.GenerationContext;
@@ -153,7 +154,7 @@ public final class ExchangeGenerator implements Generator {
         context.progress("Writing the TestScript for FHIR " + version, 0.7);
 
         TestScript.Builder script = TestScript.builder(version).id(slug).url("urn:workbench:testscript:" + slug)
-                .name("Generated" + pascal(slug)).variables(variables)
+                .name("Generated" + Identifiers.pascalCase(slug)).variables(variables)
                 .tests(List.of(new TestDefinition(slug, data.method() + " " + mapped.describe() + " answers "
                         + data.status(), actions)));
         if (fixture != null) {
@@ -404,16 +405,6 @@ public final class ExchangeGenerator implements Generator {
             throw new GenerationException("The name '" + name + "' has no letters or digits to make a name of");
         }
         return slug.length() > 60 ? slug.substring(0, 60).replaceAll("-+$", "") : slug;
-    }
-
-    private static String pascal(String slug) {
-        StringBuilder out = new StringBuilder();
-        for (String part : slug.split("-")) {
-            if (!part.isEmpty()) {
-                out.append(Character.toUpperCase(part.charAt(0))).append(part.substring(1));
-            }
-        }
-        return out.toString();
     }
 
     private static String first(Pattern pattern, String text) {

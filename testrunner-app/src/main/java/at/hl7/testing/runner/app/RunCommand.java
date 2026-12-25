@@ -25,6 +25,7 @@ import java.io.PrintStream;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Collectors;
 
 /**
  * Runs the configured TestScripts once at start-up and turns the outcome into the exit code. Switched off with
@@ -165,7 +166,7 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
             text.append("  (FHIR ").append(testScript.fhirVersion()).append(") ").append(testScript.name());
             if (testScript.destinations().size() > 1) {
                 text.append(" – addresses ").append(testScript.destinations().size()).append(" servers (destinations ")
-                        .append(testScript.destinations().stream().map(String::valueOf).collect(java.util.stream.Collectors
+                        .append(testScript.destinations().stream().map(String::valueOf).collect(Collectors
                                 .joining(", "))).append(')');
             }
             if (testScript.tests().size() < testScript.testCount()) {

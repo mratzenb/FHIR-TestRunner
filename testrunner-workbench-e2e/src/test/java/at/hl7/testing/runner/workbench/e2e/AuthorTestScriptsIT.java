@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -107,7 +108,7 @@ class AuthorTestScriptsIT extends BrowserTest {
         Path outside = Files.createDirectories(workbench.workspace.resolveSibling("outside-" + suite));
         String name = RunningWorkbench.unique("external");
         assertThat(workbench.api("POST", "/suites", Map.of("name", name, "path", outside.toString(), "fhirVersion", "R4",
-                "igs", java.util.List.of())).status()).isEqualTo(201);
+                "igs", List.of())).status()).isEqualTo(201);
 
         open("#/author/" + name + "/testscripts");
 

@@ -102,8 +102,7 @@ public final class ImplementationGuides implements AutoCloseable {
                 problems.add("IG " + ig.source() + " cannot be used: " + String.join("; ", ig.problems()));
                 continue;
             }
-            if (version != null && !ig.fhirVersions().isEmpty() && ig.fhirVersions().stream().noneMatch(v -> is(v,
-                    version))) {
+            if (version != null && !ig.fhirVersions().isEmpty() && ig.fhirVersions().stream().noneMatch(version::isNamedBy)) {
                 problems.add("IG " + ig.id() + " is for FHIR " + String.join(", ", ig.fhirVersions())
                         + ", the suite is FHIR " + version);
             }
@@ -166,14 +165,6 @@ public final class ImplementationGuides implements AutoCloseable {
             return path.isAbsolute() || baseDir == null ? path : baseDir.resolve(path);
         } catch (InvalidPathException e) {
             return null;
-        }
-    }
-
-    private static boolean is(String versionText, FhirVersion version) {
-        try {
-            return FhirVersion.parse(versionText) == version;
-        } catch (IllegalArgumentException e) {
-            return false;
         }
     }
 

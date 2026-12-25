@@ -22,6 +22,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.annotation.Nonnull;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -162,7 +163,7 @@ public final class TestScriptStructure {
     }
 
     private static List<String> operators() {
-        return java.util.Arrays.stream(Operator.values()).filter(o -> o != Operator.MANUAL_EVAL).map(Operator::code).toList();
+        return Arrays.stream(Operator.values()).filter(o -> o != Operator.MANUAL_EVAL).map(Operator::code).toList();
     }
 
     private static final Map<String, String> OPERATION_LABELS = Map.ofEntries(Map.entry("read", "read – GET [type]/[id]"),

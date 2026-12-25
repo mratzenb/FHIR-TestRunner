@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -54,7 +55,7 @@ public final class SecurityFilter extends OncePerRequestFilter {
     public SecurityFilter(@Nonnull AccessToken token, @Nonnull List<String> allowedHosts) {
         this.token = token;
         this.hosts = Stream.concat(LOOPBACK.stream(), allowedHosts.stream().map(h -> h.toLowerCase(Locale.ROOT)))
-                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+                .collect(Collectors.toUnmodifiableSet());
     }
 
     @Override

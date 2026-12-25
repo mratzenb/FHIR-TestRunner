@@ -16,7 +16,6 @@ import at.hl7.testing.runner.workbench.generator.ExchangeData;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
 import java.net.URI;

@@ -7,6 +7,7 @@ import at.hl7.testing.runner.testsupport.InMemoryFhirServer.Answer;
 import at.hl7.testing.runner.workbench.web.WorkbenchApplication;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
@@ -57,7 +59,7 @@ final class RunningWorkbench {
         fhir = InMemoryFhirServer.start("4.0.1");
         fhir.on("GET", "/Patient/pat-1", Answer.json(200, PATIENT));
         packages = FakePackageServer.start();
-        context = org.springframework.boot.SpringApplication.run(WorkbenchApplication.class,
+        context = SpringApplication.run(WorkbenchApplication.class,
                 "--server.port=0", "--spring.main.banner-mode=off", "--workbench.token=" + TOKEN,
                 "--workbench.workspace=" + workspace, "--workbench.packages.cache-dir=" + folder.resolve("packages"),
                 "--workbench.packages.registry=" + packages.registry(), "--workbench.packages.ci-build=" + packages.ciBuild());
@@ -133,7 +135,7 @@ final class RunningWorkbench {
     /** A suite of the workspace – its folder is {@code <workspace>/<name>} – and the path of its folder. */
     Path suite(String name, String fhirVersion) {
         Reply created = api("POST", "/suites", Map.of("name", name, "path", name, "fhirVersion", fhirVersion,
-                "igs", java.util.List.of()));
+                "igs", List.of()));
         if (created.status() != 201) {
             throw new AssertionError("The suite was not created: " + created);
         }

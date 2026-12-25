@@ -3,6 +3,8 @@ package at.hl7.testing.runner.workbench.workspace;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Locale;
+
 /**
  * How a server profile gets an access token with the OAuth 2.0 client credentials grant. The client secret is never a
  * value: it is a reference to an environment variable ({@code ${FHIR_CLIENT_SECRET}}), which is resolved when a request
@@ -24,6 +26,6 @@ public record OAuth2Profile(@Nonnull String tokenUrl, @Nonnull String clientId, 
         this.clientSecret = clientSecret;
         this.scope = scope == null || scope.isBlank() ? null : scope.trim();
         this.clientAuthentication = clientAuthentication == null || clientAuthentication.isBlank() ? "BASIC"
-                : clientAuthentication.trim().toUpperCase(java.util.Locale.ROOT);
+                : clientAuthentication.trim().toUpperCase(Locale.ROOT);
     }
 }

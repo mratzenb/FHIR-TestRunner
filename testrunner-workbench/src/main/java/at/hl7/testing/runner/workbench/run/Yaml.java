@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -97,7 +98,7 @@ final class Yaml {
     }
 
     private static String key(String key) {
-        return PLAIN_KEY.matcher(key).matches() && !RESERVED.contains(key.toLowerCase(java.util.Locale.ROOT)) ? key
+        return PLAIN_KEY.matcher(key).matches() && !RESERVED.contains(key.toLowerCase(Locale.ROOT)) ? key
                 : scalar(key);
     }
 

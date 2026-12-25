@@ -24,6 +24,8 @@ import at.hl7.testing.runner.core.spi.AuthoringInfo;
 import at.hl7.testing.runner.core.spi.TestReportContent;
 import at.hl7.testing.runner.testsupport.SampleData;
 import ca.uhn.fhir.context.FhirContext;
+import org.hl7.fhir.r5.model.Enumerations;
+import org.hl7.fhir.r5.model.TestReport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -32,6 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
@@ -99,7 +102,7 @@ class R5SupportTest {
             assertThat(p.getId()).isEqualTo("my-profile");
         });
         assertThat(resource.hasUrl()).as("optional from R5 on").isFalse();
-        assertThat(resource.getStatus()).isEqualTo(org.hl7.fhir.r5.model.Enumerations.PublicationStatus.ACTIVE);
+        assertThat(resource.getStatus()).isEqualTo(Enumerations.PublicationStatus.ACTIVE);
         List<Boolean> stops = resource.getTestFirstRep().getAction().stream().filter(a -> a.hasAssert())
                 .map(a -> a.getAssert().getStopTestOnFail()).toList();
         assertThat(stops).as("mandatory in R5, so always written").containsExactly(false, true);
@@ -221,17 +224,17 @@ class R5SupportTest {
     @Test
     void writesAValidR5TestReportWithTheTestScriptAsCanonical() {
         TestReportContent content = new TestReportContent("run-02", "run/02", "TS", "http://example.org/TestScript/ts",
-                "pending", null, "tester", java.time.Instant.parse("2026-10-26T10:00:00Z"), List.of(),
+                "pending", null, "tester", Instant.parse("2026-10-26T10:00:00Z"), List.of(),
                 List.of(new TestReportContent.Action(false, "skip", "The server does not support ...", null)),
                 List.of(new TestReportContent.Test("t", List.of(
                         new TestReportContent.Action(false, "skip", "Skipped: the server lacks a capability", null)))),
                 List.of());
 
-        org.hl7.fhir.r5.model.TestReport report = ca.uhn.fhir.context.FhirContext.forR5Cached().newJsonParser()
-                .parseResource(org.hl7.fhir.r5.model.TestReport.class, support.testReport(content).text());
+        TestReport report = FhirContext.forR5Cached().newJsonParser()
+                .parseResource(TestReport.class, support.testReport(content).text());
 
         assertThat(report.getTestScript()).isEqualTo("http://example.org/TestScript/ts");
-        assertThat(report.getResult()).isEqualTo(org.hl7.fhir.r5.model.TestReport.TestReportResult.PENDING);
+        assertThat(report.getResult()).isEqualTo(TestReport.TestReportResult.PENDING);
         assertThat(report.hasScore()).isFalse();
         assertThat(report.hasParticipant()).as("nothing was sent").isFalse();
         assertThat(report.hasTeardown()).isFalse();

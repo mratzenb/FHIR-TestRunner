@@ -23,6 +23,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +54,7 @@ final class Harness {
     private RunControl control;
     private final Map<Integer, FhirServerConfig> fhirServers = new LinkedHashMap<>();
     private final Map<String, Error> failing = new LinkedHashMap<>();
-    private final List<RunListener> listeners = new java.util.ArrayList<>();
+    private final List<RunListener> listeners = new ArrayList<>();
 
     Harness(Path dir, String fhirBase) {
         this.dir = dir;
@@ -178,7 +179,7 @@ final class Harness {
 
     /** What a run would run ({@link TestRunner#list}). */
     List<TestRunner.Listed> list() {
-        List<List<TestRunner.Listed>> listed = new java.util.ArrayList<>();
+        List<List<TestRunner.Listed>> listed = new ArrayList<>();
         call((runner, configuration, control) -> {
             listed.add(runner.list(configuration));
             return null;
@@ -196,7 +197,7 @@ final class Harness {
     }
 
     private RunResult call(Call call) {
-        List<SuiteConfig> suites = new java.util.ArrayList<>();
+        List<SuiteConfig> suites = new ArrayList<>();
         if (serialSuite) {
             suites.add(new SuiteConfig(null, "R4", dir.resolve("serial"), null, Path.of("../suite/Example_Instances"),
                     null, null, null, null, false, null, null));

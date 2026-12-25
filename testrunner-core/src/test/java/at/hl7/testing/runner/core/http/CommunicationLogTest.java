@@ -5,6 +5,7 @@ import at.hl7.testing.runner.core.model.HttpMethod;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.ConnectException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.List;
@@ -35,7 +36,7 @@ class CommunicationLogTest {
     @Test
     void failureIsWrittenAsErrorText(@TempDir Path dir) {
         String where = CommunicationLog.toFolder(dir, "01_ts", "http://s/fhir")
-                .recordFailure("REQ-0001", REQUEST, new java.net.ConnectException("refused"));
+                .recordFailure("REQ-0001", REQUEST, new ConnectException("refused"));
 
         assertThat(dir.resolve(where).resolve("error.txt")).content().contains("No response received", "refused");
         assertThat(dir.resolve(where).resolve("response.http")).doesNotExist();
