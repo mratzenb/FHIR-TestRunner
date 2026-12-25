@@ -11,7 +11,8 @@ The settings and what a limit does: `docs/configuration.md` › Run control, ADR
 * `Deadline` (one per execution, in `ExecutionEnvironment`) = `RunControl.abortReason()` or the TestScript's own deadline.
   `TestScriptExecution.runActions(…, stoppable)` asks it between actions; the teardown is `stoppable = false`.
 * Nothing is interrupted, so **every request needs an end of its own**: `http.TimeLimitedHttp.send` limits the whole exchange.
-  The JDK's `HttpRequest.timeout` ends with the headers; never use it alone.
+  The JDK's `HttpRequest.timeout` ends with the headers; never use it alone. A package download has no limit as a whole, only
+  for the time without a byte (`ig.StallLimitedStream`).
 * **Reports always:** `TestRunner.run` and `check` call `start` in a `try/finally` with `control.finish()`, also after a
   `ConfigurationException`, so that `awaitFinished` returns. `RunProgress` knows what was found, started and finished;
   `publishOnce` writes the reports once, whoever asks first: the end, an exception (rethrown afterwards) or `reportNow()`.

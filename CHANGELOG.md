@@ -222,6 +222,9 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Fixed
 
+* **A package registry that stalled in the middle of a download held the start of a run without end.** If nothing arrives for
+  `http.request-timeout`, the package is reported as a configuration problem now (exit code 2). A download that is only slow goes
+  on.
 * **Workbench: labels were not connected to their fields.** A click on a label puts the cursor into its field now, and a screen
   reader announces every field, also the lists and editors that show no label.
 * **Workbench: a slow browser could hold a generation back.** Its events were sent on the thread of the generator; now they are

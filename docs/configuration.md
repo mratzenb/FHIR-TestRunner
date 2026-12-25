@@ -373,8 +373,9 @@ shared by several runs and the validator at once: a download is unpacked into a 
 place, and a package another process put there meanwhile is used. Archives with long file names (GNU or pax headers,
 as npm writes them) are read completely.
 
-The downloads use one HTTP client per run, with the timeouts of `testrunner.http` and the JVM's proxy and TLS
-settings, the same as for the FHIR server: `-Dhttps.proxyHost=… -Dhttps.proxyPort=…`, `-Dhttp.nonProxyHosts=…`,
+The downloads use one HTTP client per run, with the timeouts of `testrunner.http`. A download may take longer than
+`request-timeout`, but fails if nothing arrives for that long. The proxy and TLS settings are those of the JVM,
+the same as for the FHIR server: `-Dhttps.proxyHost=… -Dhttps.proxyPort=…`, `-Dhttp.nonProxyHosts=…`,
 `-Djavax.net.ssl.trustStore=…` (in the container image: the company certificates, see
 [ADR-0015](adr/0015-container-image.md)). Details: [ADR-0018](adr/0018-package-resolution.md).
 

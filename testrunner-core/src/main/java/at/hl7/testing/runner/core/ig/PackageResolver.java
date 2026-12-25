@@ -552,7 +552,7 @@ public final class PackageResolver implements AutoCloseable {
      * Downloads with a JDK {@link HttpClient}, created on the first download and shared by all downloads of one
      * resolution. Like the client of the FHIR server ({@code JdkHttpTransport}) it uses the JVM's proxy selector and
      * SSL context and the connect timeout of {@link HttpConfig}; the request timeout limits the wait for the response
-     * headers. It always follows redirects: registries answer with one to their CDN.
+     * headers and every later wait for more of the content ({@link StallLimitedStream}). It always follows redirects: registries answer with one to their CDN.
      */
     private static final class JdkDownloader implements PackageDownloader {
 
@@ -576,7 +576,7 @@ public final class PackageResolver implements AutoCloseable {
                     response.body().close();
                     throw new IOException("HTTP " + response.statusCode());
                 }
-                return response.body();
+                return new StallLimitedStream(response.body(), http.requestTimeout());
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Interrupted", e);

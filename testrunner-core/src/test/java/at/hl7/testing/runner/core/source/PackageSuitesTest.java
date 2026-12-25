@@ -7,6 +7,7 @@ import at.hl7.testing.runner.core.ig.PackageException;
 import at.hl7.testing.runner.core.ig.PackageResolver;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.testsupport.FakePackageServer;
+import at.hl7.testing.runner.testsupport.StallingServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -19,6 +20,7 @@ import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -28,6 +30,7 @@ import java.util.zip.GZIPOutputStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class PackageSuitesTest {
 
@@ -399,6 +402,21 @@ class PackageSuitesTest {
             assertThat(left.map(p -> p.getFileName().toString()))
                     .as("this run's download folder is gone, another run's is not touched")
                     .containsExactlyInAnyOrder("example.ig#1.0.0", "example.ig#1.0.0.download-leftover");
+        }
+    }
+
+    /** Nothing else ends the start of a run then: its limits apply only once it has begun. */
+    @Test
+    void aRegistryThatStallsInTheMiddleOfAnAnswerIsAProblemNotAHang() throws Exception {
+        try (StallingServer registry = StallingServer.start()) {
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
+                try (PackageSuites suites = new PackageSuites(new PackagesConfig(cache, registry.url(), null),
+                        new HttpConfig(null, Duration.ofMillis(300), null))) {
+                    assertThatThrownBy(() -> suites.resolve(List.of(suite("example.ig#1.0.0")), false))
+                            .isInstanceOf(PackageException.class).hasMessageContaining("nothing received for 0.3s");
+                    assertThat(registry.clientDisconnects(Duration.ofSeconds(10))).as("the connection is given up").isTrue();
+                }
+            });
         }
     }
 
