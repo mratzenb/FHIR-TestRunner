@@ -226,7 +226,7 @@ above needs no variable.
 anything is sent, also inside a fixture resource. The message names where the placeholder is used:
 
 ```
-TestScript is not valid: Variable 'pdi' (Test 'read', action 1) is used but not defined by the TestScript
+Variable 'pdi' (Test 'read', action 1) is used but not defined by the TestScript
 ```
 
 A variable is only checked where it is used. A declared but unused variable with a broken `sourceId` is no error.
