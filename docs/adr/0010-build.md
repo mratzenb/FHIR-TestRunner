@@ -26,7 +26,7 @@
 * Upgrading Spring Boot or HAPI is a one-property change; BOM alignment keeps Jackson, SLF4J, JUnit consistent.
 * Build: `mvn verify` (tests + ITs), `mvn -DskipTests package` for the jar.
 
-## Update 2026-12 (proposed with [ADR-0029](0029-workbench-modules-and-layering.md)): an npm project in one module
+## Update 2026-12 (with [ADR-0029](0029-workbench-modules-and-layering.md)): an npm project in one module
 The workbench's front end (`testrunner-workbench-ui`) is an npm project built by Maven. The rules above hold for it, in these forms;
 they apply once that module exists and to no other module:
 * **The build stays `mvn verify`.** `frontend-maven-plugin` installs a Node version pinned in a property of the root POM, runs

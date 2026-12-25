@@ -1,6 +1,6 @@
 # ADR-0030: Workbench API – REST and JSON, live events by server-sent events, one run at a time
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md); the contract between
+**Status: accepted**, implemented 2026-12 (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md); the contract between
 `testrunner-workbench-web` and `testrunner-workbench-ui` ([ADR-0029](0029-workbench-modules-and-layering.md)).
 
 ## Context

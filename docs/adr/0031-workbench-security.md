@@ -1,6 +1,6 @@
 # ADR-0031: Workbench security – a local tool that sends requests, holds credentials and writes files
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). The largest cost of the idea.
+**Status: accepted**, implemented 2026-12 (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). The largest cost of the idea.
 
 ## Context
 The workbench is meant for one person on one machine, but it is a web server. It

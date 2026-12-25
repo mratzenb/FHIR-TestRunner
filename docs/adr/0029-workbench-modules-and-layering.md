@@ -1,6 +1,6 @@
 # ADR-0029: Workbench modules and layering
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
+**Status: accepted**, implemented 2026-12 (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
 
 ## Context
 The workbench needs logic (servers, requests, evaluation, authoring, runs), an HTTP edge and a front end. The rules of the

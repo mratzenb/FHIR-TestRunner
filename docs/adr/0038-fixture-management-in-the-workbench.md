@@ -1,6 +1,6 @@
 # ADR-0038: Fixture management in the workbench – one list, one set of checks, usage and validity visible
 
-**Status: proposed; implemented with P2 2026-12.** Part of the [workbench vision](0028-workbench-vision-and-scope.md). Answers the checklist of
+**Status: accepted**, implemented 2026-12. Part of the [workbench vision](0028-workbench-vision-and-scope.md). Answers the checklist of
 [ADR-0034](0034-authoring-testscripts-add-edit-generate.md#fixture-management-important-to-design-before-p2), which the phase table of
 ADR-0028 makes a condition of P2. Uses [ADR-0035](0035-validating-testscripts-with-a-local-validator.md),
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md) and [ADR-0037](0037-external-generators.md); the runner's own rules are

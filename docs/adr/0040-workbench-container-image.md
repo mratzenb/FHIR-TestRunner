@@ -1,6 +1,6 @@
 # ADR-0040: The workbench in a container – a second image, a port published on loopback only, and a demo that needs nothing but Docker
 
-**Status: accepted; implemented 2026-12** (proposed 2026-12-24, implemented the same day; see *Update 2026-12-24: implemented* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
+**Status: accepted**, implemented 2026-12 (written 2026-12-24; what differs from the text is in *Update 2026-12-24: implemented* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
 ([ADR-0015](0015-container-image.md), [ADR-0020](0020-published-images.md)) and meets the security rules of
 [ADR-0031](0031-workbench-security.md) at their one real test: a server process that must listen on `0.0.0.0`.
 

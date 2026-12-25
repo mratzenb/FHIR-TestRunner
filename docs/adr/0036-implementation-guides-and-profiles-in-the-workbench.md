@@ -1,6 +1,6 @@
 # ADR-0036: IGs and profiles in the workbench – added by the tester at test time, bound to suites, never built in
 
-**Status: proposed** (2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Builds on
+**Status: accepted**, implemented 2026-12 (written 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Builds on
 [ADR-0018](0018-package-resolution.md) and [ADR-0011](0011-validator-server-mode.md); answers an open point of
 [ADR-0035](0035-validating-testscripts-with-a-local-validator.md).
 

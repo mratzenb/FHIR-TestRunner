@@ -1,6 +1,6 @@
 # ADR-0039: Browser tests of the workbench – Playwright for Java, in a module of its own, opt-in
 
-**Status: proposed; implemented 2026-12; revised 2026-12-23: the module is part of every build** (see *Revised* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Complements the front-end stack of
+**Status: accepted**, implemented 2026-12. *Opt-in* are the browser tests, no longer the module: it is in every build since 2026-12-23 (see *Revised* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Complements the front-end stack of
 [ADR-0029](0029-workbench-modules-and-layering.md) and the security rules of [ADR-0031](0031-workbench-security.md), whose strict content security
 policy is what only a browser can prove. Test levels in general: [ADR-0009](0009-testing.md) and the [testing skill](../../.claude/skills/testrunner-testing/SKILL.md).
 

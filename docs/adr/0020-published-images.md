@@ -81,7 +81,7 @@ of the image; a pipeline that wants profile validation would have to download 20
   when a notice in each file is not wanted. Adding it to the files is a decision of its own.
 * ADR-0015 is amended: the image *is* published, and there *is* an image with the validator.
 
-## Update 2026-12 (proposed with [ADR-0029](0029-workbench-modules-and-layering.md)): notices for the workbench's front end
+## Update 2026-12 (with [ADR-0029](0029-workbench-modules-and-layering.md)): notices for the workbench's front end
 The workbench's executable jar ships a bundle of npm packages (Lit, CodeMirror 6 and what they use) next to the Java libraries. Its
 `THIRD-PARTY-NOTICES.txt` gets the same content for them: every package that ends up in the bundle, with license and project page,
 written by a license plugin of the front end's build from the packages the bundle really contains, and failing the build for a

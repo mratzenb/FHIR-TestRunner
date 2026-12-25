@@ -1,6 +1,6 @@
 # ADR-0034: Creating TestScripts in the workbench – add, edit and generate, always through check and validation
 
-**Status: proposed; the assertion preview (P1) and add, edit, check, validate, generate from an exchange and drafts (P2) implemented 2026-12** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
+**Status: accepted**, implemented 2026-12 but for the generation from a profile (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Uses
 [ADR-0033](0033-fhir-version-and-testscript-encoder.md), [ADR-0035](0035-validating-testscripts-with-a-local-validator.md) and
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md); the external generators are
 [ADR-0037](0037-external-generators.md).
