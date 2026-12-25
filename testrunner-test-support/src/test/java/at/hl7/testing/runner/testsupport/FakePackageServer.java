@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.eclipse.jetty.server.Handler;
+import org.eclipse.jetty.server.Request;
 import org.eclipse.jetty.server.Response;
 import org.eclipse.jetty.server.Server;
 import org.eclipse.jetty.server.ServerConnector;
@@ -54,7 +55,7 @@ public final class FakePackageServer implements AutoCloseable {
         server.addConnector(connector);
         server.setHandler(new Handler.Abstract() {
             @Override
-            public boolean handle(org.eclipse.jetty.server.Request request, Response response, Callback callback) {
+            public boolean handle(Request request, Response response, Callback callback) {
                 return FakePackageServer.this.handle(request, response, callback);
             }
         });
@@ -126,7 +127,7 @@ public final class FakePackageServer implements AutoCloseable {
         }
     }
 
-    private boolean handle(org.eclipse.jetty.server.Request request, Response response, Callback callback) {
+    private boolean handle(Request request, Response response, Callback callback) {
         String path = request.getHttpURI().getDecodedPath();
         synchronized (requests) {
             requests.add(path);

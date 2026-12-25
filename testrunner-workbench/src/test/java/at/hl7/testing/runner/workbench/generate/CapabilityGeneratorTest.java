@@ -9,12 +9,14 @@ import at.hl7.testing.runner.core.model.TestDefinition;
 import at.hl7.testing.runner.core.model.TestScript;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.workbench.generator.Artifact;
+import at.hl7.testing.runner.workbench.generator.ArtifactKind;
 import at.hl7.testing.runner.workbench.generator.GenerationException;
 import at.hl7.testing.runner.workbench.generator.GenerationRequest;
 import at.hl7.testing.runner.workbench.generator.GenerationResult;
 import at.hl7.testing.runner.workbench.generator.Generator;
 import at.hl7.testing.runner.workbench.generator.GeneratorContractTest;
 import at.hl7.testing.runner.workbench.generator.Target;
+import at.hl7.testing.runner.workbench.generator.TargetKind;
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
@@ -103,7 +105,7 @@ class CapabilityGeneratorTest extends GeneratorContractTest {
         assertThat(result.artifacts()).extracting(Artifact::name).containsExactly("TestScript-capability-patient.json",
                 "TestScript-capability-observation.json", "TestScript-capability-server.json");
         assertThat(result.artifacts()).as("the suite's Example Instances are used, not copied").allMatch(
-                a -> a.kind() == at.hl7.testing.runner.workbench.generator.ArtifactKind.TESTSCRIPT);
+                a -> a.kind() == ArtifactKind.TESTSCRIPT);
         assertThat(result.notes()).anyMatch(n -> n.contains("declares 3 resource types (Patient, Observation, Organization)"))
                 .anyMatch(n -> n.startsWith("Organization: no TestScript – the statement declares no interaction for it"))
                 .anyMatch(n -> n.contains("Not exercised") && n.contains("search parameters"));
@@ -258,7 +260,7 @@ class CapabilityGeneratorTest extends GeneratorContractTest {
         assertThatThrownBy(() -> generate("{\"resourceType\":\"CapabilityStatement\",\"rest\":[{\"mode\":\"client\"}]}",
                 Map.of(), Set.of())).hasMessageContaining("declares no server interface");
         assertThatThrownBy(() -> generator().generate(new GenerationRequest(FhirVersion.R4, List.of(), Target.of(
-                at.hl7.testing.runner.workbench.generator.TargetKind.CAPABILITY_STATEMENT, "http://server/metadata"),
+                TargetKind.CAPABILITY_STATEMENT, "http://server/metadata"),
                 Map.of(), null, Set.of()), context(10, 100_000))).hasMessageContaining("takes the text of a CapabilityStatement");
     }
 

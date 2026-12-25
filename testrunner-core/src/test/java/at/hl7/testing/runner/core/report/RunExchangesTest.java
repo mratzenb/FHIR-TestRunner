@@ -5,6 +5,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -31,8 +32,8 @@ class RunExchangesTest {
         RunExchanges exchanges = RunExchanges.of(run);
 
         assertThat(exchanges.folders()).containsExactly(
-                java.util.Map.entry("REQ-0001", "communication/01_a/REQ-0001_GET_metadata"),
-                java.util.Map.entry("REQ-0002", "communication/02_b/REQ-0002_POST_Patient"));
+                Map.entry("REQ-0001", "communication/01_a/REQ-0001_GET_metadata"),
+                Map.entry("REQ-0002", "communication/02_b/REQ-0002_POST_Patient"));
         RunExchanges.Exchange first = exchanges.find("REQ-0001").orElseThrow();
         assertThat(first.request()).isEqualTo("GET /metadata");
         assertThat(first.response()).isEqualTo("HTTP/1.1 200 OK");

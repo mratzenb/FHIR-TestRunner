@@ -4,6 +4,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 /** The issues found by a validation. The resource is valid if no issue is an error. */
@@ -40,7 +41,7 @@ public record ValidationResult(@Nonnull List<Issue> issues) {
         @Nonnull
         public String toString() {
             String where = location == null || location.isBlank() ? "" : " @ " + location;
-            return severity.name().toLowerCase(java.util.Locale.ROOT) + where + ": " + message;
+            return severity.name().toLowerCase(Locale.ROOT) + where + ": " + message;
         }
     }
 

@@ -4,6 +4,7 @@ import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * A validator the workbench can use (ADR-0035), for **one FHIR version**. It holds **no IGs**: they come from the suite a
@@ -37,7 +38,7 @@ public record ValidatorProfile(@Nonnull String id, @Nonnull String name, @Nonnul
                             boolean allowRemote, @Nullable String note) {
         this.id = id;
         this.name = name;
-        this.mode = mode == null || mode.isBlank() ? ATTACH : mode.trim().toLowerCase(java.util.Locale.ROOT);
+        this.mode = mode == null || mode.isBlank() ? ATTACH : mode.trim().toLowerCase(Locale.ROOT);
         this.fhirVersion = fhirVersion;
         this.url = url == null || url.isBlank() ? null : url.trim();
         this.igs = igs == null ? List.of() : List.copyOf(igs);

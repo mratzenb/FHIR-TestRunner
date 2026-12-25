@@ -5,6 +5,7 @@ import at.hl7.testing.runner.core.config.PackagesConfig;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.testsupport.FakePackageServer;
 import at.hl7.testing.runner.testsupport.SampleData;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -118,9 +119,9 @@ class ImplementationGuidesTest {
             assertThat(ig.dependencies()).as("the core package is left out, the others are resolved transitively")
                     .extracting(PackageDependency::id, PackageDependency::requiredBy, PackageDependency::status)
                     .containsExactly(
-                            org.assertj.core.groups.Tuple.tuple("other.ig#2.0.0", "example.ig#1.0.0",
+                            Tuple.tuple("other.ig#2.0.0", "example.ig#1.0.0",
                                     PackageDependency.Status.RESOLVED),
-                            org.assertj.core.groups.Tuple.tuple("deep.ig#3.0.0", "other.ig#2.0.0",
+                            Tuple.tuple("deep.ig#3.0.0", "other.ig#2.0.0",
                                     PackageDependency.Status.RESOLVED));
             assertThat(ig.dependencies().getFirst().resolved().origin()).isEqualTo(Origin.REGISTRY);
             assertThat(ig.dependencies().getFirst().resolved().checksum()).isEqualTo(ChecksumState.VERIFIED);
@@ -128,10 +129,10 @@ class ImplementationGuidesTest {
                             IgProfile::derivation, IgProfile::file)
                     .as("from .index.json, the name from the definition because the index has none")
                     .containsExactlyInAnyOrder(
-                            org.assertj.core.groups.Tuple.tuple("http://example.org/fhir/StructureDefinition/example-patient",
+                            Tuple.tuple("http://example.org/fhir/StructureDefinition/example-patient",
                                     "ExamplePatient", "Patient", "resource", "constraint",
                                     "StructureDefinition-example-patient.json"),
-                            org.assertj.core.groups.Tuple.tuple("http://example.org/fhir/StructureDefinition/example-address",
+                            Tuple.tuple("http://example.org/fhir/StructureDefinition/example-address",
                                     "ExampleAddress", "Address", "complex-type", "constraint",
                                     "StructureDefinition-example-address.json"));
             assertThat(ig.notIndexed()).isEmpty();
@@ -259,8 +260,8 @@ class ImplementationGuidesTest {
             assertThat(ig.resolved()).as("the IG itself was found").isTrue();
             assertThat(ig.dependencies()).extracting(PackageDependency::name, PackageDependency::status)
                     .containsExactlyInAnyOrder(
-                            org.assertj.core.groups.Tuple.tuple("other.ig", PackageDependency.Status.UNRESOLVABLE),
-                            org.assertj.core.groups.Tuple.tuple("weird.ig", PackageDependency.Status.LEFT_TO_VALIDATOR));
+                            Tuple.tuple("other.ig", PackageDependency.Status.UNRESOLVABLE),
+                            Tuple.tuple("weird.ig", PackageDependency.Status.LEFT_TO_VALIDATOR));
             assertThat(ig.problems()).singleElement().asString()
                     .contains("Package other.ig#7.7.7 is not in the registry")
                     .endsWith("(a dependency of example.ig#1.0.0)");
@@ -291,8 +292,8 @@ class ImplementationGuidesTest {
             assertThat(ig.checksum()).isEqualTo(ChecksumState.NOT_CHECKED);
             assertThat(ig.fhirVersions()).containsExactly("4.0.1");
             assertThat(ig.profiles()).extracting(IgProfile::name, IgProfile::file)
-                    .containsExactly(org.assertj.core.groups.Tuple.tuple("A", "StructureDefinition-a.json"),
-                            org.assertj.core.groups.Tuple.tuple("B", "StructureDefinition-b.json"));
+                    .containsExactly(Tuple.tuple("A", "StructureDefinition-a.json"),
+                            Tuple.tuple("B", "StructureDefinition-b.json"));
             assertThat(ig.notIndexed()).containsExactly("StructureDefinition-c.xml: XML is not read, only JSON");
             assertThat(ig.id()).isEqualTo(folder.toAbsolutePath().normalize().toString());
             assertThat(server.requests()).as("a folder needs no registry").isEmpty();

@@ -1,7 +1,6 @@
 package at.hl7.testing.runner.workbench.author;
 
 import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.util.List;
 

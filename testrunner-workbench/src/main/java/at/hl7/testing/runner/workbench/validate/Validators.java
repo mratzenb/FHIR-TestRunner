@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Stream;
 
 /**
  * Validation in the workbench (ADR-0035): the validators – the managed one of the settings and the attached ones of the
@@ -358,7 +359,7 @@ public final class Validators implements AutoCloseable {
                 && use.profilesFolder() == null)) {
             return null;
         }
-        boolean defined = java.util.stream.Stream.concat(use.igs().stream(), java.util.stream.Stream
+        boolean defined = Stream.concat(use.igs().stream(), Stream
                 .ofNullable(use.profilesFolder())).anyMatch(ig -> ig.profiles().stream().anyMatch(p -> profile
                 .equals(p.url()) || p.url() != null && profile.startsWith(p.url() + "|")));
         return defined ? null : "No IG of the suite '" + use.folders().name() + "' defines the profile " + profile
@@ -398,9 +399,7 @@ public final class Validators implements AutoCloseable {
 
     private ValidatorProfile normalize(ValidatorProfile profile) {
         List<String> problems = new ArrayList<>();
-        if (profile.id() == null || !Identifiers.isValid(profile.id())) {
-            problems.add("The id must be letters, digits, '.', '_' and '-' (at most 64 characters)");
-        }
+        Identifiers.problem("id", profile.id()).ifPresent(problems::add);
         if (profile.name() == null || profile.name().isBlank()) {
             problems.add("The name is required");
         }

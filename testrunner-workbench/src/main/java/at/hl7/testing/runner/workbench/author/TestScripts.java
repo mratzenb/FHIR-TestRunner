@@ -2,6 +2,7 @@ package at.hl7.testing.runner.workbench.author;
 
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
+import at.hl7.testing.runner.workbench.generator.ArtifactKind;
 import at.hl7.testing.runner.workbench.suite.SuiteFolders;
 import at.hl7.testing.runner.workbench.suite.SuiteUse;
 import at.hl7.testing.runner.workbench.suite.Suites;
@@ -83,7 +84,7 @@ public final class TestScripts {
     @Nonnull
     public TestScriptFile read(@Nonnull String suite, @Nonnull String file) {
         SuiteFolders folders = suites.folders(suite);
-        existingName(file);
+        SuiteFiles.requireFileName(file);
         SuiteFiles.Info info = files.info(folders.testScripts(), file)
                 .orElseThrow(() -> WorkbenchException.notFound("TestScript in the suite '" + suite + "', file", file));
         String text = files.read(folders.testScripts(), file).orElseThrow();
@@ -141,7 +142,7 @@ public final class TestScripts {
                         + " TestScript-<name>.json");
             }
         }
-        String problem = ArtifactNames.problem(at.hl7.testing.runner.workbench.generator.ArtifactKind.TESTSCRIPT, name);
+        String problem = ArtifactNames.problem(ArtifactKind.TESTSCRIPT, name);
         if (problem != null) {
             throw WorkbenchException.invalid(problem);
         }
@@ -160,7 +161,7 @@ public final class TestScripts {
     @Nonnull
     public SavedTestScript replace(@Nonnull String suite, @Nonnull String file, @Nonnull SaveTestScript request) {
         SuiteUse use = suites.use(suite);
-        existingName(file);
+        SuiteFiles.requireFileName(file);
         if (files.info(use.folders().testScripts(), file).isEmpty()) {
             throw WorkbenchException.notFound("TestScript in the suite '" + suite + "', file", file);
         }
@@ -178,7 +179,7 @@ public final class TestScripts {
      */
     public void delete(@Nonnull String suite, @Nonnull String file) {
         SuiteFolders folders = suites.folders(suite);
-        existingName(file);
+        SuiteFiles.requireFileName(file);
         if (!files.delete(folders, folders.testScripts(), file)) {
             throw WorkbenchException.notFound("TestScript in the suite '" + suite + "', file", file);
         }
@@ -235,17 +236,10 @@ public final class TestScripts {
         if (file == null || file.isBlank()) {
             throw WorkbenchException.invalid("Give the text of a TestScript, or the name of one of the suite's files");
         }
-        existingName(file);
+        SuiteFiles.requireFileName(file);
         String read = files.read(use.folders().testScripts(), file).orElseThrow(() -> WorkbenchException.notFound(
                 "TestScript in the suite '" + use.folders().name() + "', file", file));
         return new Source(read, format(file), file);
-    }
-
-    private static void existingName(String file) {
-        if (!ArtifactNames.isFile(file)) {
-            throw WorkbenchException.invalid("'" + file + "' is no file name of the suite: no folder, letters, digits,"
-                    + " '.', '_' and '-', ending in .json or .xml");
-        }
     }
 
     static String format(String file) {

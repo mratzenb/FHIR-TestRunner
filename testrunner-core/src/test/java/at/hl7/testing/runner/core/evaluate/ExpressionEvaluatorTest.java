@@ -6,6 +6,7 @@ import at.hl7.testing.runner.core.spi.FhirPathEvaluator;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.Collections;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,7 +51,7 @@ class ExpressionEvaluatorTest {
 
     @Test
     void anElementWithoutAValueThatTheEngineReportsAsNullIsTheTextNull() {
-        answer = java.util.Collections.singletonList(null);
+        answer = Collections.singletonList(null);
 
         Evaluation evaluation = evaluator.evaluate(EvaluationKind.FHIRPATH, PATIENT, "Patient.text.div");
 

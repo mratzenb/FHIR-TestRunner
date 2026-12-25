@@ -3,8 +3,10 @@ package at.hl7.testing.runner.workbench.suite;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * A suite of the workspace as the UI shows it. Nothing is resolved here; see {@link SuiteIgs} for the IGs.
@@ -28,6 +30,6 @@ public record SuiteView(@Nonnull String name, @Nonnull String path, boolean exis
 
     public SuiteView {
         igs = List.copyOf(igs);
-        fhirServers = java.util.Collections.unmodifiableSortedMap(new java.util.TreeMap<>(fhirServers));
+        fhirServers = Collections.unmodifiableSortedMap(new TreeMap<>(fhirServers));
     }
 }

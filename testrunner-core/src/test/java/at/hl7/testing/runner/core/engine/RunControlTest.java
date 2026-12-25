@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -222,7 +223,7 @@ class RunControlTest extends EngineTestBase {
         slowTestScript("a");
         slowTestScript("b");
         RunControl control = new RunControl();
-        List<RunResult> reported = new java.util.concurrent.CopyOnWriteArrayList<>();
+        List<RunResult> reported = new CopyOnWriteArrayList<>();
         harness.control(control).listener(new RunListener() {
             @Override
             public void runFinished(RunInfo run, RunResult result) {

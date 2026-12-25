@@ -11,6 +11,8 @@ import at.hl7.testing.runner.workbench.generate.GenerationSettings;
 import at.hl7.testing.runner.workbench.generator.Generator;
 import at.hl7.testing.runner.workbench.validate.ValidatorBackends;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -104,9 +106,9 @@ public final class WorkbenchFixture implements AutoCloseable {
     }
 
     /** What an IG folder holds: the same profile of Patient as {@code example.ig}, for a second origin of one URL. */
-    public static void writeIgFolder(Path folder, String url) throws java.io.IOException {
-        java.nio.file.Files.createDirectories(folder);
-        java.nio.file.Files.writeString(folder.resolve("StructureDefinition-local.json"),
+    public static void writeIgFolder(Path folder, String url) throws IOException {
+        Files.createDirectories(folder);
+        Files.writeString(folder.resolve("StructureDefinition-local.json"),
                 definition("local-patient", url, "LocalPatient", "Patient", "resource", "constraint"));
     }
 

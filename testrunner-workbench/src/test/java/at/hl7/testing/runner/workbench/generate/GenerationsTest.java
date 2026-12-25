@@ -17,6 +17,8 @@ import at.hl7.testing.runner.workbench.generator.GenerationResult;
 import at.hl7.testing.runner.workbench.generator.Generator;
 import at.hl7.testing.runner.workbench.generator.GeneratorInfo;
 import at.hl7.testing.runner.workbench.validate.StubBackends;
+import at.hl7.testing.runner.workbench.workspace.IgEntry;
+import at.hl7.testing.runner.workbench.workspace.IgSource;
 import at.hl7.testing.runner.workbench.workspace.ServerProfile;
 import at.hl7.testing.runner.workbench.workspace.Suite;
 import org.junit.jupiter.api.AfterEach;
@@ -213,8 +215,8 @@ class GenerationsTest {
         assertThatThrownBy(() -> generations.start(new StartGeneration("nope", "s1", null, new TargetSpec("resource-type",
                 "Patient", null), null, null))).satisfies(e -> assertThat(kindOf(e))
                 .isEqualTo(WorkbenchException.Kind.GENERATOR_FAILED)).hasMessageContaining("There is no generator 'nope'");
-        fixture.workbench.igs().create(new at.hl7.testing.runner.workbench.workspace.IgEntry("missing", "Missing",
-                at.hl7.testing.runner.workbench.workspace.IgSource.ofPackage("no.such.ig#9.9.9"), null, null));
+        fixture.workbench.igs().create(new IgEntry("missing", "Missing",
+                IgSource.ofPackage("no.such.ig#9.9.9"), null, null));
         fixture.workbench.suites().create(new Suite("broken", "broken", "R4", List.of("missing"), null, null));
 
         assertThatThrownBy(() -> generations.start(new StartGeneration("fake", "broken", null, new TargetSpec(

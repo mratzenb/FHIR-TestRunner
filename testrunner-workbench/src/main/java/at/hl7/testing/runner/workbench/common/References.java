@@ -3,6 +3,8 @@ package at.hl7.testing.runner.workbench.common;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -23,9 +25,9 @@ public final class References {
 
     /** The names of the environment variables a value refers to, in order. */
     @Nonnull
-    public static java.util.List<String> names(@Nonnull String value) {
+    public static List<String> names(@Nonnull String value) {
         Matcher matcher = REFERENCE.matcher(value);
-        java.util.List<String> names = new java.util.ArrayList<>();
+        List<String> names = new ArrayList<>();
         while (matcher.find()) {
             names.add(matcher.group(1));
         }

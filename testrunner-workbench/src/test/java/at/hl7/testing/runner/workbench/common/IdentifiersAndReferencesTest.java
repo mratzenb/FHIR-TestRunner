@@ -20,6 +20,19 @@ class IdentifiersAndReferencesTest {
     }
 
     @Test
+    void theReasonNamesWhatTheAuthorCallsIt() {
+        assertThat(Identifiers.problem("id", "a b"))
+                .contains("The id must be letters, digits, '.', '_' and '-' (at most 64 characters)");
+        assertThat(Identifiers.problem("name", null)).get().asString().startsWith("The name must be");
+        assertThat(Identifiers.problem("id", "local-hapi")).isEmpty();
+    }
+
+    @Test
+    void aNameOfAResourceIsMadeFromASlug() {
+        assertThat(Identifiers.pascalCase("patient--create-r4-")).isEqualTo("PatientCreateR4");
+    }
+
+    @Test
     void aSlugIsMadeFromAName() {
         assertThat(Identifiers.slug("My Local HAPI (R4)")).isEqualTo("my-local-hapi-r4");
         assertThat(Identifiers.slug("  ")).isEqualTo("entry");

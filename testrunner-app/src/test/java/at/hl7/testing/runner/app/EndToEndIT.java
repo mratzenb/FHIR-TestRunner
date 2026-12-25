@@ -13,6 +13,7 @@ import at.hl7.testing.runner.testsupport.FakeValidatorJar;
 import at.hl7.testing.runner.testsupport.FakeValidatorServer;
 import at.hl7.testing.runner.testsupport.InMemoryFhirServer;
 import at.hl7.testing.runner.testsupport.SampleData;
+import ca.uhn.fhir.context.FhirContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -21,12 +22,16 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 
+import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -247,7 +252,7 @@ class EndToEndIT {
 
         Path folder = run.reportFiles().get("testreport");
         assertThat(folder).isEqualTo(run.runDirectory().resolve("testreports"));
-        org.hl7.fhir.r4.model.TestReport r4 = ca.uhn.fhir.context.FhirContext.forR4Cached().newJsonParser()
+        org.hl7.fhir.r4.model.TestReport r4 = FhirContext.forR4Cached().newJsonParser()
                 .parseResource(org.hl7.fhir.r4.model.TestReport.class,
                         Files.readString(folder.resolve("TestReport-01_TestScript-testscript-patient-update-at-core.json")));
         assertThat(r4.getResult().toCode()).isEqualTo("pass");
@@ -257,7 +262,7 @@ class EndToEndIT {
         String detail = r4.getTestFirstRep().getActionFirstRep().getOperation().getDetail();
         assertThat(run.runDirectory().resolve(detail).resolve("request.http")).exists();
 
-        org.hl7.fhir.r5.model.TestReport r5 = ca.uhn.fhir.context.FhirContext.forR5Cached().newJsonParser()
+        org.hl7.fhir.r5.model.TestReport r5 = FhirContext.forR5Cached().newJsonParser()
                 .parseResource(org.hl7.fhir.r5.model.TestReport.class,
                         Files.readString(folder.resolve("TestReport-02_TestScript-testscript-patient-create-at-core.json")));
         assertThat(r5.getTestScript()).isEqualTo("https://fhir.hl7.at/core/r5/TestScript/testscript-patient-create-at-core");
@@ -547,7 +552,7 @@ class EndToEndIT {
 
         Path check;
         try (var folders = Files.list(dir.resolve("results"))) {
-            check = folders.collect(java.util.stream.Collectors.toList()).getFirst();
+            check = folders.collect(Collectors.toList()).getFirst();
         }
         assertThat(check.getFileName().toString()).startsWith("check_");
         assertThat(check.resolve("summary.txt")).content().contains("TestScripts:       9", "passed:          7",
@@ -594,10 +599,10 @@ class EndToEndIT {
     @Test
     void listPrintsWhatWouldRunAndSendsNothing() throws Exception {
         r4Server = InMemoryFhirServer.start("4.0.1");
-        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
-        java.io.PrintStream original = System.out;
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        PrintStream original = System.out;
         int exit;
-        System.setOut(new java.io.PrintStream(bytes, true, java.nio.charset.StandardCharsets.UTF_8));
+        System.setOut(new PrintStream(bytes, true, StandardCharsets.UTF_8));
         try {
             exit = exitCode(TestRunnerApplication.translate(new String[] {"--list", "--test=Register*",
                     "--testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
@@ -607,7 +612,7 @@ class EndToEndIT {
             System.setOut(original);
         }
 
-        String printed = bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+        String printed = bytes.toString(StandardCharsets.UTF_8);
         assertThat(exit).isEqualTo(RunCommand.EXIT_PASSED);
         assertThat(printed).contains("(FHIR R4) HL7® AT Core TestScript - Patient Create with StopOnFail – 1 of 2 tests",
                 "      RegisterNewPatient",
@@ -775,7 +780,7 @@ class EndToEndIT {
         assertThatThrownBy(() -> run("testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
                 "testrunner.packages.cache-dir=" + dir.resolve("empty-cache"),
                 "testrunner.suites[0].package-id=example.at.core#dev"))
-                .isInstanceOf(at.hl7.testing.runner.core.engine.ConfigurationException.class)
+                .isInstanceOf(ConfigurationException.class)
                 .hasMessageContaining("example.at.core#dev is not in the package cache");
         assertThat(r4Server.requests()).isEmpty();
     }

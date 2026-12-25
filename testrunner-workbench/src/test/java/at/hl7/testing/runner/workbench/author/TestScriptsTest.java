@@ -8,6 +8,7 @@ import at.hl7.testing.runner.workbench.validate.ValidationView;
 import at.hl7.testing.runner.workbench.workspace.IgEntry;
 import at.hl7.testing.runner.workbench.workspace.IgSource;
 import at.hl7.testing.runner.workbench.workspace.Suite;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -94,8 +95,8 @@ class TestScriptsTest {
         List<TestScriptEntry> entries = testScripts.list("s1");
 
         assertThat(entries).extracting(TestScriptEntry::file, TestScriptEntry::destinations).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("TestScript-one.json", List.of()),
-                org.assertj.core.groups.Tuple.tuple("TestScript-two.json", List.of(1, 2)));
+                Tuple.tuple("TestScript-one.json", List.of()),
+                Tuple.tuple("TestScript-two.json", List.of(1, 2)));
         assertThat(testScripts.check("s1", new CheckTestScript(null, Samples.twoServersTestScript("two"))).destinations())
                 .as("a check of a text says it too, as it is typed").containsExactly(1, 2);
     }

@@ -31,6 +31,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Clock;
+import java.util.Map;
 
 /**
  * The beans of the workbench: the services of {@code testrunner-workbench}, built from {@code workbench.*}. The services
@@ -73,7 +74,7 @@ class WorkbenchConfiguration {
     }
 
     private static GenerationSettings generation(WorkbenchProperties.Generation generation,
-                                                 java.util.Map<String, java.util.Map<String, String>> generators) {
+                                                 Map<String, Map<String, String>> generators) {
         return new GenerationSettings(generation == null ? null : generation.timeout(),
                 generation == null ? 0 : generation.maxArtifacts(),
                 generation == null ? 0 : generation.maxArtifactCharacters(), generators);

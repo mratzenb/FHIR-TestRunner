@@ -44,6 +44,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 /**
  * Builds the configuration of a run from the profiles of the workspace (ADR-0032): "the configuration of a run is built at its
@@ -233,7 +234,7 @@ final class RunConfigurations {
         FhirServerConfig runReal = defaultServer == null ? null : server(defaultServer, real, missing);
         FhirServerConfig runShown = defaultServer == null ? null : server(defaultServer, shown, new LinkedHashSet<>());
         if (!missing.isEmpty()) {
-            String who = used.values().stream().map(s -> "'" + s.id() + "'").collect(java.util.stream.Collectors.joining(", "));
+            String who = used.values().stream().map(s -> "'" + s.id() + "'").collect(Collectors.joining(", "));
             String them = missing.size() > 1 ? "them" : "it";
             problems.add("The environment variable" + (missing.size() > 1 ? "s " : " ") + String.join(", ", missing)
                     + (missing.size() > 1 ? " are" : " is") + " not set; the server profile" + (used.size() > 1 ? "s " : " ")
