@@ -4,6 +4,7 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.report.RunExchanges;
 import at.hl7.testing.runner.core.report.RunResult;
@@ -50,6 +51,7 @@ final class RunFolders {
     static final String EFFECTIVE_CONFIG = "effective-config.yml";
     static final String LOG = "testrunner.log";
 
+    private static final String OLDER_WARNING = "WARNING: ";
     private static final Pattern ID = Pattern.compile("(run|check)_\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}-\\d{3}");
     private static final DateTimeFormatter STAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS");
     private static final ObjectMapper JSON = new ObjectMapper();
@@ -171,17 +173,35 @@ final class RunFolders {
     }
 
     private static PhaseResult phase(JsonNode node) {
-        List<String> messages = new ArrayList<>();
-        node.path("messages").forEach(m -> messages.add(m.asText()));
         List<ActionResult> actions = new ArrayList<>();
         for (JsonNode action : node.path("actions")) {
             actions.add(new ActionResult(action.path("kind").asText(), action.path("description").asText(),
                     Outcome.valueOf(action.path("outcome").asText()), text(action, "message"), text(action, "requestId"),
                     action.path("warning").asBoolean()));
         }
+        List<PhaseMessage> messages = new ArrayList<>();
+        for (JsonNode message : node.path("messages")) {
+            if (message.isTextual()) {
+                olderMessage(message.asText(), actions).ifPresent(messages::add);
+            } else {
+                messages.add(new PhaseMessage(message.path("text").asText(), message.path("warning").asBoolean(),
+                        text(message, "requestId"), text(message, "fixture")));
+            }
+        }
         return new PhaseResult(PhaseKind.valueOf(node.path("kind").asText()), node.path("name").asText(),
                 Outcome.valueOf(node.path("outcome").asText()), Duration.ofMillis(node.path("durationMs").asLong()),
                 node.path("assertionCount").asInt(), actions, messages);
+    }
+
+    /**
+     * A message of a run made before messages had parts: a text, with a mark if it is a warning. The messages of the actions
+     * were among them; they are with their actions.
+     */
+    private static Optional<PhaseMessage> olderMessage(String line, List<ActionResult> actions) {
+        boolean warning = line.startsWith(OLDER_WARNING);
+        String text = warning ? line.substring(OLDER_WARNING.length()) : line;
+        return actions.stream().anyMatch(a -> text.equals(a.message())) ? Optional.empty()
+                : Optional.of(new PhaseMessage(text, warning, null, null));
     }
 
     @Nullable

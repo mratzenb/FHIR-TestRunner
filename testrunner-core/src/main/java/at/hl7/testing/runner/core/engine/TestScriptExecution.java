@@ -13,6 +13,7 @@ import at.hl7.testing.runner.core.model.TestScript;
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.source.LoadedTestScript;
 import org.slf4j.Logger;
@@ -155,7 +156,7 @@ final class TestScriptExecution {
         }
         log.warn("--- Setup skipped: {} lacks a required capability", servers.several() ? "a server" : "the server");
         PhaseRecorder phase = setupRecorder();
-        unmet.forEach(u -> phase.problem(Outcome.SKIP, u));
+        unmet.forEach(u -> phase.problem(Outcome.SKIP, PhaseMessage.of(u)));
         return finish(phase);
     }
 
@@ -165,12 +166,14 @@ final class TestScriptExecution {
         try {
             fixtures.register(testScript.fixtures(), loaded.fixtureResources());
             fixtures.autocreate(testScript.fixtures());
-        } catch (TestScriptException | FhirHttpClient.ExchangeFailedException e) {
-            phase.problem(Outcome.ERROR, "Fixture initialization failed: " + e.getMessage());
+        } catch (TestScriptException e) {
+            FixtureException fixture = e instanceof FixtureException f ? f : null;
+            phase.problem(Outcome.ERROR, new PhaseMessage("Fixture initialization failed: " + e.getMessage(), false,
+                    fixture == null ? null : fixture.requestId(), fixture == null ? null : fixture.fixtureId()));
             log.error("Fixture initialization failed: {}", e.getMessage());
             return finish(phase);
         } catch (RuntimeException e) {
-            phase.problem(Outcome.ERROR, "Fixture initialization failed: Unexpected error: " + e);
+            phase.problem(Outcome.ERROR, PhaseMessage.of("Fixture initialization failed: Unexpected error: " + e));
             log.error("Fixture initialization failed unexpectedly", e);
             return finish(phase);
         }
@@ -202,7 +205,7 @@ final class TestScriptExecution {
         log.info("--- Teardown");
         PhaseRecorder phase = new PhaseRecorder(PhaseKind.TEARDOWN, "Teardown", assertionCount(testScript.teardown()));
         runActions(testScript.teardown(), phase, false);
-        for (String problem : fixtures.autodelete(testScript.fixtures())) {
+        for (PhaseMessage problem : fixtures.autodelete(testScript.fixtures())) {
             phase.problem(Outcome.ERROR, problem);
         }
         return finish(phase);
@@ -218,7 +221,7 @@ final class TestScriptExecution {
             String stopped = stoppable ? deadline.reason() : null;
             if (stopped != null) {
                 log.error("{} '{}' stopped: {}", phase.kind().label(), phase.name(), stopped);
-                phase.problem(Outcome.ERROR, "Stopped before the next action: " + stopped);
+                phase.problem(Outcome.ERROR, PhaseMessage.of("Stopped before the next action: " + stopped));
                 return;
             }
             boolean stop = switch (action) {

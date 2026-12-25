@@ -6,6 +6,7 @@ import at.hl7.testing.runner.core.model.TestScript;
 import at.hl7.testing.runner.core.report.ActionFinished;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
 import at.hl7.testing.runner.core.report.TestScriptStarted;
@@ -160,8 +161,8 @@ final class TestScriptRunner {
     private TestScriptResult invalid(Scope scope, int index, LoadedTestScript loaded, Instant started,
                                      List<String> problems, List<String> unsupported) {
         problems.forEach(p -> log.error("{}", p));
-        List<String> messages = new ArrayList<>();
-        messages.add("TestScript is not valid: " + String.join("; ", problems));
+        List<PhaseMessage> messages = new ArrayList<>();
+        messages.add(PhaseMessage.of("TestScript is not valid: " + String.join("; ", problems)));
         messages.addAll(asWarnings(readWarnings(loaded)));
         messages.addAll(asWarnings(unsupported));
         List<PhaseResult> phases = new ArrayList<>();
@@ -195,7 +196,8 @@ final class TestScriptRunner {
         if (!servers.problems().isEmpty()) {
             servers.problems().forEach(p -> log.error("{}", p));
             return notExecuted(index, loaded, started, load(Outcome.ERROR, started,
-                    List.of("The servers of the TestScript are not configured: " + String.join("; ", servers.problems()))),
+                    List.of(PhaseMessage.of("The servers of the TestScript are not configured: "
+                            + String.join("; ", servers.problems())))),
                     "Skipped: the servers of the TestScript are not configured");
         }
         if (servers.servers().isEmpty()) {
@@ -255,7 +257,7 @@ final class TestScriptRunner {
     }
 
     /** The phase {@code Load} with this outcome. */
-    private PhaseResult load(Outcome outcome, Instant started, List<String> messages) {
+    private PhaseResult load(Outcome outcome, Instant started, List<PhaseMessage> messages) {
         return new PhaseResult(PhaseKind.LOAD, "Load", outcome, results.since(started), 0, List.of(), messages);
     }
 
@@ -264,8 +266,8 @@ final class TestScriptRunner {
         return loaded.readWarnings().stream().map(w -> "Ignored while reading the TestScript: " + w).toList();
     }
 
-    private static List<String> asWarnings(List<String> warnings) {
-        return warnings.stream().map(w -> "WARNING: " + w).toList();
+    private static List<PhaseMessage> asWarnings(List<String> warnings) {
+        return warnings.stream().map(PhaseMessage::warning).toList();
     }
 
     /** Writes the warnings to the log and returns them. */

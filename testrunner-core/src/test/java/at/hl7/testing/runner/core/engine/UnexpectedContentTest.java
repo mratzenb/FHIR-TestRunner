@@ -141,7 +141,7 @@ class UnexpectedContentTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(phase(result, "Setup").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "Setup").messages().getFirst()).startsWith("Fixture initialization failed: Unexpected error:");
+        assertThat(phase(result, "Setup").texts().getFirst()).startsWith("Fixture initialization failed: Unexpected error:");
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.SKIP);
         assertThat(server.requestLines()).containsExactly("POST /Patient", "DELETE /Patient/1");
     }
@@ -155,7 +155,7 @@ class UnexpectedContentTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(phase(result, "Teardown").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "Teardown").messages()).singleElement().asString()
+        assertThat(phase(result, "Teardown").texts()).singleElement().asString()
                 .startsWith("Autodelete of fixture 'org' failed: Unexpected error:");
         assertThat(server.requestLines()).endsWith("DELETE /Patient/1");
     }
@@ -174,7 +174,7 @@ class UnexpectedContentTest extends EngineTestBase {
                 .startsWith(PhaseKind.SETUP, PhaseKind.TEST).endsWith(PhaseKind.TEARDOWN);
         assertThat(phase(result, "Setup").outcome()).isEqualTo(Outcome.PASS);
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "t").messages()).singleElement().asString().contains(message);
+        assertThat(phase(result, "t").texts()).singleElement().asString().contains(message);
         assertThat(phase(result, "Teardown").outcome()).isEqualTo(Outcome.PASS);
         assertThat(server.requestLines()).contains("POST /Patient").endsWith("DELETE /Patient/1");
     }

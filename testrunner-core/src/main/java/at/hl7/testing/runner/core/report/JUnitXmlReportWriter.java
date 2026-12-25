@@ -85,7 +85,7 @@ public final class JUnitXmlReportWriter implements ReportWriter {
         xml.writeAttribute("classname", phase.kind().label());
         xml.writeAttribute("assertions", String.valueOf(phase.assertionCount()));
         xml.writeAttribute("time", seconds(phase.duration()));
-        List<String> messages = phase.messages();
+        List<String> messages = phase.texts();
         String first = messages.isEmpty() ? "" : messages.getFirst();
         String rest = String.join("\n", messages.size() > 1 ? messages.subList(1, messages.size()) : List.of());
         switch (phase.outcome()) {

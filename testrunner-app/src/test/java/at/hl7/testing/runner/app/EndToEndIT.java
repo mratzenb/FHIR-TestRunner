@@ -158,7 +158,7 @@ class EndToEndIT {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().messages().getFirst()).contains(
+        assertThat(result.phases().getFirst().texts().getFirst()).contains(
                 "Test 'Mistakes', action 1: variable 'patientId' reads 'created', which is not there yet, it is kept"
                         + " by Test 'Mistakes', action 4",
                 "Test 'Mistakes', action 2: Operator greaterThan cannot be used with contentType (allowed: contains,"
@@ -191,7 +191,7 @@ class EndToEndIT {
 
         List<String> one = new ArrayList<>(common);
         one.add("testrunner.select.tests[0]=Read");
-        assertThat(run(one.toArray(String[]::new)).testScripts().getFirst().phases().getFirst().messages().getFirst())
+        assertThat(run(one.toArray(String[]::new)).testScripts().getFirst().phases().getFirst().texts().getFirst())
                 .contains("Test 'Read', action 1: variable 'patientId' reads 'created', which is kept by Test 'Create',"
                         + " action 1, a test that is not selected (testrunner.select.tests); select that test too");
     }
@@ -286,7 +286,7 @@ class EndToEndIT {
 
         TestScriptResult negative = run.testScripts().getFirst();
         assertThat(negative.outcome()).isEqualTo(Outcome.FAIL);
-        assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
+        assertThat(phase(negative, "RejectNonConformantPatient").texts().getFirst())
                 .contains("Not conformant to https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient");
     }
 
@@ -312,7 +312,7 @@ class EndToEndIT {
 
             TestScriptResult negative = run.testScripts().getFirst();
             assertThat(negative.outcome()).isEqualTo(Outcome.FAIL);
-            assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
+            assertThat(phase(negative, "RejectNonConformantPatient").texts().getFirst())
                     .contains("Not conformant to https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient");
             assertThat(validator.validations()).as("the validator that was running validated").isNotEmpty();
             assertThat(validator.isRunning()).as("and keeps running").isTrue();
@@ -336,7 +336,7 @@ class EndToEndIT {
 
             TestScriptResult negative = run.testScripts().getFirst();
             assertThat(negative.outcome()).isEqualTo(Outcome.ERROR);
-            assertThat(phase(negative, "RejectNonConformantPatient").messages().getFirst())
+            assertThat(phase(negative, "RejectNonConformantPatient").texts().getFirst())
                     .contains("Not validated", "does not declare the IG " + suite.resolve("Profiles").toAbsolutePath());
             assertThat(validator.validations()).isEmpty();
         }
@@ -380,7 +380,7 @@ class EndToEndIT {
         // an R4 TestScript using the R5-only stopTestOnFail: read as R4, the element is ignored and reported
         TestScriptResult stop = script(run, "TestScript-testscript-stopTestOnFail.json");
         assertThat(stop.fhirVersion()).hasToString("R4");
-        assertThat(phase(stop, "Setup").messages()).anyMatch(m -> m.contains("unknown element 'stopTestOnFail'"));
+        assertThat(phase(stop, "Setup").texts()).anyMatch(m -> m.contains("unknown element 'stopTestOnFail'"));
         PhaseResult test02 = phase(stop, "Test02");
         assertThat(test02.outcome()).isEqualTo(Outcome.FAIL);
         assertThat(test02.actions()).as("without stopTestOnFail every assertion runs").hasSize(4);
@@ -388,14 +388,14 @@ class EndToEndIT {
         // an undeclared profile id fails every run, so it is reported before anything is sent
         TestScriptResult profile = script(run, "TestScript-testscript-validateProfile.json");
         assertThat(profile.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(profile.phases().getFirst().messages().getFirst())
+        assertThat(profile.phases().getFirst().texts().getFirst())
                 .contains("Test 'CheckProfileSupportFalseWarningFalse', action 1: validateProfileId 'test1234' is not"
                         + " declared in TestScript.profile (declared: [at-core-patient-profile])");
 
         // minimumId on JSON and XML, navigationLinks on a search result
         TestScriptResult minimum = script(run, "TestScript-testscript-minimumId-navigationLinks.json");
         assertThat(minimum.outcome()).isEqualTo(Outcome.PASS);
-        assertThat(phase(minimum, "MinimumId").messages()).singleElement().asString()
+        assertThat(phase(minimum, "MinimumId").texts()).singleElement().asString()
                 .startsWith("WARNING:").contains("does not contain everything of minimumId 'patient-create-xml'");
 
         TestScriptResult xml = script(run, "TestScript-testscript-patient-create-xml-expression.json");
@@ -406,7 +406,7 @@ class EndToEndIT {
         TestScriptResult delete = script(run, "TestScript-testscript-delete.json");
         assertThat(delete.fhirVersion()).hasToString("R5");
         assertThat(delete.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(delete.phases().getFirst().messages().getFirst())
+        assertThat(delete.phases().getFirst().texts().getFirst())
                 .contains("No Example Instance found for fixture 'fixture-patient-create'");
     }
 
@@ -431,7 +431,7 @@ class EndToEndIT {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.outcome()).isEqualTo(Outcome.SKIP);
-        assertThat(phase(result, "Setup").messages().getFirst())
+        assertThat(phase(result, "Setup").texts().getFirst())
                 .contains("does not support required capability 'Patient patch'", "no match for {code=patch}");
         assertThat(r4Server.requestLines()).containsExactly("GET /metadata");
         assertThat(run.reportFiles().get("junit")).content().contains("<skipped message=\"The server [REQ-0001]");
@@ -483,7 +483,7 @@ class EndToEndIT {
 
         assertThat(run.testScripts()).extracting(r -> r.fhirVersion() + " " + r.outcome())
                 .containsExactly("R4 ERROR", "R4 PASS", "R5 PASS");
-        assertThat(run.testScripts().getFirst().phases().getFirst().messages().getFirst())
+        assertThat(run.testScripts().getFirst().phases().getFirst().texts().getFirst())
                 .contains("Fixture 'patient' references the contained resource '#other'", "contained: [pat]");
         assertThat(r4Server.resource("Patient/1").path("name").get(0).path("family").asText()).isEqualTo("Contained");
         assertThat(r4Server.requestLines()).containsExactly("POST /Patient", "POST /Patient");
@@ -530,7 +530,7 @@ class EndToEndIT {
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.phases()).extracting(p -> p.name() + " " + p.outcome())
                 .containsExactly("Setup PASS", "Typed PASS", "Precision FAIL", "Teardown PASS");
-        assertThat(result.phases().get(2).messages().getFirst()).contains("Expected '2026-01-01', got "
+        assertThat(result.phases().get(2).texts().getFirst()).contains("Expected '2026-01-01', got "
                 + "'2026-01-01T10:00:00+01:00', but", "cannot be compared: only '2026-01-01T10:00:00+01:00' has an hour");
     }
 
@@ -701,7 +701,7 @@ class EndToEndIT {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.outcome()).as("checked, and the in-memory server has no patch").isEqualTo(Outcome.SKIP);
-        assertThat(phase(result, "Setup").messages().getFirst()).contains("no match for {code=patch}");
+        assertThat(phase(result, "Setup").texts().getFirst()).contains("no match for {code=patch}");
     }
 
     /**
@@ -798,7 +798,7 @@ class EndToEndIT {
                 "testrunner.suites[0].include[1]=TestScript-testscript-patient-update-at-core.json");
 
         assertThat(run.testScripts()).extracting(TestScriptResult::outcome).containsExactly(Outcome.ERROR, Outcome.PASS);
-        assertThat(run.testScripts().getFirst().phases().getFirst().messages().getFirst())
+        assertThat(run.testScripts().getFirst().phases().getFirst().texts().getFirst())
                 .contains("could not be determined");
     }
 
@@ -868,7 +868,7 @@ class EndToEndIT {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(result.phases()).flatExtracting(PhaseResult::messages)
+        assertThat(result.phases()).flatExtracting(PhaseResult::texts)
                 .anyMatch(((Predicate<String>) m -> m.contains("missing.jar")).and(m -> m.contains("does not exist")));
     }
 

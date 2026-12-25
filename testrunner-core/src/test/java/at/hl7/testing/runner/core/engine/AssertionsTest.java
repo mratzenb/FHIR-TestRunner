@@ -62,7 +62,7 @@ class AssertionsTest extends EngineTestBase {
         assertThat(t.outcome()).isEqualTo(Outcome.FAIL);
         assertThat(t.actions()).extracting(ActionResult::outcome)
                 .containsExactly(Outcome.PASS, Outcome.FAIL, Outcome.FAIL, Outcome.PASS);
-        assertThat(t.messages().getFirst()).contains("REQ-0001", "Expected '201', got '200'");
+        assertThat(t.texts().getFirst()).contains("REQ-0001", "Expected '201', got '200'");
     }
 
     @Test
@@ -86,7 +86,7 @@ class AssertionsTest extends EngineTestBase {
         PhaseResult t = phase(result, "t");
         assertThat(t.outcome()).isEqualTo(Outcome.PASS);
         assertThat(t.actions()).hasSize(3);
-        assertThat(t.messages()).anyMatch(m -> m.startsWith("WARNING:"));
+        assertThat(t.texts()).anyMatch(m -> m.startsWith("WARNING:"));
     }
 
     @Test
@@ -118,7 +118,7 @@ class AssertionsTest extends EngineTestBase {
         TestScriptResult result = runAfterCapabilities(check(new Check.RequestMethod("GET")));
 
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "t").messages().getFirst()).contains("requestMethod is not supported");
+        assertThat(phase(result, "t").texts().getFirst()).contains("requestMethod is not supported");
     }
 
     /** M1.3 of docs/wiki/review-2026-11.md: an error when it runs, as documented, and a warning before anything is sent. */
@@ -135,7 +135,7 @@ class AssertionsTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(phase(result, "Setup").outcome()).as("a warning, no error").isEqualTo(Outcome.PASS);
-        assertThat(phase(result, "Setup").messages()).containsExactly(
+        assertThat(phase(result, "Setup").texts()).containsExactly(
                 "WARNING: Test 'client', action 2: requestURL is not supported – it checks a request received by the"
                         + " system under test, and the runner sends every request itself; the assertion will be an"
                         + " error when it runs",
@@ -143,7 +143,7 @@ class AssertionsTest extends EngineTestBase {
                         + " assertion will be an error when it runs");
         assertThat(phase(result, "client").outcome()).isEqualTo(Outcome.ERROR);
         assertThat(phase(result, "human").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "human").messages().getFirst()).contains("manualEval is not supported");
+        assertThat(phase(result, "human").texts().getFirst()).contains("manualEval is not supported");
         assertThat(phase(result, "server").outcome()).as("the rest of the TestScript runs").isEqualTo(Outcome.PASS);
     }
 
@@ -173,7 +173,7 @@ class AssertionsTest extends EngineTestBase {
         PhaseResult t = phase(harness.runOne(), "t");
 
         assertThat(t.outcome()).isEqualTo(Outcome.FAIL);
-        assertThat(t.messages().getFirst()).contains("the response of REQ-0001 does not contain everything of"
+        assertThat(t.texts().getFirst()).contains("the response of REQ-0001 does not contain everything of"
                 + " minimumId 'minimum'", "Patient.name.family: expected 'Meier', found 'Bucher'",
                 "Patient.gender: missing, expected female");
     }
@@ -193,7 +193,7 @@ class AssertionsTest extends EngineTestBase {
 
         assertThat(t.actions()).extracting(ActionResult::outcome)
                 .containsExactly(Outcome.PASS, Outcome.PASS, Outcome.PASS, Outcome.PASS, Outcome.FAIL);
-        assertThat(t.messages().getFirst()).contains("navigationLinks needs a Bundle", "a CapabilityStatement");
+        assertThat(t.texts().getFirst()).contains("navigationLinks needs a Bundle", "a CapabilityStatement");
     }
 
     @Test
@@ -205,7 +205,7 @@ class AssertionsTest extends EngineTestBase {
 
         assertThat(t.actions()).extracting(ActionResult::outcome)
                 .containsExactly(Outcome.PASS, Outcome.PASS, Outcome.FAIL);
-        assertThat(t.messages().getFirst()).contains("missing: first, last, next");
+        assertThat(t.texts().getFirst()).contains("missing: first, last, next");
     }
 
     @Test
@@ -216,6 +216,6 @@ class AssertionsTest extends EngineTestBase {
         PhaseResult t = phase(harness.runOne(), "t");
 
         assertThat(t.outcome()).isEqualTo(Outcome.PASS);
-        assertThat(t.messages()).anyMatch(m -> m.contains("validation is disabled"));
+        assertThat(t.texts()).anyMatch(m -> m.contains("validation is disabled"));
     }
 }

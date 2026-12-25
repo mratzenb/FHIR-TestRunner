@@ -53,7 +53,7 @@ class CapabilitiesTest extends EngineTestBase {
         assertThat(result.phases()).extracting(PhaseResult::kind, PhaseResult::outcome).containsExactly(
                 tuple(PhaseKind.SETUP, Outcome.SKIP),
                 tuple(PhaseKind.TEST, Outcome.SKIP));
-        assertThat(phase(result, "Setup").messages().getFirst()).contains("REQ-0001",
+        assertThat(phase(result, "Setup").texts().getFirst()).contains("REQ-0001",
                 "'needs http://example.org/CapabilityStatement/needs'",
                 "CapabilityStatement.rest.resource.interaction[1]: no match for {code=delete}");
         assertThat(server.requestLines()).as("only the CapabilityStatement, no fixture").containsExactly("GET /metadata");
@@ -134,7 +134,7 @@ class CapabilitiesTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.outcome()).isEqualTo(Outcome.PASS);
-        assertThat(phase(result, "Setup").messages()).anyMatch(m -> m.startsWith("WARNING:")
+        assertThat(phase(result, "Setup").texts()).anyMatch(m -> m.startsWith("WARNING:")
                 && m.contains("not checked") && m.contains("not among the Example Instances"));
         assertThat(server.requestLines()).as("nothing to compare, so the server is not asked")
                 .containsExactly("GET /metadata");

@@ -2,6 +2,7 @@ package at.hl7.testing.runner.lab;
 
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
@@ -128,10 +129,8 @@ public final class LabResult {
                     text.append("          ").append(action.message().replace("\n", "\n          ")).append('\n');
                 }
             }
-            for (String message : phase.messages()) {
-                if (phase.actions().stream().noneMatch(a -> message.equals(a.message()))) {
-                    text.append("     ! ").append(message).append('\n');
-                }
+            for (PhaseMessage message : phase.messages()) {
+                text.append("     ! ").append(message.warning() ? "warning: " : "").append(message.text()).append('\n');
             }
         }
         List<Exchange> exchanges = exchanges();

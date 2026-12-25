@@ -45,7 +45,7 @@ flowchart BT
 | `ig` | Resolving FHIR packages the way a run does (cache, registry, CI builds, checksums) and describing an IG: version found, origin, checksum state, dependencies, FHIR versions, the profiles it defines | `ImplementationGuides`, `IgDescription`, `IgProfile`, `PackageResolver`, `ResolvedPackage`, `PackageDependency`, `Origin`, `ChecksumState` |
 | `evaluate` | What an expression or path makes of a body, as an assertion would evaluate it | `ExpressionEvaluator`, `Evaluation`, `EvaluatedValue`, `EvaluationKind` |
 | `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `RunContext`, `RunScheduler`, `TestScriptRunner`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `AssertionDecision`, `AssertionPreview`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
-| `report` | Results, the exchanges of a run folder, report writers and the events of a run | `Outcome`, `ActionResult`, `PhaseResult`, `TestScriptResult`, `RunResult`, `TestScriptStarted`, `ActionFinished`, `RunExchanges`, `ReportWriter` (port) and its implementations |
+| `report` | Results, the exchanges of a run folder, report writers and the events of a run | `Outcome`, `ActionResult`, `PhaseMessage`, `PhaseResult`, `TestScriptResult`, `RunResult`, `TestScriptStarted`, `ActionFinished`, `RunExchanges`, `ReportWriter` (port) and its implementations |
 
 ## The model
 

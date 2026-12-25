@@ -173,3 +173,8 @@ Added to P2's: `POST /runs/preview`, `/runs`, `/runs/{id}`, `/runs/{id}/cancel`,
 Runs and generations each had their own replay and subscriptions, and the two controllers the same code for server-sent events. A generation told its subscribers on the generator's thread, holding its lock, so a slow
 client held the generator back, and a cancel with it. `workbench.common.EventStream` is used by both now: the events are kept, and one thread per service hands them out in order without a lock. `ServerSentEvents` in the
 web module makes the response of either.
+
+## Update 2026-12: a message of a phase has parts
+`PhaseView.messages` was a list of texts: what concerns the phase, and a copy of what each action said. So the page *Runs* showed every failure twice and searched the texts for request ids to make buttons of them.
+A message is a `PhaseMessageView` now (text, warning, the request and the fixture it is about), as in the core (`report.PhaseMessage`), and what an action says is with the action only. `result.json` of an older run is
+still read.
