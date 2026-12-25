@@ -1,34 +1,29 @@
-# Run control and parallelism
+# Run control and parallelism in the code
 
-## Run control (ADR-0013)
+The settings and what a limit does: `docs/configuration.md` › Run control, ADR-0013, ADR-0008.
 
-`ExecutionConfig.timeout`, `testScriptTimeout` (both `Duration`, null = none, must be > 0) and `failFast` (default false).
-`RunControl` (public, one per run, `TestRunner.run(configuration, control)`; `run(configuration)` makes one; reuse ⇒
-`IllegalStateException`): `cancel(reason)` (public, first reason wins), `isCancelled()`; package-private `begin` (run
-deadline = start + timeout), `stopStarting` (fail-fast), `abortReason()` (cancel or run timeout), `startReason()` (abort or
-fail-fast), `applied`/`stopReason()` (logged "The run ended early: …"). `Deadline` (per execution, in `ExecutionEnvironment`)
-= `RunControl.abortReason()` or the TestScript's own deadline. Checked **between actions only**, nothing is interrupted – so
-every request needs an end of its own: `http.TimeLimitedHttp.send` limits the whole exchange (the JDK's `HttpRequest.timeout`
-ends with the headers; never use it alone); `TestScriptExecution.runActions(…, stoppable)` – teardown is `stoppable = false`.
-Messages: "Stopped before the next action: the TestScript timeout of 2m has passed", "Skipped: …", "Not started: fail-fast:
-TestScript 02_b ended with FAIL".
+## Run control
 
-**Reports always (M2.4).** `TestRunner.run(configuration, control)` → `start` in a `try/finally` that calls
-`control.finish()` (also on a `ConfigurationException`, so `awaitFinished` returns). `RunProgress` records found / started /
-finished TestScripts; `publish(run, progress, reason)` writes reports + `runFinished` **once** (`publishOnce`): at the end,
-after any `RuntimeException`/`Error` (logged, published, rethrown), or from `RunControl.reportNow()` (shutdown that cannot
-wait). A TestScript without a result: started ⇒ `error` "Did not end: <reason>", else `skip` "Not started: <reason>"
-(`TestScriptResults`). Listener calls go through `RunListeners.tell`: a throwing listener is logged, never stops the run. App: `RunCommand`
-(`ContextClosedEvent`) → `stop(control, testrunner.shutdown-grace)`. Tests: `RunControlTest` (uses `InMemoryFhirServer.delay`
-for the time limits and `beforeAnswer` + latches where the order of parallel TestScripts matters,
-`Harness.limits`/`control`/`failingOn`/`listener`), `RunCommandTest.stop…`, `ShutdownIT` (app in its own JVM, SIGTERM via
-`Process.destroy`).
+* `RunControl` (public, one per run, a second use is an `IllegalStateException`): `cancel(reason)` (the first reason wins),
+  `isCancelled()`, `awaitFinished`, `reportNow()`. Package-private: `begin` (deadline of the run), `stopStarting` (fail-fast),
+  `abortReason()` (cancel or run timeout), `startReason()` (that or fail-fast, asked by `RunScheduler` before each start),
+  `applied`/`stopReason()` (for the log).
+* `Deadline` (one per execution, in `ExecutionEnvironment`) = `RunControl.abortReason()` or the TestScript's own deadline.
+  `TestScriptExecution.runActions(…, stoppable)` asks it between actions; the teardown is `stoppable = false`.
+* Nothing is interrupted, so **every request needs an end of its own**: `http.TimeLimitedHttp.send` limits the whole exchange.
+  The JDK's `HttpRequest.timeout` ends with the headers; never use it alone.
+* **Reports always:** `TestRunner.run` and `check` call `start` in a `try/finally` with `control.finish()`, also after a
+  `ConfigurationException`, so that `awaitFinished` returns. `RunProgress` knows what was found, started and finished;
+  `publishOnce` writes the reports once, whoever asks first: the end, an exception (rethrown afterwards) or `reportNow()`.
+  `TestScriptResults` builds the result of a TestScript that did not start or did not end.
+* `RunListeners.tell` logs a listener that throws and goes on.
+* App: `RunCommand` cancels on `ContextClosedEvent` and waits for `testrunner.shutdown-grace`.
+* Tests: `RunControlTest` (`InMemoryFhirServer.delay` for the limits; `beforeAnswer` with latches where the order of parallel
+  TestScripts matters; `Harness.limits`/`control`/`failingOn`/`listener`), `RunCommandTest.stop…`, `ShutdownIT` (an own JVM,
+  SIGTERM).
 
-## Parallelism (ADR-0008)
+## Parallelism
 
-`execution.parallelism` (default 1) = TestScripts at once on a fixed pool of platform threads `testscript-N`; the
-actions of one TestScript always run in order on one thread. Shared: HTTP transport, request counter, validator,
-report list, `CapabilityCheck`. Results are reported in discovery order. TestScripts touching the same server data can
-interfere – that is why the default is 1. Remedies: `${testrunner.testScriptId}`/`uuid` in fixtures (data of their
-own), or `suites[n].parallel: false` (`SuiteConfig.parallel`): with parallelism > 1, `RunScheduler.runAll` runs those
-TestScripts one after the other first, then the rest in the pool.
+`RunScheduler.runAll`: with `parallelism` > 1 first the TestScripts of suites with `parallel: false`, one by one, then the others
+on a fixed pool of platform threads `testscript-N`. The actions of one TestScript stay on one thread. Shared between them, so
+thread-safe: HTTP transport, request counter, validator, report list, `CapabilityCheck`.

@@ -207,7 +207,7 @@ Taken over from the PoC (and its README/VALIDATION-NOTES), now encoded in one pl
 | An action can never be executed (operator the check does not allow, operation without method, URL or body) | `error` (phase `Load`), every problem listed | Nothing is sent |
 | Assertion the runner cannot evaluate (`requestMethod`, `requestURL`, operator `manualEval`) | warning on the Setup before anything is sent; `error` when it runs | Its phase stops; the other phases run |
 | Server lacks a required capability (`metadata.capability`) | `skip` (Setup and tests) | Only `GET [base]/metadata` is sent |
-| Required capability cannot be checked (CapabilityStatement not among the Example Instances) | warning on the Setup | TestScript runs |
+| Required capability cannot be checked (CapabilityStatement not among the Example Instances, or the server returns none) | warning on the Setup | TestScript runs |
 | No FHIR server configured | `skip` | — |
 | `validateProfileId` with validation disabled | `pass` + warning | Never silently `pass` |
 
@@ -232,7 +232,7 @@ testing specification – element and repetition order do not matter, more is al
 counterpart of its own; every difference is listed. Values compare as written in either encoding, so a JSON `100.0`
 matches an XML `value="100.0"`, but not `100` (FHIR decimals keep their precision). The narrative (`text.div`) is
 compared as text only within one encoding; a JSON fixture with narrative does not match an XML response. `navigationLinks = true` passes if the Bundle has a `first`,
-`last` and `next` link (the specification's definition), `false` if it lacks one of them.
+`last` and `next` link (the specification's definition), `false` if it lacks one of them; anything but a Bundle fails.
 
 Fixtures with `autocreate` are created in dependency order (references between fixtures are rewritten to the
 server-assigned ids); a cycle is an `error`. **Rewriting references is a convenience of this runner**, the TestScript
