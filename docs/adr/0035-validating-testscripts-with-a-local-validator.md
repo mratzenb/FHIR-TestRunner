@@ -6,7 +6,7 @@
 
 ## Context
 Before a run, the runner validates every TestScript against the base specification of its version
-(`validation.validate-test-scripts`, `TestRunner.validateTestScript`: `ProfileValidator.validate(ValidationRequest(original
+(`validation.validate-test-scripts`, `TestScriptRunner`: `ProfileValidator.validate(ValidationRequest(original
 body, version, no profile, suite's profiles folder and IGs))`). The validators are **managed by the runner**: one process per
 validation, or a long-running server on a free port of `127.0.0.1` per FHIR version, profiles folder and IGs, started lazily
 and stopped with the application. A server is started for one version and one set of IGs (`-version`, `-ig`, `-tx` are

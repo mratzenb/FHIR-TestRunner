@@ -44,7 +44,7 @@ the capability check, all differences listed), `NavigationLinks` (Bundle has `fi
 **Not supported, reported as `error` when they run**: `RequestMethod`, `RequestUrl` (would test a client; the runner
 is the client), operator `manualEval`. `ActionRules.supported(check)` (sealed switch) and
 `ActionRules.unsupported(assertion)` (the reason, or `null`) decide; `AssertionEvaluator.evaluate` throws that
-reason first. Before anything is sent, `TestScriptChecks.unsupportedWarnings` (in `TestRunner.execute`, logged
+reason first. Before anything is sent, `TestScriptChecks.unsupportedWarnings` (in `TestScriptRunner`, logged
 WARN) turns each into a **warning on the Setup**, `Test 'x', action 2: requestURL is not supported – …; the
 assertion will be an error when it runs` (decision M1.3: no `Load` error, the rest of the TestScript runs). With
 `Load` problems the warnings follow them in the `Load` phase. `ActionRules.problems` skips the operator check of an

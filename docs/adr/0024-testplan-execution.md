@@ -4,7 +4,7 @@
 there.
 
 ## Context
-The engine's unit of work is a TestScript: `TestScriptSource` → `runOne` → `TestScriptResult`. The index of that
+The engine's unit of work is a TestScript: `TestScriptSource` → `TestScriptRunner.run` → `TestScriptResult`. The index of that
 execution is the log label (MDC `testScript`), the communication folder, the TestReport file and the JUnit suite.
 `RunScheduler` runs a flat list, in parallel across TestScripts, never within one (ADR-0008); `RunControl`,
 fail-fast and the reports-always rule (ADR-0013) are defined over that list. A5 of the [next steps](../wiki/next-steps.md)
@@ -16,7 +16,7 @@ TestScript (narrative, another language, an unresolved source), and dependencies
 ## Decision
 * **Expansion.** After loading, a plan becomes an ordered list of *members*: for each case (by `sequence`, ties and
   missing values in declaration order), for each run of it, the resolved `TestScriptSource`, or the reason there is none.
-  `runOne` is **not changed**: it receives a member's `TestScriptSource` and does what it does today – load, checks,
+  `TestScriptRunner.run` is **not changed**: it receives a member's `TestScriptSource` and does what it does today – load, checks,
   execute – so every engine rule (phases, outcomes, fixtures, capabilities, destinations, run control) applies to the
   TestScripts of a plan without a line of plan-specific code.
 * **A run unit is a TestScript or a plan.** `RunScheduler` schedules units: stand-alone TestScripts and plans run in
@@ -34,7 +34,7 @@ TestScript (narrative, another language, an unresolved source), and dependencies
 * **Outcome of a plan** is the combination of its cases, `error > fail > skip > pass`. A case's outcome is the combination
   of its TestScripts'. `exitCriteria` is text and does not change an outcome.
 * **Run control.** Run timeout, cancel and fail-fast end a plan like they end a run: the TestScript running finishes
-  (nothing is interrupted), the remaining members are `skip` "Not started: …" (`TestRunner.notRun`), the plan says so.
+  (nothing is interrupted), the remaining members are `skip` "Not started: …" (`TestScriptResults.notStarted`), the plan says so.
   A plan that did not finish when reports are forced (Ctrl-C) is `error` "Did not end", one not started `skip`.
 * **Dependencies in a second step.** `dependency.predecessor` of plan and case is resolved among the suite's plans (by
   `TestPlan/<id>` or canonical); the predecessor runs first; a dependent whose predecessor did not `pass` is `skip`
