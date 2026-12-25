@@ -95,6 +95,7 @@ The MDC key `testScript` (`TestRunner.MDC_TEST_SCRIPT`) = `<NN>_<file base name>
 | Required capability not checkable (statement not in Example Instances, no CapabilityStatement from server) | warning on Setup | TestScript runs |
 | Content the version ignores (detection warnings, e.g. R5-only element in R4) | warning on the `Setup` phase (always present) | outcome unchanged |
 | Assertion the runner cannot evaluate (`requestMethod`, `requestURL`, `manualEval`) | warning on the Setup before the run, `error` when it runs | its phase stops |
+| `requestHeader` or configured header the HTTP client sets itself (`JdkHttpTransport.isSetByClient`: `Host`, …) | warning on the Setup before the run | sent without it, not in the log either |
 | No FHIR server configured | `skip` | – |
 | `execution.test-script-timeout` passed, run `timeout` passed or run cancelled (`Deadline.reason()`, asked before every setup/test action) | current phase `error` "Stopped before the next action: …", remaining tests `skip` | teardown + autodelete still run (never stopped); a running request is not interrupted |
 | Run stopped (timeout, `RunControl.cancel`) or `fail-fast` after a `fail`/`error` – TestScript not started yet | `skip`, phase `Load` "Not started: …" (`TestRunner.notRun`) | `RunScheduler` asks `RunControl.startReason()` before each start; fail-fast lets running ones finish |
@@ -117,6 +118,8 @@ and wrong", `TestScriptException` for "cannot be evaluated".
   for POST/PUT/PATCH except search/operation/capabilities, enough for a URL (`url`, or `params` + resource for
   read/vread/update/delete/patch, or type with fixed URL/`targetId`/`resource`/`sourceId`). Checked before the run
   (`TestScriptChecks` ⇒ Load error, nothing sent) and again in `RequestFactory.create`.
+* Headers: a `requestHeader` replaces the derived `Accept`/`Content-Type` (names without case); a repeated one is sent with
+  each value.
 * `update` to an instance URL `[base]/[type]/[id]` (type = the body's resource type) sets the body's id to `[id]`;
   any other URL, e.g. a conditional update `[base]/[type]?[search]`, sends the body unchanged (`instanceId`).
 * Every text value of an operation or assertion may contain `${variable}` (`withValues`), as in the PoC.

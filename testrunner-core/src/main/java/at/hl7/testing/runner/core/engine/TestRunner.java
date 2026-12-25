@@ -530,8 +530,12 @@ public final class TestRunner {
 
         List<String> orderWarnings = TestScriptChecks.orderWarnings(testScript, loaded.fixtureResources());
         orderWarnings.forEach(w -> log.warn("{}", w));
+        List<String> headerWarnings = servers.servers().values().stream()
+                .flatMap(server -> TestScriptChecks.headerWarnings(server).stream()).distinct().toList();
+        headerWarnings.forEach(w -> log.warn("{}", w));
         List<String> warnings = new ArrayList<>(unsupported);
         warnings.addAll(orderWarnings);
+        warnings.addAll(headerWarnings);
         Duration testScriptTimeout = run.configuration().execution().testScriptTimeout();
         Deadline deadline = new Deadline(control, clock, testScriptTimeout == null ? null : started.plus(testScriptTimeout),
                 "the TestScript timeout of " + (testScriptTimeout == null ? "" : RunControl.describe(testScriptTimeout))

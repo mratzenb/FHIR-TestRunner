@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.core.engine;
 
 import at.hl7.testing.runner.core.model.Check;
+import at.hl7.testing.runner.core.model.RequestHeader;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
 import at.hl7.testing.runner.core.report.PhaseResult;
@@ -88,6 +89,16 @@ class CheckModeTest extends EngineTestBase {
                 order -> assertThat(order).startsWith("WARNING: Test 't', action 1 sends fixture 'patient', which"
                         + " references Organization/org-1 – but fixture 'organization' is only created by Test 't',"
                         + " action 2"));
+    }
+
+    @Test
+    void aRequestHeaderThatIsNotSentIsAWarningToo() {
+        harness.add("ts", script().test(test("t", Scripts.withHeaders(op("capabilities"),
+                new RequestHeader("Content-Length", "1")))).build());
+
+        assertThat(harness.check().testScripts().getFirst().phases().getFirst().messages()).containsExactly(
+                "WARNING: Test 't', action 1: requestHeader 'Content-Length' is not sent; the HTTP client sets this"
+                        + " header itself");
     }
 
     @Test

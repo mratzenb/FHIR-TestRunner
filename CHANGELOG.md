@@ -217,6 +217,11 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Request headers of a TestScript are sent as written.** `requestHeader` `accept: text/plain` replaces the `Accept` of the
+  operation (both were sent, because the names were compared with their case), and a repeated `requestHeader` is sent with each
+  of its values (only the last one was). A header the HTTP client sets itself, e.g. `Host` – of a TestScript or of
+  `fhir-server.headers` – was dropped without a word and shown in `request.http`; now it is a warning before anything is sent,
+  and the log shows only what was sent.
 * **A configuration that cannot be read gave exit code 1**, which says that a test failed. A missing or broken `--config` file
   and a value of the wrong type give 2 now, as documented. Timeouts that are not positive and URLs that are not http(s) with a
   host (`base-url: localhost:8080/fhir`) are reported with the other problems before the run, not as an error of every request.

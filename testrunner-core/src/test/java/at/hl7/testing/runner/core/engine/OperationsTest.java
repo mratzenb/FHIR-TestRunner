@@ -1,12 +1,18 @@
 package at.hl7.testing.runner.core.engine;
 
+import at.hl7.testing.runner.core.config.FhirServerConfig;
 import at.hl7.testing.runner.core.model.RequestHeader;
 import at.hl7.testing.runner.core.model.VariableDefinition;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseResult;
+import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
 import at.hl7.testing.runner.testsupport.InMemoryFhirServer;
 import org.junit.jupiter.api.Test;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
 
 import static at.hl7.testing.runner.core.engine.Scripts.noEncoding;
 import static at.hl7.testing.runner.core.engine.Scripts.op;
@@ -98,6 +104,55 @@ class OperationsTest extends EngineTestBase {
 
         assertThat(server.requests().getFirst().header("Prefer")).isEqualTo("return=minimal");
         assertThat(server.requests().getFirst().header("Accept")).isEqualTo("application/fhir+json");
+    }
+
+    /** Names of headers have no case. */
+    @Test
+    void aRequestHeaderReplacesTheOneOfTheOperation() {
+        harness.resource("patient", PATIENT).add("ts", script().fixture("patient", false, false).test(test("t",
+                Scripts.withHeaders(op("create", "Patient", "patient", null, null, null), new RequestHeader("accept", "text/plain"),
+                        new RequestHeader("content-type", "application/json")))).build());
+
+        harness.runOne();
+
+        assertThat(received("Accept")).containsExactly("text/plain");
+        assertThat(received("Content-Type")).containsExactly("application/json");
+    }
+
+    @Test
+    void aRepeatedRequestHeaderIsSentWithEachOfItsValues() {
+        harness.add("ts", script().test(test("t", Scripts.withHeaders(op("search", "Patient", null, null, null, null),
+                new RequestHeader("Prefer", "handling=strict"), new RequestHeader("Prefer", "respond-async")))).build());
+
+        harness.runOne();
+
+        assertThat(received("Prefer")).containsExactly("handling=strict", "respond-async");
+    }
+
+    @Test
+    void aHeaderTheHttpClientSetsItselfIsAWarningAndNotInTheLog() throws Exception {
+        harness.destination(1, new FhirServerConfig(URI.create(server.baseUrl()), Map.of("Connection", "close"), null))
+                .add("ts", script().test(test("t", Scripts.withHeaders(op("search", "Patient", null, null, null, null),
+                        new RequestHeader("host", "other.example"), new RequestHeader("Prefer", "handling=strict")),
+                        responseCode("200"))).build());
+
+        RunResult run = harness.run();
+
+        TestScriptResult result = run.testScripts().getFirst();
+        assertThat(result.outcome()).isEqualTo(Outcome.PASS);
+        assertThat(phase(result, "Setup").messages()).containsExactlyInAnyOrder(
+                "WARNING: Test 't', action 1: requestHeader 'host' is not sent; the HTTP client sets this header itself",
+                "WARNING: The header 'Connection' configured for " + server.baseUrl()
+                        + " is not sent; the HTTP client sets this header itself");
+        assertThat(received("Host")).as("the one of the server").singleElement().asString().startsWith("127.0.0.1");
+        assertThat(run.runDirectory().resolve("communication/01_ts/REQ-0001_GET_Patient/request.http")).content()
+                .contains("Prefer: handling=strict").doesNotContainIgnoringCase("host:").doesNotContain("Connection");
+    }
+
+    /** Every value of a header the server received first, however its name is written. */
+    private List<String> received(String name) {
+        return server.requests().getFirst().headers().entrySet().stream().filter(e -> e.getKey().equalsIgnoreCase(name))
+                .flatMap(e -> e.getValue().stream()).toList();
     }
 
     @Test

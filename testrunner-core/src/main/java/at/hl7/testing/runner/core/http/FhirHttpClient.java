@@ -31,7 +31,8 @@ public final class FhirHttpClient {
      * @param transport        sends the requests
      * @param requestCounter   the run's request counter
      * @param communicationLog where the exchanges are written
-     * @param defaultHeaders   headers added to every request unless the request sets them itself
+     * @param defaultHeaders   headers added to every request unless the request sets them itself; those only the HTTP
+     *                         client may set ({@link JdkHttpTransport#isSetByClient}) are left out
      * @param accessTokens     the OAuth2 access token sent as {@code Authorization: Bearer} unless the request sets an
      *                         {@code Authorization} header itself; {@code null} for none
      */
@@ -81,7 +82,8 @@ public final class FhirHttpClient {
     private FhirRequest withDefaultHeaders(FhirRequest request) {
         HttpHeaders headers = request.headers();
         for (var field : defaultHeaders.asMap().entrySet()) {
-            if (!headers.contains(field.getKey()) && !field.getValue().isEmpty()) {
+            if (!headers.contains(field.getKey()) && !field.getValue().isEmpty()
+                    && !JdkHttpTransport.isSetByClient(field.getKey())) {
                 headers = headers.with(field.getKey(), field.getValue().getFirst());
             }
         }

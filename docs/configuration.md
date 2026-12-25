@@ -54,7 +54,8 @@ environment variable `VALIDATOR_JAR`; like the defaults they use the validator s
 testrunner:
   fhir-server:
     base-url: http://localhost:8080/fhir   # without it every TestScript is skipped
-    headers:                               # added to every request (unless the TestScript sets the header)
+    headers:                               # added to every request (unless the TestScript sets the header); not Host
+                                           # and others the HTTP client sets itself: those give a warning
       Authorization: Bearer ${FHIR_TOKEN}
     oauth2:                                # instead of a fixed Authorization header: a token per run, see below
       token-url: https://auth.example.org/token
