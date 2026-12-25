@@ -1,7 +1,9 @@
 package at.hl7.testing.runner.core.engine;
 
+import at.hl7.testing.runner.core.config.FhirServerConfig;
 import at.hl7.testing.runner.core.config.ReferenceRewriting;
 import at.hl7.testing.runner.core.content.ResourceContent;
+import at.hl7.testing.runner.core.http.JdkHttpTransport;
 import at.hl7.testing.runner.core.model.Action;
 import at.hl7.testing.runner.core.model.Assertion;
 import at.hl7.testing.runner.core.model.Body;
@@ -11,6 +13,7 @@ import at.hl7.testing.runner.core.model.Destination;
 import at.hl7.testing.runner.core.model.FixtureDefinition;
 import at.hl7.testing.runner.core.model.Operation;
 import at.hl7.testing.runner.core.model.ProfileDeclaration;
+import at.hl7.testing.runner.core.model.RequestHeader;
 import at.hl7.testing.runner.core.model.TestDefinition;
 import at.hl7.testing.runner.core.model.TestScript;
 import at.hl7.testing.runner.core.model.VariableDefinition;
@@ -34,6 +37,8 @@ import java.util.stream.Stream;
  * before a fixture is created on the server.
  */
 final class TestScriptChecks {
+
+    private static final String NOT_SENT = " is not sent; the HTTP client sets this header itself";
 
     private TestScriptChecks() {
     }
@@ -443,7 +448,9 @@ final class TestScriptChecks {
      * data. No {@code Load} error: the rest of the TestScript can still run, and a TestScript written for a test
      * engine that supports them stays usable here.
      *
-     * @return a description of every such assertion, naming its place
+     * <p>Also about request headers that are not sent, because the HTTP client sets them itself.
+     *
+     * @return a description of every such assertion and request header, naming its place
      */
     static List<String> unsupportedWarnings(TestScript testScript) {
         List<String> warnings = new ArrayList<>();
@@ -454,8 +461,19 @@ final class TestScriptChecks {
                     warnings.add(step.where() + ": " + reason + "; the assertion will be an error when it runs");
                 }
             }
+            if (step.action() instanceof Operation operation) {
+                operation.requestHeaders().stream().map(RequestHeader::field).filter(JdkHttpTransport::isSetByClient)
+                        .forEach(field -> warnings.add(step.where() + ": requestHeader '" + field + "'" + NOT_SENT));
+            }
         }
         return warnings;
+    }
+
+    /** Warnings about the headers configured for a server that are not sent, because the HTTP client sets them itself. */
+    static List<String> headerWarnings(FhirServerConfig server) {
+        return server.headers().keySet().stream().filter(JdkHttpTransport::isSetByClient).sorted()
+                .map(name -> "The header '" + name + "' configured for " + server.base().orElse("no server") + NOT_SENT)
+                .toList();
     }
 
     /**

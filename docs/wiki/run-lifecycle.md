@@ -171,7 +171,11 @@ Assertions the runner cannot evaluate get a **warning**, not an error:
 | `requestMethod`, `requestURL` | `Test 'client', action 2: requestURL is not supported – it checks a request received by the system under test, and the runner sends every request itself; the assertion will be an error when it runs` |
 | operator `manualEval` | `Test 'human', action 2: Operator manualEval is not supported – it needs a human tester; …` |
 
-They stay an `error` when they run, as the outcome rules say. The warning only makes them visible before the setup
+So does a `requestHeader`, or a header of `fhir-server.headers`, that the HTTP client sets itself (`Connection`,
+`Content-Length`, `Expect`, `Host`, `Upgrade`): `Test 't', action 1: requestHeader 'Host' is not sent; the HTTP client sets this
+header itself`. The request is sent without it.
+
+The assertions stay an `error` when they run, as the outcome rules say. The warning only makes them visible before the setup
 changes data on the server. The rest of the TestScript still runs. If the TestScript also has problems, the
 warnings are listed after them in the `Load` phase.
 

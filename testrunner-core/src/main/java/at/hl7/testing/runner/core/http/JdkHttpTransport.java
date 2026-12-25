@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -16,8 +17,7 @@ import java.util.Set;
  */
 public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
 
-    /** Headers the JDK client sets itself and refuses to take from the caller. */
-    private static final Set<String> RESTRICTED = Set.of("connection", "content-length", "expect", "host", "upgrade");
+    private static final Set<String> SET_BY_CLIENT = Set.of("connection", "content-length", "expect", "host", "upgrade");
 
     private final HttpClient client;
     private final HttpConfig config;
@@ -32,6 +32,14 @@ public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
         this.client = builder.build();
     }
 
+    /**
+     * Whether the JDK client sets the header {@code name} itself and refuses to take it from the caller, e.g.
+     * {@code Host}. The runner does not send such a header of a TestScript or a configuration, and says so.
+     */
+    public static boolean isSetByClient(@Nonnull String name) {
+        return SET_BY_CLIENT.contains(name.toLowerCase(Locale.ROOT));
+    }
+
     @Override
     @Nonnull
     public FhirResponse send(@Nonnull FhirRequest request) throws IOException {
@@ -41,7 +49,7 @@ public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
         HttpRequest.Builder builder = HttpRequest.newBuilder(request.uri())
                 .method(request.method().name(), body);
         request.headers().asMap().forEach((name, values) -> {
-            if (!RESTRICTED.contains(name.toLowerCase(java.util.Locale.ROOT))) {
+            if (!isSetByClient(name)) {
                 values.forEach(value -> builder.header(name, value));
             }
         });

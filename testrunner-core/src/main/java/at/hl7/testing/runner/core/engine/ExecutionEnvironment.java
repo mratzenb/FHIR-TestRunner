@@ -20,7 +20,8 @@ import java.util.Map;
  * @param rewriting    which references in fixture resources are rewritten to the ids the server assigned
  * @param warnings     what the checks before sending found worth a warning, put on the Setup: assertions the
  *                     runner cannot evaluate ({@link TestScriptChecks#unsupportedWarnings}), fixtures sent before a
- *                     fixture they reference is created ({@link TestScriptChecks#orderWarnings})
+ *                     fixture they reference is created ({@link TestScriptChecks#orderWarnings}), headers that are
+ *                     not sent
  * @param deadline     when the execution must stop: the run was stopped, or the TestScript timeout has passed
  * @param actions      told about every action that ended, for the run's listeners
  */
