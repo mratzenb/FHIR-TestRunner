@@ -160,10 +160,5 @@ public final class AssertionPreview {
      */
     public record Verdict(@Nonnull Outcome outcome, @Nonnull String description, @Nullable String message,
                           boolean warning, @Nullable String requestId) {
-
-        /** Whether the assertion holds: it passes, with or without a warning. */
-        public boolean passes() {
-            return outcome == Outcome.PASS;
-        }
     }
 }

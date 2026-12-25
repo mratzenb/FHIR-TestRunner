@@ -71,8 +71,7 @@ class RunExchangesTest {
     void aRunWithoutACommunicationLogHasNoExchanges() {
         RunExchanges exchanges = RunExchanges.of(run);
 
-        assertThat(exchanges.isEmpty()).isTrue();
         assertThat(exchanges.folders()).isEmpty();
-        assertThat(RunExchanges.of(run.resolve("no-such-run")).isEmpty()).isTrue();
+        assertThat(RunExchanges.of(run.resolve("no-such-run")).folders()).isEmpty();
     }
 }

@@ -203,7 +203,8 @@ final class Harness {
                     null, null, null, null, false, null, null));
         }
         suites.add(SuiteConfig.of(dir.resolve("suite"), "R4").withFhirServers(fhirServers));
-        RunConfiguration configuration = new RunConfiguration(FhirServerConfig.of(fhirBase).withOAuth2(oauth2), suites,
+        RunConfiguration configuration = new RunConfiguration(
+                new FhirServerConfig(FhirServerConfig.of(fhirBase).baseUrl(), Map.of(), oauth2), suites,
                 HttpConfig.defaults(),
                 new ExecutionConfig(parallelism, rewriting, timeout, testScriptTimeout, failFast),
                 validateTestScripts ? ValidationConfig.defaults() : ValidationConfig.disabled(),

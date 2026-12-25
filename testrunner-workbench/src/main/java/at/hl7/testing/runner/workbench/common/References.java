@@ -1,7 +1,6 @@
 package at.hl7.testing.runner.workbench.common;
 
 import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -70,12 +69,5 @@ public final class References {
         }
         matcher.appendTail(resolved);
         return resolved.toString();
-    }
-
-    /** {@code resolve} for a value that may be absent. */
-    @Nullable
-    public static String resolveOrNull(@Nullable String value, @Nonnull Function<String, String> environment,
-                                       @Nonnull Set<String> missing) {
-        return value == null ? null : resolve(value, environment, missing);
     }
 }

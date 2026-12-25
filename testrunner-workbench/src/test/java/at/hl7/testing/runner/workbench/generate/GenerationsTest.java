@@ -263,7 +263,7 @@ class GenerationsTest {
         assertThat(cancelled.state()).isEqualTo("cancelled");
         assertThat(await(slow.id()).draftId()).isNull();
         assertThat(await(generations.start(fake(Map.of())).id()).state()).isEqualTo("finished");
-        assertThat(fixture.workbench.drafts().list()).as("only the second made a draft").hasSize(1);
+        assertThat(fixture.workbench.drafts().list(null)).as("only the second made a draft").hasSize(1);
     }
 
     @Test
@@ -282,7 +282,7 @@ class GenerationsTest {
 
         assertThat(ended.state()).isEqualTo("failed");
         assertThat(ended.error()).contains("did not finish within 0 s").contains("workbench.generation.timeout");
-        assertThat(fixture.workbench.drafts().list()).isEmpty();
+        assertThat(fixture.workbench.drafts().list(null)).isEmpty();
     }
 
     @Test
@@ -299,7 +299,7 @@ class GenerationsTest {
         assertThat(ignored.state()).isEqualTo("failed");
         assertThat(ignored.error()).contains("The result has 3 artifacts, more than the limit of 2")
                 .contains("it was thrown away");
-        assertThat(fixture.workbench.drafts().list()).isEmpty();
+        assertThat(fixture.workbench.drafts().list(null)).isEmpty();
     }
 
     @Test
@@ -371,7 +371,7 @@ class GenerationsTest {
 
         assertThat(ended.state()).isEqualTo("failed");
         assertThat(ended.error()).contains("contains the value of a credential").doesNotContain("s3cr3t");
-        assertThat(fixture.workbench.drafts().list()).isEmpty();
+        assertThat(fixture.workbench.drafts().list(null)).isEmpty();
     }
 
     // ---- from an exchange, end to end

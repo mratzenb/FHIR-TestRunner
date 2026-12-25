@@ -73,9 +73,4 @@ final class Servers {
         }
         return endpoint;
     }
-
-    /** The base URL of each server, in index order. */
-    List<String> bases() {
-        return endpoints.values().stream().map(Endpoint::base).toList();
-    }
 }
