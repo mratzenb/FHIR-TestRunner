@@ -32,6 +32,7 @@ top of it. Load the skill `testrunner-overview` first: it says where things are 
 **Documentation**
 
 * A change of behaviour changes the page in `docs/`, the ADR, the matching skill and the `CHANGELOG.md` in the same commit.
-* `docs/` explains, a skill says what is needed to work here and links to `docs/` for the rest.
+* `docs/` explains, a skill says what is needed to work here and links to `docs/` for the rest. A `SKILL.md` has at most
+  10,000 characters and is about what every task of its topic needs; the rest is in `references/` next to it, linked from the skill.
 * Do not write down what changes by itself: numbers of tests, times, versions. Name the place that has them. No paths of one
-  machine. (`DocumentationTest` checks links, names, paths and versions.)
+  machine. (`DocumentationTest` checks links, names, paths, versions and the size of a skill.)
