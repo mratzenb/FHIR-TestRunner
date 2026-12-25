@@ -3,6 +3,7 @@ package at.hl7.testing.runner.workbench.generate;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.workbench.author.SuiteFiles;
+import at.hl7.testing.runner.workbench.common.EventStream;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.explore.Explorer;
 import at.hl7.testing.runner.workbench.generator.Artifact;
@@ -74,6 +75,7 @@ public final class Generations implements AutoCloseable {
         thread.setDaemon(true);
         return thread;
     });
+    private final EventStream.Dispatcher dispatcher = new EventStream.Dispatcher("workbench-generation-events");
     private final ScheduledExecutorService watchdog = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "workbench-generation-watchdog");
         thread.setDaemon(true);
@@ -155,7 +157,7 @@ public final class Generations implements AutoCloseable {
                 }
                 runs.remove(oldest.id);
             }
-            run.emit("generation-started", "Started " + info.label() + " for " + description, null, null);
+            run.emit(GenerationEvent.STARTED, "Started " + info.label() + " for " + description, null, null);
             run.future = executor.submit(() -> execute(run, generator, info, request, start.suite(), version, options,
                     start.seed(), description));
             watchdog.schedule(() -> timeout(run), settings.timeout().toMillis(), TimeUnit.MILLISECONDS);
@@ -198,19 +200,11 @@ public final class Generations implements AutoCloseable {
      *
      * @param afterSequence the last event the client has, 0 for all
      * @return what ends the subscription; closing it stops the events
+     * @throws WorkbenchException {@code not-found}
      */
     @Nonnull
     public AutoCloseable subscribe(@Nonnull String id, long afterSequence, @Nonnull Consumer<GenerationEvent> listener) {
-        Run run = require(id);
-        synchronized (run) {
-            run.events.stream().filter(e -> e.sequence() > afterSequence).forEach(listener);
-            run.listeners.add(listener);
-        }
-        return () -> {
-            synchronized (run) {
-                run.listeners.remove(listener);
-            }
-        };
+        return require(id).events.subscribe(afterSequence, listener);
     }
 
     @Override
@@ -225,6 +219,7 @@ public final class Generations implements AutoCloseable {
         }
         executor.shutdownNow();
         watchdog.shutdownNow();
+        dispatcher.close();
     }
 
     // ---- the work
@@ -431,8 +426,7 @@ public final class Generations implements AutoCloseable {
         final String generator;
         final String suite;
         final String startedAt;
-        final List<GenerationEvent> events = new ArrayList<>();
-        final List<Consumer<GenerationEvent>> listeners = new ArrayList<>();
+        final EventStream<GenerationEvent> events = new EventStream<>(dispatcher);
         final List<String> progress = new ArrayList<>();
         volatile String state = GenerationView.RUNNING;
         volatile boolean cancelled;
@@ -459,7 +453,7 @@ public final class Generations implements AutoCloseable {
             if (newFraction != null) {
                 fraction = Math.max(0, Math.min(1, newFraction));
             }
-            emit("generation-progress", message, fraction, null);
+            emit(GenerationEvent.PROGRESS, message, fraction, null);
         }
 
         /** Ends the generation, once: the first of finished, failed, cancelled wins; {@code false} if it had ended. */
@@ -475,23 +469,15 @@ public final class Generations implements AutoCloseable {
                 fraction = 1.0;
             }
             emit(switch (newState) {
-                case GenerationView.FINISHED -> "generation-finished";
-                case GenerationView.FAILED -> "generation-failed";
-                default -> "generation-stopped";
+                case GenerationView.FINISHED -> GenerationEvent.FINISHED;
+                case GenerationView.FAILED -> GenerationEvent.FAILED;
+                default -> GenerationEvent.STOPPED;
             }, message, fraction, draft);
             return true;
         }
 
-        synchronized void emit(String type, String message, Double newFraction, String draft) {
-            GenerationEvent event = new GenerationEvent(events.size() + 1L, type, id, message, newFraction, draft);
-            events.add(event);
-            new ArrayList<>(listeners).forEach(listener -> {
-                try {
-                    listener.accept(event);
-                } catch (RuntimeException e) {
-                    listeners.remove(listener);
-                }
-            });
+        void emit(String type, String message, Double newFraction, String draft) {
+            events.emit(sequence -> new GenerationEvent(sequence, type, id, message, newFraction, draft));
         }
 
         synchronized GenerationView view() {

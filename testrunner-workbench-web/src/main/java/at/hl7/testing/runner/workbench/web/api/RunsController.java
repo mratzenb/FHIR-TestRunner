@@ -20,10 +20,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.io.IOException;
 import java.net.URI;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Running TestScripts (ADR-0028 P3, ADR-0030): {@code POST} starts a run and answers {@code 202} with the run, whose id is the name of
@@ -114,35 +112,7 @@ class RunsController {
     @Nonnull
     SseEmitter events(@PathVariable @Nonnull String id,
                       @RequestHeader(name = "Last-Event-ID", required = false) @Nullable Long lastEventId) {
-        SseEmitter emitter = new SseEmitter(0L);
-        AtomicReference<AutoCloseable> subscription = new AtomicReference<>();
-        Runnable stop = () -> {
-            AutoCloseable current = subscription.getAndSet(null);
-            if (current != null) {
-                try {
-                    current.close();
-                } catch (Exception e) {
-                    // nothing is left to stop
-                }
-            }
-        };
-        emitter.onCompletion(stop);
-        emitter.onTimeout(stop);
-        emitter.onError(e -> stop.run());
-        // not-found is answered as a problem, before a stream is opened
-        subscription.set(runs.subscribe(id, lastEventId == null ? 0 : lastEventId, event -> send(emitter, event)));
-        return emitter;
-    }
-
-    private static void send(SseEmitter emitter, RunEvent event) {
-        try {
-            emitter.send(SseEmitter.event().id(String.valueOf(event.sequence())).name(event.type()).data(event,
-                    MediaType.APPLICATION_JSON));
-            if (event.isLast()) {
-                emitter.complete();
-            }
-        } catch (IOException | IllegalStateException e) {
-            emitter.completeWithError(e);
-        }
+        return ServerSentEvents.<RunEvent>follow(
+                listener -> runs.subscribe(id, lastEventId == null ? 0 : lastEventId, listener));
     }
 }

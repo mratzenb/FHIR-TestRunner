@@ -17,10 +17,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.io.IOException;
 import java.net.URI;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Generation as long-running work (ADR-0030, ADR-0037): {@code POST} starts one and answers {@code 202} at once; its progress is
@@ -70,35 +68,7 @@ class GenerationsController {
     @Nonnull
     SseEmitter events(@PathVariable @Nonnull String id,
                       @RequestHeader(name = "Last-Event-ID", required = false) @Nullable Long lastEventId) {
-        generations.get(id); // not-found is answered as a problem, before a stream is opened
-        SseEmitter emitter = new SseEmitter(0L);
-        AtomicReference<AutoCloseable> subscription = new AtomicReference<>();
-        Runnable stop = () -> {
-            AutoCloseable current = subscription.getAndSet(null);
-            if (current != null) {
-                try {
-                    current.close();
-                } catch (Exception e) {
-                    // nothing is left to stop
-                }
-            }
-        };
-        emitter.onCompletion(stop);
-        emitter.onTimeout(stop);
-        emitter.onError(e -> stop.run());
-        subscription.set(generations.subscribe(id, lastEventId == null ? 0 : lastEventId, event -> send(emitter, event)));
-        return emitter;
-    }
-
-    private static void send(SseEmitter emitter, GenerationEvent event) {
-        try {
-            emitter.send(SseEmitter.event().id(String.valueOf(event.sequence())).name(event.type()).data(event,
-                    MediaType.APPLICATION_JSON));
-            if (!event.type().equals("generation-started") && !event.type().equals("generation-progress")) {
-                emitter.complete();
-            }
-        } catch (IOException | IllegalStateException e) {
-            emitter.completeWithError(e);
-        }
+        return ServerSentEvents.<GenerationEvent>follow(
+                listener -> generations.subscribe(id, lastEventId == null ? 0 : lastEventId, listener));
     }
 }

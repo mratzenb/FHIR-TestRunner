@@ -111,7 +111,7 @@ class CapabilityRunTest {
         CountDownLatch last = new CountDownLatch(1);
         try (AutoCloseable subscription = fixture.workbench.runs().subscribe(id, 0, event -> {
             events.add(event);
-            if (event.isLast()) {
+            if (event.endsStream()) {
                 last.countDown();
             }
         })) {
