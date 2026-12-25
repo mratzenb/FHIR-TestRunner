@@ -217,6 +217,10 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Workbench: a page on another port of this machine counted as the workbench's own.** The `Origin` of a request was compared
+  without its port, so with the workbench open in the same browser, `http://localhost:3000` could send requests without a body,
+  e.g. cancel a run. It must be the host and port the request is addressed to now. A name of `workbench.allowed-hosts` is
+  accepted as before.
 * **Headers were written in another order in every run.** `request.http`, `response.http`, `effective-config.yml` and the server
   profiles in `workbench.yml` keep the order now, so that the files of two runs can be compared with `diff`. The same holds
   for the list of reports at the end of the log.

@@ -31,8 +31,10 @@ The runner already has the building blocks: header redaction in the communicatio
   (`http://127.0.0.1:<port>/?token=…`), and the browser keeps it in an `HttpOnly; SameSite=Strict` cookie. Every API call needs
   it. It protects against other users of the machine and against pages that guess the port. `workbench.token` fixes it for a
   container or a script.
-* **`Host` and `Origin` are checked** against the loopback names and the configured ones; anything else is `403`. That defeats
-  DNS rebinding and cross-site requests. No CORS headers are sent.
+* **`Host` and `Origin` are checked**; anything else is `403`. `Host` is a loopback name or a configured one, which defeats DNS
+  rebinding. `Origin` is the host *and port* the request is addressed to, or a configured host (a proxy in front may set a `Host`
+  of its own), which defeats cross-site requests – also from a page another program serves on a port of this machine, to which
+  the browser sends the cookie too. No CORS headers are sent.
 * **Requests go only to configured servers.** The explore API takes a server id and a path relative to its base, never a URL.
   A link a response contains (paging) may be followed only if it starts with the base of that server. Servers are added by the
   user in the UI, scheme `http` or `https`; nothing is discovered. Redirects are **not followed** in the explorer
@@ -103,7 +105,7 @@ Loopback and the start check (`SecurityStartupCheck`, `StartupTest`: another add
 with a fixed token); the access token (`AccessToken`, 256 bits, constant-time compare; a configured one needs 8 characters of
 `A-Za-z0-9._~-`, because it is a cookie value) and the printed link (a `GET` with `?token=` sets the cookie, `HttpOnly;
 SameSite=Strict` – `Secure` where the request is – and redirects without the token; only a `GET` is honoured); `Host` and `Origin`
-(`SecurityFilter`, with raw sockets in `SecurityTest`: other hosts, `Origin: null`, a preflight; no CORS header is ever sent); the
+(`SecurityFilter`, `SecurityFilterTest`, with raw sockets in `SecurityTest`: other hosts, another port, `Origin: null`, a preflight; no CORS header is ever sent); the
 headers and the CSP of every response; `index.html` by `IndexController` with a nonce per response (`SecurityTest`: it differs, it is in
 the header and the `<meta>`, no `unsafe-inline`); requests only to configured servers by a path below the base, no redirect followed,
 a link below the base accepted, `..`, another host, `//host`, a backslash or a space refused before anything is sent (`ExplorerTest`);

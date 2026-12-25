@@ -410,7 +410,7 @@ the configuration of a process, not of a run. Servers, IG entries and suites are
 | `workbench.workspace` (`--workspace=<dir>`) | the working directory | the workspace; created if it does not exist |
 | `workbench.token` | random, new at every start | the access token; at least 8 characters of `A-Za-z0-9._~-`. Printed once, as the link to open |
 | `workbench.allow-remote` | `false` | accept a `server.address` that is not loopback; needs a fixed `workbench.token`, and a proxy that terminates TLS |
-| `workbench.allowed-hosts` | none | host names a request may be addressed to besides `127.0.0.1`, `localhost`, `[::1]` |
+| `workbench.allowed-hosts` | none | host names a request may be addressed to, or come from (`Origin`, any port), besides `127.0.0.1`, `localhost`, `[::1]` |
 | `workbench.packages.cache-dir`, `.registry`, `.ci-build` | the defaults of `testrunner.packages.*` (`~/.fhir/packages`, `https://packages.fhir.org`, `https://build.fhir.org`) | where IGs are resolved from and cached, as for a run; the workbench does not read `testrunner.*` |
 | `workbench.http.connect-timeout`, `.request-timeout` | 10 s, 60 s | requests of the explorer and package downloads; the explorer never follows a redirect |
 | `workbench.redact-headers` | `Authorization`, `Proxy-Authorization`, `Cookie`, `Set-Cookie` | headers whose values are masked in the communication log and in every exchange the API returns, and that a server profile may only set by a reference (`${NAME}`) to an environment variable |

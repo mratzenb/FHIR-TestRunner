@@ -26,8 +26,9 @@ import java.util.stream.Stream;
  *
  * <ol>
  *   <li>{@code Host} must be a loopback name or a configured one – that defeats DNS rebinding;</li>
- *   <li>{@code Origin}, if there is one, must be such a host too – that defeats requests from other sites; no CORS headers
- *       are ever sent;</li>
+ *   <li>{@code Origin}, if there is one, must be the host and port the request is addressed to, or a configured host – that
+ *       defeats requests from other sites, also from a page another program of this machine serves on its own port; no CORS
+ *       headers are ever sent;</li>
  *   <li>the access token must be presented, as the {@code HttpOnly; SameSite=Strict} cookie that the link printed at start
  *       sets (<code>/?token=…</code>, answered with a redirect that drops the token from the address), compared in
  *       constant time;</li>
@@ -47,15 +48,17 @@ public final class SecurityFilter extends OncePerRequestFilter {
 
     private final AccessToken token;
     private final Set<String> hosts;
+    private final Set<String> configured;
 
     /**
      * @param token        the access token of this start
-     * @param allowedHosts host names that are accepted besides the loopback names
+     * @param allowedHosts host names that are accepted besides the loopback names; an {@code Origin} with such a name is
+     *                     accepted on any port, because a proxy in front may set a {@code Host} of its own
      */
     public SecurityFilter(@Nonnull AccessToken token, @Nonnull List<String> allowedHosts) {
         this.token = token;
-        this.hosts = Stream.concat(LOOPBACK.stream(), allowedHosts.stream().map(h -> h.toLowerCase(Locale.ROOT)))
-                .collect(Collectors.toUnmodifiableSet());
+        this.configured = allowedHosts.stream().map(h -> h.toLowerCase(Locale.ROOT)).collect(Collectors.toUnmodifiableSet());
+        this.hosts = Stream.concat(LOOPBACK.stream(), configured.stream()).collect(Collectors.toUnmodifiableSet());
     }
 
     @Override
@@ -68,7 +71,7 @@ public final class SecurityFilter extends OncePerRequestFilter {
             return;
         }
         String origin = request.getHeader(HttpHeaders.ORIGIN);
-        if (origin != null && !originAllowed(origin)) {
+        if (origin != null && !originAllowed(origin, request.getHeader(HttpHeaders.HOST))) {
             refuse(response, 403, "forbidden-origin", "Requests from other origins are not accepted");
             return;
         }
@@ -119,15 +122,27 @@ public final class SecurityFilter extends OncePerRequestFilter {
         return hosts.contains(host);
     }
 
-    private boolean originAllowed(String origin) {
+    /**
+     * The page and its API have one address, so the browser's {@code Origin} is the {@code Host} of the request. The scheme
+     * is not compared: behind a proxy that terminates TLS it is {@code https}, while the request arrives as {@code http}.
+     */
+    private boolean originAllowed(String origin, String hostHeader) {
         try {
-            URI uri = new URI(origin);
-            String scheme = uri.getScheme();
-            return uri.getHost() != null && ("http".equals(scheme) || "https".equals(scheme))
-                    && hostAllowed(uri.getRawAuthority());
+            URI from = new URI(origin);
+            String scheme = from.getScheme();
+            if (from.getHost() == null || from.getRawUserInfo() != null || !"http".equals(scheme) && !"https".equals(scheme)) {
+                return false;
+            }
+            URI to = new URI(scheme + "://" + hostHeader.trim());
+            return configured.contains(from.getHost().toLowerCase(Locale.ROOT))
+                    || from.getHost().equalsIgnoreCase(to.getHost()) && port(from) == port(to);
         } catch (URISyntaxException e) {
             return false;
         }
+    }
+
+    private static int port(URI uri) {
+        return uri.getPort() >= 0 ? uri.getPort() : "https".equals(uri.getScheme()) ? 443 : 80;
     }
 
     private String presentedToken(HttpServletRequest request) {

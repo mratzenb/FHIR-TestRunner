@@ -95,7 +95,7 @@ class SecurityTest extends WebTestSupport {
     @Test
     void anOriginOfAnotherSiteIsRefusedAndNoCorsHeaderIsEverSent() {
         for (String origin : new String[]{"http://evil.example.org", "null", "https://127.0.0.1.evil.example.org",
-                "http://evil.example.org:" + port}) {
+                "http://evil.example.org:" + port, "http://127.0.0.1:3000"}) {
             Response response = raw("POST", "/api/v1/explore/requests", Map.of("Origin", origin, "Cookie",
                     "workbench-token=" + TOKEN, "Content-Type", "application/json"), "{}");
 

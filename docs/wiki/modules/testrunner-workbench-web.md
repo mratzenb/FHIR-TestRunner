@@ -52,8 +52,8 @@ absent, not `null`.
 
 ## Security ([ADR-0031](../../adr/0031-workbench-security.md)) – each rule has a test
 
-`SecurityFilter` runs before everything: `Host` must be a loopback or configured name (DNS rebinding), `Origin` too if there is one
-(other sites; no CORS headers are ever sent), the token must be the cookie `workbench-token` (`HttpOnly; SameSite=Strict`, set by
+`SecurityFilter` runs before everything: `Host` must be a loopback or configured name (DNS rebinding), `Origin`, if there is one, the host and
+port of the request or a configured name (other sites, other ports of this machine; no CORS headers are ever sent), the token must be the cookie `workbench-token` (`HttpOnly; SameSite=Strict`, set by
 the printed link, which is answered with a redirect that drops the token from the address), compared in constant time. Every
 response has `nosniff`, `X-Frame-Options`, `Referrer-Policy` and a CSP; the API is `no-store`. The one exception is the HTML report of a run, which may be shown in a frame of this application (`frame-ancestors 'self'`, `SAMEORIGIN`, a policy that allows no script). `IndexController` serves `index.html`
 with a **new nonce per response** in the header (`style-src 'self' 'nonce-…'`) and in `<meta name="csp-nonce">` – scripts have no
