@@ -217,6 +217,9 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **A configuration that cannot be read gave exit code 1**, which says that a test failed. A missing or broken `--config` file
+  and a value of the wrong type give 2 now, as documented. Timeouts that are not positive and URLs that are not http(s) with a
+  host (`base-url: localhost:8080/fhir`) are reported with the other problems before the run, not as an error of every request.
 * **A misspelled option or property on the command line ran everything.** `--testscipt=…` and
   `--testrunner.select.testscript=…` were ignored, so every TestScript was sent to the server. The runner refuses unknown
   options, arguments that are no option, and unknown `testrunner.*` properties of the command line now (exit code 2, nothing is

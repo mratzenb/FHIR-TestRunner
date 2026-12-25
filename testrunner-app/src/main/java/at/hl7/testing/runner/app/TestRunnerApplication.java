@@ -4,6 +4,9 @@ import at.hl7.testing.runner.core.engine.ConfigurationException;
 import jakarta.annotation.Nonnull;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
+import org.springframework.context.ApplicationListener;
+import org.springframework.context.ConfigurableApplicationContext;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -33,8 +36,9 @@ import java.util.Set;
  * option, is refused: a misspelled {@code --testscript} would run every TestScript. Any property can also be given as argument, system property or
  * environment variable ({@code TESTRUNNER_FHIRSERVER_BASEURL}).
  *
- * <p>Exit codes: 0 every TestScript passed, 1 at least one failed or had an error, 2 the configuration is invalid,
- * 3 TestScripts were skipped – by default only when every TestScript was, see {@link RunCommand.ExitOnSkip}.
+ * <p>Exit codes: 0 every TestScript passed, 1 at least one failed or had an error, 2 the configuration is invalid or
+ * the application does not start, 3 TestScripts were skipped – by default only when every TestScript was, see
+ * {@link RunCommand.ExitOnSkip}.
  */
 @SpringBootApplication
 public class TestRunnerApplication {
@@ -48,7 +52,11 @@ public class TestRunnerApplication {
         System.exit(run(args));
     }
 
-    /** Runs the application and returns its exit code. */
+    /**
+     * Runs the application and returns its exit code. An application that does not start – a missing or unreadable
+     * configuration file, a value of the wrong type – ran nothing: {@link RunCommand#EXIT_INVALID_CONFIGURATION}, not the
+     * 1 of Java and Spring Boot, which says that a test failed. Spring Boot has logged the reason.
+     */
     static int run(String... args) {
         String[] properties;
         try {
@@ -57,7 +65,16 @@ public class TestRunnerApplication {
             System.err.println(e.getMessage()); // the logging starts with Spring Boot
             return RunCommand.EXIT_INVALID_CONFIGURATION;
         }
-        return SpringApplication.exit(new SpringApplication(TestRunnerApplication.class).run(properties));
+        SpringApplication application = new SpringApplication(TestRunnerApplication.class);
+        Started started = new Started();
+        application.addListeners(started);
+        ConfigurableApplicationContext context;
+        try {
+            context = application.run(properties);
+        } catch (RuntimeException e) {
+            return started.published ? RunCommand.EXIT_FAILED : RunCommand.EXIT_INVALID_CONFIGURATION;
+        }
+        return SpringApplication.exit(context);
     }
 
     /**
@@ -126,6 +143,17 @@ public class TestRunnerApplication {
     /** The globs of one option value: separated by commas, blanks around them removed. */
     private static List<String> patterns(String value) {
         return Arrays.stream(value.split(",")).map(String::trim).filter(p -> !p.isEmpty()).toList();
+    }
+
+    /** Whether the application has started: every bean is there, {@link RunCommand} is called next. */
+    private static final class Started implements ApplicationListener<ApplicationStartedEvent> {
+
+        private boolean published;
+
+        @Override
+        public void onApplicationEvent(@Nonnull ApplicationStartedEvent event) {
+            published = true;
+        }
     }
 
     private static String location(String path) {
