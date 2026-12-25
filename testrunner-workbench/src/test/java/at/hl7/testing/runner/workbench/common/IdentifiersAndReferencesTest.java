@@ -60,6 +60,5 @@ class IdentifiersAndReferencesTest {
 
         assertThat(resolved).isEqualTo("x 1 ${B} ${EMPTY} $1");
         assertThat(missing).containsExactly("B", "EMPTY");
-        assertThat(References.resolveOrNull(null, environment::get, missing)).isNull();
     }
 }

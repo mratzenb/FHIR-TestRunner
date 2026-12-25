@@ -94,13 +94,6 @@ public record ValidationConfig(@Nonnull Boolean enabled, @Nonnull ValidatorMode 
                 locale, timeout, validateTestScripts, extraArguments, newServer, attach);
     }
 
-    /** A copy with other extra arguments. */
-    @Nonnull
-    public ValidationConfig withExtraArguments(@Nonnull List<String> newExtraArguments) {
-        return new ValidationConfig(enabled, mode, validatorJar, javaExecutable, jvmArguments, terminologyServer,
-                locale, timeout, validateTestScripts, newExtraArguments, server, attach);
-    }
-
     /** A copy with other attach settings; they are used in mode {@link ValidatorMode#ATTACH}. */
     @Nonnull
     public ValidationConfig withAttach(@Nonnull AttachConfig newAttach) {

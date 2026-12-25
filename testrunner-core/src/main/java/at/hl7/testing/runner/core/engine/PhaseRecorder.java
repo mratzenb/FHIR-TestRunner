@@ -49,10 +49,6 @@ final class PhaseRecorder {
         warnings.add(message);
     }
 
-    Outcome outcome() {
-        return outcome;
-    }
-
     PhaseKind kind() {
         return kind;
     }

@@ -125,7 +125,7 @@ class DraftsTest {
         assertThat(draft.seed()).isEqualTo(7L);
         assertThat(draft.target()).isEqualTo("resource-type Patient");
         assertThat(draft.notes()).containsExactly("Everything here is made up for tests");
-        assertThat(drafts.list()).singleElement().satisfies(summary -> {
+        assertThat(drafts.list(null)).singleElement().satisfies(summary -> {
             assertThat(summary.id()).isEqualTo(draft.id());
             assertThat(summary.testScripts()).isEqualTo(1);
             assertThat(summary.fixtures()).isEqualTo(2);
@@ -259,7 +259,7 @@ class DraftsTest {
                 .startsWith("Patient-fake-"));
         assertThat(saved.draft().savedAt()).isNotNull();
         assertThat(saved.draft().savedFiles()).hasSize(3);
-        assertThat(drafts.list().getFirst().savedAt()).isNotNull();
+        assertThat(drafts.list(null).getFirst().savedAt()).isNotNull();
         assertThat(fixture.workbench.testScripts().check("s1", new CheckTestScript(
                 artifact(draft, "testscript").name(), null)).state()).as("the saved TestScript passes the check in the suite")
                 .isEqualTo("ok");
@@ -341,7 +341,7 @@ class DraftsTest {
         DraftView other = drafts.create("s2", "fake", "1.0", "Fake – other", FhirVersion.R4, Map.of(), null, "x",
                 fake(1, false), Set.of());
 
-        assertThat(drafts.list()).extracting(DraftSummary::id).containsExactlyInAnyOrder(first.id(), other.id());
+        assertThat(drafts.list(null)).extracting(DraftSummary::id).containsExactlyInAnyOrder(first.id(), other.id());
         assertThat(drafts.list("s1")).extracting(DraftSummary::id).containsExactly(first.id());
         assertThat(drafts.list("s2")).extracting(DraftSummary::id).containsExactly(other.id());
         assertThat(drafts.list("nobody")).isEmpty();
@@ -377,7 +377,7 @@ class DraftsTest {
         drafts.delete(id);
 
         assertThat(folder(id)).doesNotExist();
-        assertThat(drafts.list()).isEmpty();
+        assertThat(drafts.list(null)).isEmpty();
     }
 
     /** The files of a draft are replaced as a whole, and the old one goes last: a failure in between loses no text. */
@@ -422,7 +422,7 @@ class DraftsTest {
 
         drafts.delete(draft.id());
 
-        assertThat(drafts.list()).isEmpty();
+        assertThat(drafts.list(null)).isEmpty();
         assertThat(root.resolve("Test_Scripts")).isNotEmptyDirectory();
     }
 }

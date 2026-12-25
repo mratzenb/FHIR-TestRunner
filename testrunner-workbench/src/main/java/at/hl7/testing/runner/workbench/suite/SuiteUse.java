@@ -30,9 +30,4 @@ public record SuiteUse(@Nonnull SuiteFolders folders, @Nonnull List<UsedIg> igs,
     public List<String> igSources() {
         return igs.stream().map(UsedIg::source).toList();
     }
-
-    /** Whether every IG was found: if not, nothing is validated against the suite's IGs. */
-    public boolean resolved() {
-        return igs.stream().allMatch(UsedIg::resolved);
-    }
 }

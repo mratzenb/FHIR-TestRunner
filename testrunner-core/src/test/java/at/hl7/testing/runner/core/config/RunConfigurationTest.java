@@ -37,7 +37,7 @@ class RunConfigurationTest {
     void timeoutsMustBePositive(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("Test_Scripts"));
         RunConfiguration config = new RunConfiguration(null, List.of(SuiteConfig.of(dir, "R4")), null,
-                ExecutionConfig.defaults().withLimits(Duration.ZERO, Duration.ofSeconds(-1), true), null, null, null, null);
+                new ExecutionConfig(null, null, Duration.ZERO, Duration.ofSeconds(-1), true), null, null, null, null);
 
         assertThat(config.problems()).containsExactly(
                 "testrunner.execution.timeout must be positive, is PT0S; leave it out for no limit",
@@ -66,7 +66,7 @@ class RunConfigurationTest {
         OAuth2Config oauth2 = new OAuth2Config(URI.create("auth.example/token"), "id", "secret", null, null);
         SuiteConfig suite = SuiteConfig.of(dir, "R4").withFhirServers(Map.of(1, FhirServerConfig.of("http:/one/fhir"),
                 2, FhirServerConfig.of("HTTPS://two/fhir")));
-        RunConfiguration config = new RunConfiguration(FhirServerConfig.of("localhost:9101/fhir").withOAuth2(oauth2),
+        RunConfiguration config = new RunConfiguration(new FhirServerConfig(URI.create("localhost:9101/fhir"), Map.of(), oauth2),
                 List.of(suite), null, null, null, null, new PackagesConfig(null, URI.create("packages.example"),
                 URI.create("ftp://ci.example")), null);
 

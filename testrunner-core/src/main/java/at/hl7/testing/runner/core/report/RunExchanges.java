@@ -77,11 +77,6 @@ public final class RunExchanges {
         return relative;
     }
 
-    /** Whether no exchange was written. */
-    public boolean isEmpty() {
-        return folders.isEmpty();
-    }
-
     /** The exchange sent as {@code requestId}, e.g. {@code REQ-0007}; empty if the run has none of that id. */
     @Nonnull
     public Optional<Exchange> find(@Nonnull String requestId) {

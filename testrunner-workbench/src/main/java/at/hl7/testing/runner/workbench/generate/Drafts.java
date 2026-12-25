@@ -223,12 +223,6 @@ public final class Drafts {
 
     // ---- read
 
-    /** The drafts, newest first. */
-    @Nonnull
-    public List<DraftSummary> list() {
-        return list(null);
-    }
-
     /**
      * The drafts of a suite, newest first; all of them if {@code suite} is {@code null}. A draft that cannot be read is in
      * every list, because its suite is not known.
