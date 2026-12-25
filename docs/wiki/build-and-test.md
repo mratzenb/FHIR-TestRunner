@@ -275,6 +275,9 @@ otherwise the report leaves it out.
 everything before it is merged into `main`. To enforce that, make the three jobs required status checks in the branch
 protection (or ruleset) of `main`: *Settings › Branches*.
 
+The actions of `image.yml` are pinned to a commit, because its jobs may push images and a tag can be moved. The comment
+behind it has the version, and Dependabot raises both.
+
 The real validator is pinned (`VALIDATOR_VERSION`, now 7.0.2, the version the docs were verified with). The job
 checks the jar against `VALIDATOR_SHA256` and caches it and the FHIR packages, so only the first run downloads them. The cache is saved only after a successful
 job, so a failed run starts cold again. A pull request restores the cache that `main` saved; the first run on a
