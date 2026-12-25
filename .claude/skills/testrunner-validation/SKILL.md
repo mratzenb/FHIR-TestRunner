@@ -26,6 +26,7 @@ the validator really returned, or ends in an error. Keep it that way.
 | Validator did not start, empty stdout read as success | result read from the `-output` OperationOutcome file; no file ⇒ error with exit code and output tail |
 | `--novalidator` passed silently | warning in log, JUnit `system-out`, summary |
 | Server down / crashed | fallback to process (warning) or error – never pass |
+| Answer without issues, or an issue without severity | error: nothing shows that it validated |
 | Undeclared profile id | `error` naming declared ids |
 
 ## Shared by both modes
@@ -50,7 +51,8 @@ the validator really returned, or ends in an error. Keep it that way.
   the registry's SHA-1, ADR-0018) and passes them with the version found (`7.4.x` → `7.4.2`, a missing `dev` →
   `current`), so the validator loads them from the cache; `#current` packages are the CI build the validator would
   pick too.
-* `OperationOutcomeReader` parses the result; errors make it invalid, warnings are logged at DEBUG.
+* `OperationOutcomeReader` parses the result; errors make it invalid, warnings are logged at DEBUG. No issue at all (the
+  validator writes "All OK" when it found nothing) or an issue without a known severity ⇒ `ValidatorUnavailableException`.
 * `ValidatorArguments.problems` (jar missing, java not executable) – also reported at start-up by `ValidatorCheck`.
 
 ## Process mode (`mode: process`, `ValidatorCliProfileValidator`)
