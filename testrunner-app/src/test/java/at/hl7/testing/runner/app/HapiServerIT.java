@@ -36,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers(disabledWithoutDocker = true)
 class HapiServerIT {
 
-    /** HAPI FHIR JPA server starter 8.12.0, the release matching {@code hapi-fhir.version}. */
+    /** HAPI FHIR JPA server starter 8.12.0, the minor release of {@code hapi-fhir.version}; raise both together. */
     static final String IMAGE = "hapiproject/hapi:v8.12.0-1";
 
     @Container

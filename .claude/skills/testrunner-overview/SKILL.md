@@ -92,5 +92,5 @@ and `ProfileValidators.create(ValidationConfig)`.
 ## Documentation (source of truth if a skill and the docs disagree)
 
 `README.md`, `CHANGELOG.md` (changes of results/API); `docs/architecture.md`, `fhir-versions.md`, `configuration.md`,
-`logging.md`, `validation.md`; `docs/adr/0001`–`0039` (index in `docs/adr/README.md`; 0028–0038 are the workbench, **P0 – the foundations –, P1 – Explore –, P2 – Author: add, edit, check, validate, fixtures, generate –, P3 – Run: run, check, cancel, live events, history, report, effective configuration – and P4 – More: several servers by destination, generate from a CapabilityStatement, the structured editor – are implemented**, see the update notes of 0028–0038). When code changes a documented behaviour, update the
+`logging.md`, `validation.md`; `docs/adr/` (index in `docs/adr/README.md`; those from 0028 on are the workbench, **P0 – the foundations –, P1 – Explore –, P2 – Author: add, edit, check, validate, fixtures, generate –, P3 – Run: run, check, cancel, live events, history, report, effective configuration – and P4 – More: several servers by destination, generate from a CapabilityStatement, the structured editor – are implemented**, see their update notes). When code changes a documented behaviour, update the
 doc, the ADR and the matching skill together.

@@ -147,7 +147,7 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
     assertion is an `error` that says what is missing – never a validation against fewer definitions than the suite has.
     `validation.attach.url` is checked before the run starts (not reachable ⇒ exit code 2); a host other than this machine
     needs `validation.attach.allow-remote=true`, because the resources that are validated are sent to it
-    ([configuration](docs/configuration.md#validation), [validation](docs/validation.md#attach-mode)).
+    ([configuration](docs/configuration.md#reference), [validation](docs/validation.md#attach-mode)).
   * **`RunListener`** gets `testScriptStarted` and `actionFinished` (default no-ops, so existing listeners are untouched),
     called on the thread of the TestScript, in order: started, each action, finished
     ([ADR-0030](docs/adr/0030-workbench-api-and-live-events.md)).

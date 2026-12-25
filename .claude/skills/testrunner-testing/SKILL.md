@@ -5,8 +5,8 @@ description: How tests are written in the FHIR TestScript Runner (TestRunnerOnJa
 
 # Testing (ADR-0009)
 
-No FHIR server, no network, no real validator needed: `mvn verify` runs all tests in under a minute
-(build commands: `testrunner-build-and-run`). With Docker running, `HapiServerIT` also runs (+~60 s); without, it
+No FHIR server and no real validator needed: `mvn verify` runs these tests in a few minutes; the network
+is needed only for Maven artefacts and the packages of the front end (build commands: `testrunner-build-and-run`). With Docker running, `HapiServerIT` also runs (+~60 s); without, it
 is skipped.
 
 ## Levels and where things are tested
@@ -27,12 +27,13 @@ is skipped.
 | Architecture (`testrunner-app`) | `ArchitectureTest` (ArchUnit) | module boundaries |
 | Real validator (`testrunner-app`) | `RealValidatorIT` (failsafe, only with env `VALIDATOR_JAR`) | AT Core R4 incl. negative control, both modes |
 | Real FHIR server (`testrunner-app`) | `HapiServerIT` (failsafe, Testcontainers, `@Testcontainers(disabledWithoutDocker = true)`) | AT Core R4 + R5 and every sample against `hapiproject/hapi:v8.12.0-1` (three static `@Container`s, R4, R5 and `R4_SECOND`, started once per class); a conditional update creates, then updates the same resource; `testdata/several-servers` against R4 and `R4_SECOND` (fixtures on both servers under HAPI's own ids). Validation off |
-| Server lab (`testrunner-server-lab`) | `FhirPathOnResourcesIT`, `PathsOnJsonAndXmlIT`, `SearchBundlesIT`, `AtCoreProfilesIT` (failsafe, `*IT`; **once per FHIR version, R4 and R5**; skipped without that version's server); `PlaygroundIT` prints, asserts nothing; `LabScriptTest`, `LabVersionsTest` (surefire, no server) | expressions and paths on real HAPI responses, AT Core profiles per resource type, 422 OperationOutcomes, the differences between R4 and R5; see *Server lab* below || Container images (CI only, `image.yml`) | `ci/smoke-test-image.sh <image> slim\|validator`; the GitHub Action (`uses: ./`) | as user 12345 and with the entry point replaced: `--check`; the license files are in `/licenses`; slim has no validator; validator image: AT Core R4 with validation against HAPI passes, the negative control ends with exit code 1. A Docker volume holds the project (bind mounts on macOS do not keep file owners) |
+| Server lab (`testrunner-server-lab`) | `FhirPathOnResourcesIT`, `PathsOnJsonAndXmlIT`, `SearchBundlesIT`, `AtCoreProfilesIT` (failsafe, `*IT`; **once per FHIR version, R4 and R5**; skipped without that version's server); `PlaygroundIT` prints, asserts nothing; `LabScriptTest`, `LabVersionsTest` (surefire, no server) | expressions and paths on real HAPI responses, AT Core profiles per resource type, 422 OperationOutcomes, the differences between R4 and R5; see *Server lab* below |
+| Container images (CI only, `image.yml`) | `ci/smoke-test-image.sh <image> slim\|validator`; the GitHub Action (`uses: ./`) | as user 12345 and with the entry point replaced: `--check`; the license files are in `/licenses`; slim has no validator; validator image: AT Core R4 with validation against HAPI passes, the negative control ends with exit code 1. A Docker volume holds the project (bind mounts on macOS do not keep file owners) |
 
 **`HapiServerIT` details.** Containers: `hapi.fhir.enforce_referential_integrity_on_write=false`,
 `…_on_delete=false`, `allow_multiple_delete=true` (as the PoC's compose file; with HAPI defaults the samples' deletes
-get `409`). Wait strategy `GET /fhir/metadata` 200, 3 min. The image tag is pinned to the HAPI release matching
-`hapi-fhir.version`; raise both together. Expected sample outcomes are the same as in `EndToEndIT`
+get `409`). Wait strategy `GET /fhir/metadata` 200, 3 min. The image tag (`HapiServerIT.IMAGE`) is pinned to the minor release
+of `hapi-fhir.version`; patch releases may differ. Raise both together. Expected sample outcomes are the same as in `EndToEndIT`
 (`stopTestOnFail` sample FAIL in `Test02`, `validateProfile` and `delete` samples ERROR). On macOS with Rancher
 Desktop or Colima the Docker socket is not at `/var/run/docker.sock` and the IT is skipped (build stays green); set
 `DOCKER_HOST` and `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` as described in `testrunner-build-and-run`.
@@ -124,7 +125,7 @@ Only Java SE + Jetty: no `com.sun.net.httpserver` (the compiler rejects it).
   (`"POST /Patient"`), `resource("Patient/1")`.
 * **`FakeValidatorJar`** – `create(dir)` writes `dir/validator_cli.jar`: a manifest-only jar, `Main-Class`
   `FakeValidator`, `Class-Path` = absolute URLs of the test classes, Jetty and SLF4J (`FakeValidator` needs no
-  Jackson; valid on this machine, per test run).
+  Jackson; valid on the machine it was created on, per test run).
   The adapters start it with `java -jar` like the real one. `FakeValidator` behaviour:
   * Markers are constants of `FakeValidatorJar` (`INVALID_MARKER` = `"FAKE-VALIDATOR-INVALID"`, …); put them
     anywhere in the resource text, e.g. `"{\"resourceType\":\"Patient\",\"x\":\"" + FakeValidatorJar.INVALID_MARKER + "\"}"`.
