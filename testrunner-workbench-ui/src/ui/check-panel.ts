@@ -49,7 +49,6 @@ export class WbCheckPanel extends LitElement {
       <span class="pill ${COVERAGE_TONE[profile.status] ?? 'warn'}">${profile.status}</span>
       <span class="mono">${profile.canonical}</span>
       ${profile.message ? html`<span class="muted"> – ${profile.message}</span>` : nothing}
-      ${profile.definedBy.length > 0 ? html`<div class="muted">Defined by ${profile.definedBy.join(', ')}</div>` : nothing}
       ${profile.alsoDefined.map(
         (similar) => html`<div class="muted hint">Defined by IG ${similar.ig} as <span class="mono">${similar.url}</span> (${similar.name})${similar.inSuite ? '' : ' – an IG of the workspace that this suite does not use'}</div>`,
       )}

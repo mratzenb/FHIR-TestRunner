@@ -88,7 +88,7 @@ describe('wb-check-panel', () => {
     const panel = await show(
       checked({
         profiles: [
-          { id: 'a', canonical: 'http://x/StructureDefinition/A', status: 'defined', definedBy: ['at-core'], alsoDefined: [], message: '' },
+          { id: 'a', canonical: 'http://x/StructureDefinition/A', status: 'defined', definedBy: ['at-core'], alsoDefined: [], message: 'Defined by at-core' },
           {
             id: 'b',
             canonical: 'http://x/StructureDefinition/B',
@@ -108,6 +108,7 @@ describe('wb-check-panel', () => {
     const profiles = findAll(panel, 'li.profile');
     expect(profiles.map((p) => p.querySelector('.pill')?.textContent)).toEqual(['defined', 'undefined', 'no-igs']);
     expect(profiles[0]?.querySelector('.pill')?.classList.contains('ok')).toBe(true);
+    expect(textOf(profiles[0] as HTMLElement).match(/Defined by/g)).toHaveLength(1);
     expect(profiles[1]?.querySelector('.pill')?.classList.contains('warn')).toBe(true);
     const hints = findAll(profiles[1] as HTMLElement, '.hint').map((h) => textOf(h));
     expect(hints[0]).toContain('Defined by IG other-ig as http://y/StructureDefinition/B');
