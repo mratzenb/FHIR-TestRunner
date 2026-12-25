@@ -37,6 +37,7 @@ class DocumentationTest {
     private static final Set<String> IGNORED = Set.of(".git", ".idea", "target", "node_modules", "testrunner-results");
     private static final Set<Path> IGNORED_PATHS = Stream.of("runs", ".workbench/explore", ".workbench/drafts",
             "testrunner-workbench-ui/node").map(PROJECT::resolve).collect(Collectors.toSet());
+    private static final Path SKILLS = PROJECT.resolve(".claude/skills");
     private static final Set<String> WRITTEN_ONCE = Set.of("CHANGELOG.md", "next-steps.md", "release-plan.md",
             "testplan-plan.md", "improvement-review.md", "m-steps.md");
 
@@ -61,6 +62,9 @@ class DocumentationTest {
     private static final Pattern HAPI = Pattern.compile("HAPI (?:FHIR )?(\\d+\\.\\d+\\.\\d+)");
     private static final Pattern HAPI_IMAGE = Pattern.compile("(?:hapiproject/hapi:|HAPI (?:FHIR )?`?)(v\\d[\\w.-]*\\w)");
     private static final Pattern VALIDATOR = Pattern.compile("VALIDATOR_VERSION`, (?:now )?(\\d+\\.\\d+\\.\\d+)");
+
+    /** The length up to which a skill is read as a whole without crowding out the work; what is longer goes into references/. */
+    private static final int MOST_CHARACTERS_OF_A_SKILL = 10_000;
 
     @Test
     void everyLinkLeadsToAFileAndAHeadingThatExist() {
@@ -118,6 +122,23 @@ class DocumentationTest {
         assertThat(current().flatMap(file -> Stream.of(others(file, HAPI, hapi), others(file, HAPI_IMAGE, image),
                 others(file, VALIDATOR, validator)).flatMap(found -> found)))
                 .as("versions other than HAPI %s, its image %s and the validator %s", hapi, image, validator).isEmpty();
+    }
+
+    /** A skill is loaded as a whole. What is needed only for some tasks is in a file of its own, which the skill links. */
+    @Test
+    void skillsAreShortAndLinkTheirReferences() {
+        List<Path> skills = files(file -> file.startsWith(SKILLS) && file.endsWith("SKILL.md"));
+
+        assertThat(skills).isNotEmpty().allSatisfy(skill -> {
+            String text = read(skill);
+            assertThat(text.length()).as("characters of " + name(skill)).isLessThanOrEqualTo(MOST_CHARACTERS_OF_A_SKILL);
+            assertThat(text).as(name(skill)).startsWith("---\nname: " + skill.getParent().getFileName() + "\n");
+        });
+        assertThat(files(file -> file.startsWith(SKILLS) && !file.endsWith("SKILL.md"))).allSatisfy(reference -> {
+            Path skill = SKILLS.resolve(SKILLS.relativize(reference).getName(0));
+            assertThat(read(skill.resolve("SKILL.md"))).as("the link to " + name(reference))
+                    .contains("](" + skill.relativize(reference) + ")");
+        });
     }
 
     /** The files that say what holds now. */
