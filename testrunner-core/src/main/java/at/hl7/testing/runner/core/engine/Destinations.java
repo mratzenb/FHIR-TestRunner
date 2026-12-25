@@ -4,8 +4,6 @@ import at.hl7.testing.runner.core.config.FhirServerConfig;
 import at.hl7.testing.runner.core.config.RunConfiguration;
 import at.hl7.testing.runner.core.config.SuiteConfig;
 import at.hl7.testing.runner.core.model.Destination;
-import at.hl7.testing.runner.core.model.Operation;
-import at.hl7.testing.runner.core.model.TestDefinition;
 import at.hl7.testing.runner.core.model.TestScript;
 
 import java.util.ArrayList;
@@ -15,7 +13,6 @@ import java.util.Map;
 import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
-import java.util.stream.Stream;
 
 /**
  * The servers a TestScript addresses ({@code TestScript.destination}, {@code operation.destination},
@@ -39,15 +36,6 @@ final class Destinations {
     /** Whether the TestScript addresses more than one server. */
     static boolean several(TestScript testScript) {
         return indexes(testScript).size() > 1;
-    }
-
-    /** Every operation, in the order they run. */
-    static Stream<Operation> operations(TestScript testScript) {
-        return Stream.of(testScript.setup().stream(),
-                        testScript.tests().stream().map(TestDefinition::actions).flatMap(List::stream),
-                        testScript.teardown().stream())
-                .flatMap(s -> s)
-                .filter(Operation.class::isInstance).map(Operation.class::cast);
     }
 
     /**
