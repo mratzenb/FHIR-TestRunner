@@ -1,6 +1,6 @@
 import type { RunCounts, RunEvent, RunView, StartRun } from '../api/types';
 import type { EventSourceFactory, EventSourceLike } from './follow';
-import type { Pill } from './validation';
+import type { Pill, Tone } from './validation';
 
 export type { RunEvent };
 
@@ -233,7 +233,7 @@ export function followRun(id: string, listener: RunListener, options: RunFollowO
   return stop;
 }
 
-/** How an outcome of a TestScript, phase, action or run is shown. */
+/** How an outcome of a TestScript, phase, action or run is shown: green for a pass, red for a fail or an error, grey for a skip. */
 export function outcomePill(outcome: string | undefined): Pill {
   switch (outcome) {
     case 'pass':
@@ -243,7 +243,7 @@ export function outcomePill(outcome: string | undefined): Pill {
     case 'error':
       return { tone: 'bad', label: 'error' };
     case 'skip':
-      return { tone: 'warn', label: 'skip' };
+      return { tone: 'neutral', label: 'skip' };
     default:
       return { tone: 'neutral', label: outcome ?? 'none' };
   }
@@ -269,9 +269,9 @@ export function runStatePill(state: string, outcome?: string): Pill {
   }
 }
 
-/** The state of a TestScript while the run is on its way; its outcome is shown on its own. */
-export function testScriptStatePill(state: string): Pill {
-  return { tone: 'neutral', label: state };
+/** The state of a TestScript; one that has finished is coloured by its outcome. */
+export function testScriptStatePill(state: string, outcome?: string): Pill {
+  return { tone: outcomePill(outcome).tone, label: state };
 }
 
 /** The values of a field that takes globs: separated by a comma or a line, trimmed, none empty. */
@@ -298,9 +298,12 @@ export function formatStarted(startedAt: string): string {
   return Number.isNaN(time.getTime()) ? startedAt : time.toLocaleString();
 }
 
-/** "2 of 5 TestScripts ended: 2 pass, 0 fail, 0 error, 0 skip". */
-export function describeCounts(counts: RunCounts): string {
-  return `${counts.finished} of ${counts.total} TestScripts ended: ${counts.pass} pass, ${counts.fail} fail, ${counts.error} error, ${counts.skip} skip`;
+/** How many TestScripts ended with each outcome, e.g. "2 pass", in the colour of the outcome; none for a zero, which is no news. */
+export function outcomeCounts(counts: RunCounts): { label: string; tone?: Tone }[] {
+  return (['pass', 'fail', 'error', 'skip'] as const).map((outcome) => {
+    const label = `${counts[outcome]} ${outcome}`;
+    return counts[outcome] === 0 ? { label } : { label, tone: outcomePill(outcome).tone };
+  });
 }
 
 /** How far a run is, 0 to 1. */

@@ -45,7 +45,7 @@ describe('wb-run-detail: a run that is running', () => {
     expect(text(element, '.run-id')).toBe(RUN);
     expect(text(element, '.run-state')).toBe('running');
     expect(find(element, '.run-outcome')).toBeUndefined();
-    expect(text(element, '.counts')).toBe('2 of 5 TestScripts ended: 2 pass, 0 fail, 0 error, 0 skip');
+    expect(find(element, '.counts')?.textContent).toBe('2 of 5 TestScripts ended: 2 pass, 0 fail, 0 error, 0 skip');
     expect(find<HTMLProgressElement>(element, 'progress.run-progress')?.value).toBe(0.4);
     expect(find(element, 'button.cancel')).toBeDefined();
   });
@@ -78,7 +78,7 @@ describe('wb-run-detail: a run that is running', () => {
     source.emit(runEvent(3, 'testscript-finished', 'Script 2 passed', { counts: counts({ total: 5, running: 0, finished: 3, pass: 3 }), outcome: 'pass' }));
     await flush(element);
 
-    expect(text(element, '.counts')).toBe('3 of 5 TestScripts ended: 3 pass, 0 fail, 0 error, 0 skip');
+    expect(find(element, '.counts')?.textContent).toBe('3 of 5 TestScripts ended: 3 pass, 0 fail, 0 error, 0 skip');
     expect(find<HTMLProgressElement>(element, 'progress.run-progress')?.value).toBe(0.6);
     expect(findAll(element, 'ul.feed li').map((li) => li.textContent)).toEqual(['GET Patient/1: 200', 'The status is 200', 'Script 2 passed']);
     expect(text(element, '.run-state')).toBe('running');
@@ -118,7 +118,7 @@ describe('wb-run-detail: a run that is running', () => {
     expect(text(element, '.run-state')).toBe('finished');
     expect(text(element, '.run-outcome')).toBe('fail');
     expect(find(element, '.run-outcome')?.classList.contains('bad')).toBe(true);
-    expect(text(element, '.counts')).toBe('5 of 5 TestScripts ended: 4 pass, 1 fail, 0 error, 0 skip');
+    expect(find(element, '.counts')?.textContent).toBe('5 of 5 TestScripts ended: 4 pass, 1 fail, 0 error, 0 skip');
     expect(find(element, 'progress.run-progress')).toBeUndefined();
     expect(find(element, 'button.cancel')).toBeUndefined();
     expect(text(element, '.run-meta')).toContain('took 1 min 05 s');
@@ -322,6 +322,29 @@ describe('wb-run-detail: a run that has ended', () => {
 
     expect(find(element, '.run-state')?.classList.contains('bad')).toBe(true);
     expect(text(element, '.run-outcome')).toBe('error');
+  });
+
+  it('colours the states of the TestScripts and the numbers by the outcome: green, red, and grey for a skip', async () => {
+    const outcomes = ['pass', 'fail', 'error', 'skip'] as const;
+    const { element } = await open(
+      runView('finished', {
+        outcome: 'error',
+        counts: counts({ total: 4, finished: 4, pass: 1, fail: 1, skip: 2 }),
+        testScripts: outcomes.map((outcome, i) => testScript(i, 'finished', { outcome })),
+      }),
+    );
+
+    const tones = ['ok', 'bad', 'bad', 'neutral'];
+    for (const pill of ['.state', '.outcome']) {
+      const shown = findAll(element, '.testscript').map((row) => row.querySelector(pill)?.classList);
+      expect(shown.map((classes, i) => classes?.contains(tones[i] as string))).toEqual([true, true, true, true]);
+    }
+    expect(findAll(element, '.counts span').map((n) => [n.textContent, n.className])).toEqual([
+      ['1 pass', 'ok'],
+      ['1 fail', 'bad'],
+      ['0 error', 'zero'],
+      ['2 skip', 'neutral'],
+    ]);
   });
 
   it('shows the state of a run that failed with the reason the runner gave', async () => {

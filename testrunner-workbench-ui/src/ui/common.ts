@@ -191,7 +191,7 @@ export const base = css`
     color: var(--bad);
   }
   .neutral {
-    color: color-mix(in srgb, currentColor 70%, transparent);
+    color: color-mix(in srgb, currentColor 60%, transparent);
   }
   button.link {
     border: none;
