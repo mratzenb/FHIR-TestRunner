@@ -147,6 +147,7 @@ export class WbDraft extends LitElement {
       </div>
       ${open
         ? html`<wb-editor
+            label=${`The text of ${artifact.name}`}
             .cspNonce=${this.cspNonce}
             .language=${editorLanguage(artifact.format)}
             .value=${text ?? artifact.content}
@@ -170,7 +171,7 @@ export class WbDraft extends LitElement {
           <option value="invalid" ?selected=${now.expectation === 'invalid'}>invalid (a negative example)</option>
         </select>
       </label>
-      ${now.expectation === 'invalid' ? html`<input class="grow reason" placeholder="Why (required)" .value=${now.reason} @input=${(e: Event) => set({ reason: val(e) })} />` : nothing}
+      ${now.expectation === 'invalid' ? html`<input aria-label="Why it is meant to be invalid" class="grow reason" placeholder="Why (required)" .value=${now.reason} @input=${(e: Event) => set({ reason: val(e) })} />` : nothing}
       ${differs
         ? html`<button class="apply-expectation" ?disabled=${now.expectation === 'invalid' && now.reason.trim() === ''} @click=${() => void this.changeArtifact(artifact, { expectation: now.expectation, reason: now.expectation === 'invalid' ? now.reason.trim() : undefined })}>Apply</button>`
         : nothing}

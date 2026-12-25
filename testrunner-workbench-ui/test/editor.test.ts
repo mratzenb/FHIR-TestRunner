@@ -57,3 +57,19 @@ describe('wb-editor markers', () => {
     expect(lines(editor)[2]?.classList.contains('wb-mark-error')).toBe(true);
   });
 });
+
+describe('wb-editor label', () => {
+  afterEach(() => (document.body.innerHTML = ''));
+
+  it('names the text field inside the editor, and follows a change', async () => {
+    const editor = mount<WbEditor>('wb-editor', { value: 'a', label: 'The fixture' });
+    await flush(editor);
+    const field = () => editor.shadowRoot?.querySelector('.cm-content');
+
+    expect(field()?.getAttribute('aria-label')).toBe('The fixture');
+
+    editor.label = 'The TestScript';
+    await flush(editor);
+    expect(field()?.getAttribute('aria-label')).toBe('The TestScript');
+  });
+});

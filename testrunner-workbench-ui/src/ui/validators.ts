@@ -91,15 +91,15 @@ export class WbValidators extends LitElement {
     const isNew = f.id === '';
     return html`<form @submit=${(e: Event) => e.preventDefault()}>
       <h2>${isNew ? 'Attach a validator' : `Validator ${f.id}`}</h2>
-      <label>Name</label><input class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
-      <label>FHIR version it was started for</label>
-      <select .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
+      <label for="name">Name</label><input id="name" class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
+      <label for="fhir-version">FHIR version it was started for</label>
+      <select id="fhir-version" .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
         ${['R4', 'R5'].map((v) => html`<option ?selected=${v === f.fhirVersion}>${v}</option>`)}
       </select>
-      <label>URL of the running validator</label>
-      <input class="wide mono" placeholder="http://localhost:8082" .value=${f.url} @input=${(e: Event) => set({ url: val(e) })} />
-      <label>IGs it was started with, one per line – it is used only for suites whose IGs it declares</label>
-      <textarea class="wide mono" rows="3" .value=${f.igs} @input=${(e: Event) => set({ igs: val(e) })}></textarea>
+      <label for="url">URL of the running validator</label>
+      <input id="url" class="wide mono" placeholder="http://localhost:8082" .value=${f.url} @input=${(e: Event) => set({ url: val(e) })} />
+      <label for="igs">IGs it was started with, one per line – it is used only for suites whose IGs it declares</label>
+      <textarea id="igs" class="wide mono" rows="3" .value=${f.igs} @input=${(e: Event) => set({ igs: val(e) })}></textarea>
       <label class="row">
         <input type="checkbox" class="allow-remote" .checked=${f.allowRemote} @change=${(e: Event) => set({ allowRemote: checked(e) })} />
         The URL may name another machine
@@ -109,7 +109,7 @@ export class WbValidators extends LitElement {
             <strong>What is validated is sent there.</strong> TestScripts and fixtures – possibly with patient data – leave this machine for that URL. Allow it only for a validator you trust.
           </div>`
         : nothing}
-      <label>Note</label><input class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
+      <label for="note">Note</label><input id="note" class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
       <p class="row"><button class="primary" @click=${this.save}>Save</button><button @click=${() => (this.form = undefined)}>Cancel</button></p>
     </form>`;
   }

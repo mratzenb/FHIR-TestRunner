@@ -63,13 +63,13 @@ export class WbAssertion extends LitElement {
         a preview cannot resolve them.
       </p>
       <div class="row">
-        <select .value=${this.version} @change=${(e: Event) => this.setVersion(val(e))}>
+        <select aria-label="FHIR version of the assertion" .value=${this.version} @change=${(e: Event) => this.setVersion(val(e))}>
           <option value="">version of the server</option>
           <option value="R4">R4</option>
           <option value="R5">R5</option>
         </select>
       </div>
-      <wb-editor .cspNonce=${this.cspNonce} language="json" .value=${this.text} @editor-change=${(e: CustomEvent<string>) => this.setText(e.detail)}></wb-editor>
+      <wb-editor label="The assertion as JSON" .cspNonce=${this.cspNonce} language="json" .value=${this.text} @editor-change=${(e: CustomEvent<string>) => this.setText(e.detail)}></wb-editor>
       ${this.invalid ? html`<p class="warn">${this.invalid}</p>` : nothing}
       <wb-problem .failure=${this.failure}></wb-problem>
       ${this.verdict ? this.renderVerdict(this.verdict) : nothing}

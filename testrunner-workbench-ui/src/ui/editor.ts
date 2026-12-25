@@ -84,6 +84,7 @@ export class WbEditor extends LitElement {
   `;
   static properties = {
     value: { type: String },
+    label: { type: String },
     language: { type: String },
     readonly: { type: Boolean },
     cspNonce: { type: String },
@@ -91,6 +92,8 @@ export class WbEditor extends LitElement {
   };
 
   value = '';
+  /** What the text is, for a screen reader: a label outside cannot name what is in here. */
+  label = '';
   language: 'json' | 'xml' | 'text' = 'json';
   readonly = false;
   cspNonce: string | undefined;
@@ -99,6 +102,7 @@ export class WbEditor extends LitElement {
   private view: EditorView | undefined;
   private readonly languageSlot = new Compartment();
   private readonly editableSlot = new Compartment();
+  private readonly labelSlot = new Compartment();
 
   render() {
     return html`<div class="host"></div>`;
@@ -115,6 +119,7 @@ export class WbEditor extends LitElement {
       keymap.of([...defaultKeymap, ...historyKeymap]),
       this.languageSlot.of(this.languageExtension()),
       this.editableSlot.of(this.editableExtension()),
+      this.labelSlot.of(this.labelExtension()),
       EditorView.updateListener.of((update) => {
         if (update.docChanged) {
           this.value = update.state.doc.toString();
@@ -137,6 +142,7 @@ export class WbEditor extends LitElement {
     }
     if (changed.has('language')) view.dispatch({ effects: this.languageSlot.reconfigure(this.languageExtension()) });
     if (changed.has('readonly')) view.dispatch({ effects: this.editableSlot.reconfigure(this.editableExtension()) });
+    if (changed.has('label')) view.dispatch({ effects: this.labelSlot.reconfigure(this.labelExtension()) });
     // the marks belong to the lines of the text they were given with; a text that is put in place has them anew
     if (changed.has('markers') || replaced) view.dispatch({ effects: setMarkers.of(this.markers) });
   }
@@ -159,6 +165,10 @@ export class WbEditor extends LitElement {
 
   private languageExtension(): Extension {
     return this.language === 'json' ? json() : this.language === 'xml' ? xml() : [];
+  }
+
+  private labelExtension(): Extension {
+    return this.label === '' ? [] : EditorView.contentAttributes.of({ 'aria-label': this.label });
   }
 
   private editableExtension(): Extension {

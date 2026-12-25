@@ -156,7 +156,7 @@ export class WbFixtureEdit extends LitElement {
         <button @click=${() => this.dispatchEvent(new CustomEvent('close'))}>Close</button>
       </div>
       ${this.readOnly ? readOnlyNote() : nothing} ${file ? nothing : this.renderName()}
-      <wb-editor .cspNonce=${this.cspNonce} .language=${editorLanguage(this.format)} .value=${this.text} .markers=${this.markers} @editor-change=${(e: CustomEvent<string>) => this.onText(e.detail)}></wb-editor>
+      <wb-editor label="The fixture" .cspNonce=${this.cspNonce} .language=${editorLanguage(this.format)} .value=${this.text} .markers=${this.markers} @editor-change=${(e: CustomEvent<string>) => this.onText(e.detail)}></wb-editor>
       ${this.renderExpectation()}
       <div class="row actions">
         <select class="version" title="The FHIR version to validate as" .value=${this.version} @change=${(e: Event) => this.setVersion(val(e))}>
@@ -180,9 +180,9 @@ export class WbFixtureEdit extends LitElement {
   }
 
   private renderName() {
-    return html`<label>File name – &lt;ResourceType&gt;-&lt;id&gt;.json or .xml</label>
+    return html`<label for="name">File name – &lt;ResourceType&gt;-&lt;id&gt;.json or .xml</label>
       <div class="row">
-        <input class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestFixtureName(this.check, this.format) ?? 'Patient-Example.json'} @input=${(e: Event) => this.onName(val(e))} />
+        <input id="name" class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestFixtureName(this.check, this.format) ?? 'Patient-Example.json'} @input=${(e: Event) => this.onName(val(e))} />
         ${this.taken ? html`<label class="row"><input type="checkbox" class="replace" ?disabled=${this.readOnly} .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>` : nothing}
       </div>`;
   }
@@ -196,7 +196,7 @@ export class WbFixtureEdit extends LitElement {
         </select>
       </label>
       ${this.expectation === 'invalid'
-        ? html`<input class="grow reason" placeholder="Why it is meant to be invalid (required)" .value=${this.reason} @input=${(e: Event) => (this.reason = val(e))} />`
+        ? html`<input aria-label="Why it is meant to be invalid" class="grow reason" placeholder="Why it is meant to be invalid (required)" .value=${this.reason} @input=${(e: Event) => (this.reason = val(e))} />`
         : nothing}
     </div>
     ${this.reasonMissing ? html`<p class="warn">A fixture meant to be invalid needs the reason, so that nobody "fixes" it.</p>` : nothing}`;

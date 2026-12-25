@@ -187,8 +187,8 @@ export class WbStructure extends LitElement {
       </div>
       ${part.kind === 'test'
         ? html`<div class="fields">
-            <div><label>Name</label><input class="test-name" .value=${part.name ?? ''} ?disabled=${this.busy} @change=${(e: Event) => void this.edit(set(part.path, 'name', val(e)))} /></div>
-            <div><label>Description</label><input class="test-description" .value=${part.description ?? ''} ?disabled=${this.busy} @change=${(e: Event) => void this.edit(set(part.path, 'description', val(e)))} /></div>
+            <div><label for=${`${part.path}.name`}>Name</label><input id=${`${part.path}.name`} class="test-name" .value=${part.name ?? ''} ?disabled=${this.busy} @change=${(e: Event) => void this.edit(set(part.path, 'name', val(e)))} /></div>
+            <div><label for=${`${part.path}.description`}>Description</label><input id=${`${part.path}.description`} class="test-description" .value=${part.description ?? ''} ?disabled=${this.busy} @change=${(e: Event) => void this.edit(set(part.path, 'description', val(e)))} /></div>
           </div>`
         : nothing}
       ${part.actions.length === 0 ? html`<p class="muted">No action.</p>` : nothing}
@@ -234,8 +234,8 @@ export class WbStructure extends LitElement {
     const more = moreFields(schema.assertion, action);
     return html`<div class="fields">
         <div>
-          <label>Checks</label>
-          <select class="check" ?disabled=${this.busy} @change=${(e: Event) => this.chooseCheck(action, schema, structure, val(e))}>
+          <label for=${`${action.path}#check`}>Checks</label>
+          <select id=${`${action.path}#check`} class="check" ?disabled=${this.busy} @change=${(e: Event) => this.chooseCheck(action, schema, structure, val(e))}>
             ${check ? nothing : html`<option value="" selected>(nothing is checked)</option>`}
             ${schema.checks.map((c) => html`<option value=${c.name} ?selected=${c.name === check?.name}>${c.label}${c.supported ? '' : ' – the runner cannot evaluate it'}</option>`)}
           </select>
@@ -243,8 +243,8 @@ export class WbStructure extends LitElement {
         ${check ? this.control(action.path, check, valueOf(action, check.name), 'check-value') : nothing}
         ${operators.length > 0
           ? html`<div>
-              <label>Operator</label>
-              <select class="operator" ?disabled=${this.busy} @change=${(e: Event) => void this.edit(val(e) === '' ? clear(action.path, 'operator') : set(action.path, 'operator', val(e)))}>
+              <label for=${`${action.path}#operator`}>Operator</label>
+              <select id=${`${action.path}#operator`} class="operator" ?disabled=${this.busy} @change=${(e: Event) => void this.edit(val(e) === '' ? clear(action.path, 'operator') : set(action.path, 'operator', val(e)))}>
                 <option value="" ?selected=${operator === ''}>(the default: ${check?.operators[0] ?? ''})</option>
                 ${choicesWith({ choices: operators }, operator).map((o) => html`<option value=${o} ?selected=${o === operator}>${o}</option>`)}
               </select>
@@ -269,28 +269,29 @@ export class WbStructure extends LitElement {
   private control(path: string, spec: Spec, current: string, extraClass = ''): TemplateResult {
     const change = (value: string): void => void this.edit(value === '' ? clear(path, spec.name) : set(path, spec.name, value));
     const cls = ['control', `el-${spec.name}`, extraClass].filter((c) => c !== '').join(' ');
+    const id = `${path}.${spec.name}`;
     return html`<div class=${cls} title=${spec.description}>
-      <label>${spec.label}</label>
-      ${this.input(spec, current, change)}
+      <label for=${id}>${spec.label}</label>
+      ${this.input(id, spec, current, change)}
     </div>`;
   }
 
-  private input(spec: Spec, current: string, change: (value: string) => void): TemplateResult {
+  private input(id: string, spec: Spec, current: string, change: (value: string) => void): TemplateResult {
     if (spec.type === 'boolean') {
-      return html`<select ?disabled=${this.busy} @change=${(e: Event) => change(val(e))}>
+      return html`<select id=${id} ?disabled=${this.busy} @change=${(e: Event) => change(val(e))}>
         <option value="" ?selected=${current === ''}>(not set)</option>
         <option value="true" ?selected=${current === 'true'}>true</option>
         <option value="false" ?selected=${current === 'false'}>false</option>
       </select>`;
     }
     if (spec.type === 'code' && spec.choices.length > 0) {
-      return html`<select ?disabled=${this.busy} @change=${(e: Event) => change(val(e))}>
+      return html`<select id=${id} ?disabled=${this.busy} @change=${(e: Event) => change(val(e))}>
         <option value="" ?selected=${current === ''}>(not set)</option>
         ${choicesWith(spec, current).map((c) => html`<option value=${c} ?selected=${c === current}>${c}</option>`)}
       </select>`;
     }
     const list = spec.type === 'coding' ? 'operation-types' : spec.refers === 'ids' ? 'ids' : spec.refers === 'profiles' ? 'profile-ids' : undefined;
-    return html`<input class="mono" type=${spec.type === 'integer' ? 'number' : 'text'} list=${list ?? nothing} .value=${current} ?disabled=${this.busy} @change=${(e: Event) => change(val(e))} />`;
+    return html`<input id=${id} class="mono" type=${spec.type === 'integer' ? 'number' : 'text'} list=${list ?? nothing} .value=${current} ?disabled=${this.busy} @change=${(e: Event) => change(val(e))} />`;
   }
 }
 

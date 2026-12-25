@@ -69,10 +69,10 @@ export class WbExplore extends LitElement {
           <select .value=${this.serverId} @change=${(e: Event) => (this.serverId = val(e))} title="The server it is sent to">
             ${this.servers.map((s) => html`<option value=${s.id} ?selected=${s.id === this.serverId}>${s.name}</option>`)}
           </select>
-          <select .value=${this.method} @change=${(e: Event) => (this.method = val(e) as (typeof METHODS)[number])}>
+          <select aria-label="HTTP method" .value=${this.method} @change=${(e: Event) => (this.method = val(e) as (typeof METHODS)[number])}>
             ${METHODS.map((m) => html`<option ?selected=${m === this.method}>${m}</option>`)}
           </select>
-          <input
+          <input aria-label="Path below the base of the server"
             class="grow mono"
             .value=${this.path}
             placeholder="Patient?name=Muster – a path below the base of the server"
@@ -87,7 +87,7 @@ export class WbExplore extends LitElement {
         </details>
         ${hasBody
           ? html`<h3>Body</h3>
-              <wb-editor .cspNonce=${this.cspNonce} language="json" .value=${this.body} @editor-change=${(e: CustomEvent<string>) => (this.body = e.detail)}></wb-editor>`
+              <wb-editor label="Body of the request" .cspNonce=${this.cspNonce} language="json" .value=${this.body} @editor-change=${(e: CustomEvent<string>) => (this.body = e.detail)}></wb-editor>`
           : nothing}
         <wb-problem .failure=${this.failure}></wb-problem>
       </section>

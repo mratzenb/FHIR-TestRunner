@@ -222,6 +222,8 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Workbench: labels were not connected to their fields.** A click on a label puts the cursor into its field now, and a screen
+  reader announces every field, also the lists and editors that show no label.
 * **Workbench: a slow browser could hold a generation back.** Its events were sent on the thread of the generator; now they are
   handed over, as for a run. The events of a run no longer have the field `last`, which the API description did not name.
 * **Workbench: one draft that cannot be read hid all drafts.** `GET /api/v1/drafts` answered 500 if a single `draft.json` was

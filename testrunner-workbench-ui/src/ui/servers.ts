@@ -148,18 +148,18 @@ export class WbServers extends LitElement {
     };
     return html`<form @submit=${(e: Event) => e.preventDefault()}>
       <h2>${f.isNew ? 'New server' : `Server ${f.id}`}</h2>
-      <label>Name</label>
-      <input class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
-      ${f.isNew ? html`<label>Id (made from the name if empty)</label><input class="wide mono" .value=${f.id} @input=${(e: Event) => set({ id: val(e) })} />` : nothing}
-      <label>Base URL – the explorer sends only to this, by a path below it</label>
-      <input class="wide mono" .value=${f.baseUrl} @input=${(e: Event) => set({ baseUrl: val(e) })} />
-      <label>FHIR version (Check finds it if empty)</label>
-      <select .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
+      <label for="name">Name</label>
+      <input id="name" class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
+      ${f.isNew ? html`<label for="id">Id (made from the name if empty)</label><input id="id" class="wide mono" .value=${f.id} @input=${(e: Event) => set({ id: val(e) })} />` : nothing}
+      <label for="base-url">Base URL – the explorer sends only to this, by a path below it</label>
+      <input id="base-url" class="wide mono" .value=${f.baseUrl} @input=${(e: Event) => set({ baseUrl: val(e) })} />
+      <label for="fhir-version">FHIR version (Check finds it if empty)</label>
+      <select id="fhir-version" .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
         <option value="">not set</option>
         ${(this.info?.fhirVersions ?? ['R4', 'R5']).map((v) => html`<option ?selected=${v === f.fhirVersion}>${v}</option>`)}
       </select>
-      <label>Note</label>
-      <input class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
+      <label for="note">Note</label>
+      <input id="note" class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
       <h3>Headers</h3>
       <p class="muted">
         A header that carries credentials (${(this.info?.redactHeaders ?? []).join(', ')}) is a reference to an environment variable, e.g.
@@ -168,13 +168,13 @@ export class WbServers extends LitElement {
       <wb-header-rows .rows=${f.headers} valuePlaceholder="value or Bearer \${FHIR_TOKEN}" @rows-change=${(e: CustomEvent<HeaderRow[]>) => set({ headers: e.detail })}></wb-header-rows>
       <h3><label><input type="checkbox" .checked=${f.oauth} @change=${(e: Event) => set({ oauth: checked(e) })} /> OAuth2 client credentials</label></h3>
       ${f.oauth
-        ? html`<label>Token URL</label><input class="wide mono" .value=${f.tokenUrl} @input=${(e: Event) => set({ tokenUrl: val(e) })} />
-            <label>Client id</label><input class="wide mono" .value=${f.clientId} @input=${(e: Event) => set({ clientId: val(e) })} />
-            <label>Client secret – a reference</label>
-            <input class="wide mono" placeholder="\${FHIR_CLIENT_SECRET}" .value=${f.clientSecret} @input=${(e: Event) => set({ clientSecret: val(e) })} />
-            <label>Scope</label><input class="wide mono" .value=${f.scope} @input=${(e: Event) => set({ scope: val(e) })} />
-            <label>Client authentication</label>
-            <select .value=${f.clientAuthentication} @change=${(e: Event) => set({ clientAuthentication: val(e) as 'BASIC' | 'POST' })}>
+        ? html`<label for="token-url">Token URL</label><input id="token-url" class="wide mono" .value=${f.tokenUrl} @input=${(e: Event) => set({ tokenUrl: val(e) })} />
+            <label for="client-id">Client id</label><input id="client-id" class="wide mono" .value=${f.clientId} @input=${(e: Event) => set({ clientId: val(e) })} />
+            <label for="client-secret">Client secret – a reference</label>
+            <input id="client-secret" class="wide mono" placeholder="\${FHIR_CLIENT_SECRET}" .value=${f.clientSecret} @input=${(e: Event) => set({ clientSecret: val(e) })} />
+            <label for="scope">Scope</label><input id="scope" class="wide mono" .value=${f.scope} @input=${(e: Event) => set({ scope: val(e) })} />
+            <label for="client-authentication">Client authentication</label>
+            <select id="client-authentication" .value=${f.clientAuthentication} @change=${(e: Event) => set({ clientAuthentication: val(e) as 'BASIC' | 'POST' })}>
               <option>BASIC</option><option>POST</option>
             </select>`
         : nothing}

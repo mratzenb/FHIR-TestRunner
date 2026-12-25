@@ -111,18 +111,18 @@ export class WbSuggestions extends LitElement {
     const none = this.selection.size === 0;
     return html`<div class="row exchange-options">
         <div>
-          <label>Name of the TestScript (made from the exchange if empty)</label>
-          <input class="name" .value=${this.options.name} @input=${(e: Event) => set({ name: val(e) })} />
+          <label for="name">Name of the TestScript (made from the exchange if empty)</label>
+          <input id="name" class="name" .value=${this.options.name} @input=${(e: Event) => set({ name: val(e) })} />
         </div>
         <div>
-          <label>Fixture from</label>
-          <select class="fixture-source" .value=${this.options.fixtureSource} @change=${(e: Event) => set({ fixtureSource: val(e) as ExchangeOptions['fixtureSource'] })}>
+          <label for="fixture-source">Fixture from</label>
+          <select id="fixture-source" class="fixture-source" .value=${this.options.fixtureSource} @change=${(e: Event) => set({ fixtureSource: val(e) as ExchangeOptions['fixtureSource'] })}>
             ${FIXTURE_SOURCES.map((source) => html`<option ?selected=${source === this.options.fixtureSource}>${source}</option>`)}
           </select>
         </div>
         <div>
-          <label>Suite</label>
-          <select class="suite" .value=${this.suiteName} @change=${(e: Event) => (this.suiteName = val(e))}>
+          <label for="suite">Suite</label>
+          <select id="suite" class="suite" .value=${this.suiteName} @change=${(e: Event) => (this.suiteName = val(e))}>
             ${this.suites.map((s) => html`<option value=${s.name} ?selected=${s.name === this.suiteName}>${s.name}</option>`)}
           </select>
         </div>
