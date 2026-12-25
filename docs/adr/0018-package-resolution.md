@@ -36,7 +36,7 @@ the validator uses without asking again.
   written.
 * **One HTTP client per resolution.** `PackageSuites` is `AutoCloseable`; `TestRunner` closes it after resolving. The
   client follows redirects (registries redirect to their CDN), takes the connect and request timeouts from
-  `testrunner.http`, and – like `JdkHttpTransport` – the JVM's proxy selector and SSL context (`-Dhttps.proxyHost`,
+  `testrunner.http` (the request timeout is the longest time without a byte, not a limit on the whole download), and – like `JdkHttpTransport` – the JVM's proxy selector and SSL context (`-Dhttps.proxyHost`,
   `-Djavax.net.ssl.trustStore`, the container's `USE_SYSTEM_CA_CERTS`).
 * **New setting:** `testrunner.packages.ci-build` (default `https://build.fhir.org`).
 

@@ -174,7 +174,7 @@ response. Decimals keep their precision (`100.0` ≠ `100`).
 | `RunConfigurationTest` | defaults and `problems()` |
 | `AccessTokensTest` | fetching and renewing OAuth2 access tokens |
 | `FhirElementTest`, `PathEvaluatorTest`, `ResourceContentTest`, `UrlEncodingTest` | content helpers |
-| `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `FixtureResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
+| `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `FixtureResolverTest`, `StallLimitedStreamTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
 | `TestScriptInspectorTest` (the problems a run reports, all at once and with their place; fixtures from several folders; where a fixture is used; a pinned version without a module) | the inspector API of the workbench |
 | `RunEventsTest` | `testScriptStarted`, `actionFinished`, `testScriptFinished`: order, parallel TestScripts, check mode, a listener that throws |
 | `ExpressionEvaluatorTest`, `AssertionPreviewTest`, `AssertionPreviewMatchesRunTest` (the same assertions in a real run and in the preview: same outcome, same reason) | the evaluation API; the real FHIRPath engines are tested in `R4SupportTest`/`R5SupportTest` |
