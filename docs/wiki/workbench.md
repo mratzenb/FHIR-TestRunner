@@ -5,7 +5,8 @@
 The workbench is a **local web application** for the FHIR TestScript Runner: look at what a FHIR server answers, configure servers and
 implementation guides, write and check TestScripts, validate them with the HL7 validator, and **run** them – watching, cancelling, reading
 every request that was sent. This page walks through it with a real stack: **HAPI FHIR R4 and R5 with the HL7 Austria AT Core profiles**
-on your machine, and the AT Core TestScripts of this repository. It is also the script of a workshop ([below](#a-workshop-in-75-minutes)).
+on your machine, and the AT Core TestScripts of this repository. New to testing? Read [Testing a FHIR server](fhir-testing.md) first: the idea on
+one page, and an exercise in the workbench. This page is also the script of a workshop ([below](#a-workshop-in-90-minutes)).
 
 | You can … | on the page | |
 |---|---|---|
@@ -40,7 +41,7 @@ workbench-1  | … The workbench is running. Open http://127.0.0.1:8100/?token=3
 ```
 
 Open exactly that link: it carries the access token, which is new at every start (`WORKBENCH_TOKEN=… docker compose up` fixes it, for a bookmark). Then the tour below works as shown:
-the servers `hapi-r4` and `hapi-r5`, the suites `at-core-r4`, `at-core-r5` and `workshop-r4`, the validator. `docker compose down -v` stops everything and forgets it all; without
+the servers `hapi-r4` and `hapi-r5`, the suites `first-failure`, `at-core-r4`, `at-core-r5` and `workshop-r4`, the validator. `docker compose down -v` stops everything and forgets it all; without
 `-v` the workspace – what you generate or edit – and the package cache stay in their volumes for the next start.
 
 * **The port is on the loopback of your machine only** (`127.0.0.1:8100`; `WORKBENCH_PORT=8101` changes it). The workbench speaks plain HTTP and the token is in the link: never publish it as `-p 8100:8100`, which
@@ -88,10 +89,12 @@ repository's own `testdata/`:
 |---|---|---|
 | server | `hapi-r4` | HAPI FHIR R4 with the AT Core R4 profiles installed, `http://localhost:8090/fhir` ([server lab](server-lab.md)) |
 | server | `hapi-r5` | the same for R5, `http://localhost:8091/fhir` |
+| suite | `first-failure` | `workbench-demo/first-failure`: the exercise of [Testing a FHIR server](fhir-testing.md#your-first-failure), with two mistakes on purpose; runs against `hapi-r4` |
 | suite | `at-core-r4` | `testdata/r4`: **create** and **update** a Patient, and a **negative control** that must fail; runs against `hapi-r4` |
 | suite | `at-core-r5` | `testdata/r5`: create and update; runs against `hapi-r5` |
 | suite | `workshop-r4` | `workbench-demo/workshop-r4`: empty – what you generate or write goes here |
 | IG | `at-core-r4-published`, `at-core-r5-published` | the **published** AT Core 2.0.0 packages (`hl7.at.fhir.core.r4#2.0.0`), to try binding an IG; resolved from the package cache or the registry |
+| IG | `at-core-r4-testdata` | the folder `testdata/r4/Profiles`, the profiles `hapi-r4` has installed; `first-failure` is validated against it |
 
 The repository's TestScripts use the AT Core **2.1.0** profile URLs (`https://fhir.hl7.at/core/r4/…`), which each suite's own `Profiles/`
 folder defines – that is the IG the validator uses for them. The published 2.0.0 package has other canonical URLs
@@ -323,7 +326,7 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=config/lab-negative-control.yml   # exit code 1, as it should
 ```
 
-## A workshop in 75 minutes
+## A workshop in 90 minutes
 
 **Before** (each participant, 20 minutes, with a network): the checklist of [Quick start with Docker](#quick-start-with-docker) – `docker compose up` shows the link, the link opens the page, *Servers › Check* answers
 for both servers (with the build of [Build it](#build-it): `demo.sh check` is green). Do this the day before: the images are about 1.3 GB together, and the first validation of each FHIR version downloads packages –
@@ -331,7 +334,8 @@ run the AT Core suites once; the packages stay in the volume `fhir-packages` unt
 
 | Min | Show | Say / do | Look for |
 |---|---|---|---|
-| 5 | the pictures at the top of this page | one engine, files are the truth, nothing silent; the workbench is a front end to the runner you know | |
+| 5 | [Testing a FHIR server](fhir-testing.md) | why test, the parts of the TestScript, the difference between `fail` and `error` | a test is about the server, a validation about a resource |
+| 15 | [Your first failure](fhir-testing.md#your-first-failure) | everybody runs `first-failure` and corrects it: first the fixture, then the assertion | *error* → *fail* → *pass*; "who is right?" answered with the server's reason and the specification |
 | 10 | **Servers**, **Explore** | check both servers; POST the AT Core patient, then the non-conformant one; type `OperationOutcome.issue.first().diagnostics` | the server's own 422 reason, found by typing |
 | 5 | **Explore** → *Preview an assertion* | on the POST (201): `{"responseCode":"201"}` passes, `{"responseCode":"200"}` fails with *Expected '200', got '201'* | the runner's verdict **before** a TestScript exists |
 | 5 | **IGs**, **Suites** | check the published AT Core 2.0.0; bind it to `workshop-r4`; *Resolve IGs* | what a run costs is said first; the canonical URLs differ from the repository's 2.1.0 |
@@ -353,7 +357,7 @@ docker compose down -v && docker compose up                                 # Do
 
 ```sh
 workbench-demo/demo.sh down && workbench-demo/demo.sh hapi                  # a build: new HAPI servers
-git checkout .workbench/workbench.yml                                      # the IG binding and fixture marks
+git checkout .workbench/workbench.yml workbench-demo/first-failure         # the IG binding, the fixture marks, the exercise
 git clean -fdx runs .workbench/explore .workbench/drafts workbench-demo/workshop-r4   # what the workbench wrote
 ```
 

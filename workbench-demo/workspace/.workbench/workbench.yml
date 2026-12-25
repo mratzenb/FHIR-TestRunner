@@ -27,7 +27,22 @@ igs:
     fhirVersion: R5
     note: The published package; see the R4 entry for why the TestScripts of testdata/r5
       do not use it.
+  - id: at-core-r4-testdata
+    name: AT Core R4 (the profiles of testdata/r4)
+    source:
+      path: testdata/r4/Profiles
+    fhirVersion: R4
+    note: "The profiles that the server hapi-r4 has installed, as a folder. The suite\
+      \ first-failure is validated against them."
 suites:
+  - name: first-failure
+    path: workbench-demo/first-failure
+    fhirVersion: R4
+    igs:
+      - at-core-r4-testdata
+    server: hapi-r4
+    note: "The exercise of docs/wiki/fhir-testing.md: a TestScript with two mistakes\
+      \ on purpose."
   - name: at-core-r4
     path: testdata/r4
     fhirVersion: R4

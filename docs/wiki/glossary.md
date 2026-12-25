@@ -2,6 +2,8 @@
 
 [Home](README.md) › Glossary
 
+The words of a TestScript, explained on an example: [Testing a FHIR server](fhir-testing.md#a-testscript-part-by-part).
+
 | Term | Meaning |
 |---|---|
 | **TestScript** | FHIR resource that describes a test: fixtures, setup, tests, teardown. The runner executes it against a server. |

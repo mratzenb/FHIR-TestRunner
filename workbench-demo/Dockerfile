@@ -15,9 +15,11 @@ LABEL org.opencontainers.image.title="FHIR TestScript Runner Workbench demo" \
       org.opencontainers.image.source="https://github.com/mratzenb/FHIR-TestRunner" \
       org.opencontainers.image.licenses="MPL-2.0 AND Apache-2.0"
 
-# the seed has the folders the workspace file names: testdata/r4, testdata/r5 and the empty suite workbench-demo/workshop-r4
+# the seed has the folders the workspace file names: testdata/r4, testdata/r5, the exercise workbench-demo/first-failure and the
+# empty suite workbench-demo/workshop-r4
 COPY testdata/r4/ /opt/demo/workspace/testdata/r4/
 COPY testdata/r5/ /opt/demo/workspace/testdata/r5/
+COPY workbench-demo/first-failure/ /opt/demo/workspace/workbench-demo/first-failure/
 COPY workbench-demo/workshop-r4/ /opt/demo/workspace/workbench-demo/workshop-r4/
 # .workbench/workbench.yml with the addresses of docker compose (http://hapi:8080/fhir, http://hapi-r5:8080/fhir)
 COPY workbench-demo/workspace/ /opt/demo/workspace/

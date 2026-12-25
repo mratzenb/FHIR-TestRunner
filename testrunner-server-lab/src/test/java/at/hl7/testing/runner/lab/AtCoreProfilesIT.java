@@ -2,12 +2,20 @@ package at.hl7.testing.runner.lab;
 
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.lab.LabScript.Op;
+import at.hl7.testing.runner.testsupport.SampleData;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * What the lab server does with the HL7 AT Core profiles it has installed, as the runner sees it: the profile of a
@@ -94,6 +102,30 @@ class AtCoreProfilesIT extends LabIT {
                 .path("$.issue[?(@.severity=='error')].diagnostics", Op.CONTAINS,
                         "(from " + profile("at-core-patient"))
                 .path("$.issue[?(@.severity=='error')].location[0]", "Patient")).assertPassed();
+    }
+
+    /** The exercise of docs/wiki/fhir-testing.md: its fixture is refused as shipped, and accepted with one social security number. */
+    @Test
+    void thePatientOfTheFirstExerciseIsRefusedUntilItHasOneSocialSecurityNumber() throws IOException {
+        assumeTrue(lab.version() == FhirVersion.R4, "the exercise is FHIR R4");
+        String shipped = Files.readString(SampleData.root().resolveSibling("workbench-demo")
+                .resolve("first-failure/Example_Instances/Patient-first-patient.json"));
+        ObjectNode corrected = (ObjectNode) new ObjectMapper().readTree(shipped);
+        ((ArrayNode) corrected.get("identifier")).remove(1);
+
+        lab.run(LabScript.named("first-exercise")
+                .inlineBody("shipped", shipped)
+                .inlineBody("corrected", corrected.toString())
+                .create("shipped")
+                .status(422)
+                .expression("OperationOutcome.issue.where(severity = 'error').diagnostics", Op.CONTAINS,
+                        "Patient.identifier:socialSecurityNumber: max allowed = 1, but found 2")
+                .create("corrected").as("created")
+                .status(201)
+                .expression("Patient.name.family", "Muster")
+                .variableFromExpression("id", "Patient.id", "created")
+                .read("Patient", "does-not-exist").status(404)
+                .delete("Patient", "${id}").statusIn("200,204")).assertPassed();
     }
 
     @Test
