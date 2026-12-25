@@ -263,6 +263,9 @@ Every action that sent a request has a **request id**. Click it, and the **excha
 
 ![The exchange REQ-0002: the POST of the patient and HAPI's 201 Created](images/workbench/18-run-exchange.png)
 
+If a fixture could not be created or deleted, the message of the *setup* or *teardown* has the same button, and **open fixture** leads to its file in
+*Author*: read what the server said, correct the fixture, run again.
+
 The run's folder has more, and the page opens it: the **report** (`report.html`, in a frame that allows no script and may be framed by this application only),
 
 ![The HTML report of the run, in its sandboxed frame](images/workbench/19-run-report.png)

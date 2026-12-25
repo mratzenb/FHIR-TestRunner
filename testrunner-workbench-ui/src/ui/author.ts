@@ -16,7 +16,7 @@ const TITLES: Record<AuthorSection, string> = { testscripts: 'TestScripts', fixt
 
 /**
  * Authoring (ADR-0034, ADR-0038): the TestScripts, fixtures and drafts of one suite and the generators that make drafts. The
- * suite and the section are in the address (`#/author/<suite>/fixtures`), so a link says where it points.
+ * suite and the section are in the address (`#/author/<suite>/fixtures`), so a link says where it points; `#/author/<suite>/fixtures/<file>` opens the file.
  */
 export class WbAuthor extends LitElement {
   static styles = [base];
@@ -85,7 +85,7 @@ export class WbAuthor extends LitElement {
   private renderSection(suite: SuiteView, section: AuthorSection) {
     switch (section) {
       case 'fixtures':
-        return html`<wb-fixtures .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .cspNonce=${this.cspNonce}></wb-fixtures>`;
+        return html`<wb-fixtures .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .selected=${this.route.id ?? ''} .cspNonce=${this.cspNonce}></wb-fixtures>`;
       case 'drafts':
         return html`<wb-drafts .api=${this.api} .suite=${suite.name} .writable=${suite.writable} .selected=${this.route.id ?? ''} .cspNonce=${this.cspNonce}></wb-drafts>`;
       case 'generate':
