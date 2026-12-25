@@ -53,7 +53,8 @@ auth scheme (`Bearer ***`, `CommunicationLog.mask`), in files and wire logger al
 Bodies/URLs are not masked. OAuth2 token requests (`http.AccessTokens`) bypass `FhirHttpClient`, so they are neither
 in `communication/` nor counted as `REQ-` ids (they carry the client secret). Write problems are logged as warnings and never fail a test. Also logged at DEBUG to
 `at.hl7.testing.runner.communication` (route anywhere via logging config). `reporting.communication-log=false`
-switches the files off; ids stay.
+switches the files off; ids stay. Headers keep their order (never `Map.copyOf` for something that is written: its order is
+  random per JVM).
 
 ## Reports (`core.report`)
 
