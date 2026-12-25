@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A TestScript ready to run: the model, the original content, the version module that read it and the resources
+ * A TestScript with what it needs to run: the model, the original content, the version module that read it and the resources
  * of its fixtures.
  *
  * @param source           where it came from
@@ -19,20 +19,24 @@ import java.util.Map;
  * @param capabilities     the CapabilityStatements named by {@code metadata.capability.capabilities}, by canonical
  *                         URL, as far as they are among the Example Instances
  * @param readWarnings     content ignored while reading, e.g. elements unknown in the FHIR version
+ * @param problems         the fixtures whose resource is missing; with one of them the TestScript cannot run, and their
+ *                         {@code fixtureResources} are empty objects
  */
 public record LoadedTestScript(TestScriptSource source, Body original, TestScript testScript,
                                FhirVersionSupport support, Map<String, Body> fixtureResources,
-                               Map<String, Body> capabilities, List<String> readWarnings) {
+                               Map<String, Body> capabilities, List<String> readWarnings,
+                               List<String> problems) {
 
     public LoadedTestScript {
         fixtureResources = Map.copyOf(fixtureResources);
         capabilities = Map.copyOf(capabilities);
         readWarnings = List.copyOf(readWarnings);
+        problems = List.copyOf(problems);
     }
 
     /** A copy with another model, e.g. with only the selected tests. */
     public LoadedTestScript withTestScript(TestScript newTestScript) {
         return new LoadedTestScript(source, original, newTestScript, support, fixtureResources, capabilities,
-                readWarnings);
+                readWarnings, problems);
     }
 }

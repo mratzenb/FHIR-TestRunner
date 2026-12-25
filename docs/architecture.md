@@ -171,9 +171,9 @@ validator server mode, the validator servers.</figcaption>
 3. Per file, possibly in parallel: `TestScriptLoader` determines the FHIR version (pinned per suite or detected),
    lets that version's `FhirVersionSupport` map the file to the neutral `TestScript` model, and loads the fixture
    resources – from `TestScript.contained` for a reference `#id` (read from the file by `ResourceContent.contained`,
-   the same in every version), otherwise from `Example_Instances/`.
+   the same in every version), otherwise from `Example_Instances/`. Resources that are missing are problems of step 4.
 4. Structural checks and, if enabled, validation of the TestScript itself against its FHIR version run before
-   anything is sent. `TestScriptChecks` reports everything that would fail in every run, all at once: duplicate ids,
+   anything is sent. `TestScriptChecks` reports everything that would fail in every run, all at once: missing fixture resources, duplicate ids,
    malformed variables, more than one server, an action that breaks the `ActionRules` (an operator its check does not
    allow or that lacks its value; an operation without method, URL or body, or with an element its type forbids),
    and every reference an action makes, walked in execution order – a

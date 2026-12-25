@@ -71,7 +71,8 @@ A small fixture can live in the TestScript itself. Then the TestScript is comple
 | `Patient-Example.html` | the IG Publisher (page name) |
 | `http://example.org/fhir/Patient/Example` | an absolute URL; only the last two segments count |
 
-If no file matches, the TestScript gets an `error` in the phase `Load`. The message lists every file tried.
+If no file matches, the TestScript gets an `error` in the phase `Load`. The message lists every file tried. All
+missing fixtures are reported at once, with the other problems of the TestScript.
 
 In the [workbench](modules/testrunner-workbench.md) the same resolution shows which TestScripts use each file, whether the file is valid against the
 profiles it claims (with the IGs of the suite) and lets you mark a fixture that is **meant** to be invalid:
@@ -215,7 +216,8 @@ still runs. The warning appears for every `rewrite-references` value, because th
 |---|---|
 | `core.model.FixtureDefinition` | one declared fixture |
 | `core.source.ExampleInstanceResolver` | finds the file behind `resource.reference` |
-| `core.source.TestScriptLoader` | reads the fixture resources with the TestScript: `#id` from `contained`, the rest from files |
+| `core.source.FixtureResolver` | the resource of each fixture: `#id` from `contained`, the rest from files, or why it is missing |
+| `core.source.TestScriptLoader` | reads the fixture resources with the TestScript |
 | `core.engine.FixtureManager` | `register`, `autocreate`, `resolve` (each use), `sentByOperation` (`all`), `autodelete` |
 | `core.config.ReferenceRewriting` | the setting `none` / `autocreate` / `all` |
 | `core.engine.TestScriptChecks.orderWarnings` | the warning about fixtures in the wrong order |

@@ -39,7 +39,7 @@ TestScripts, fixtures, validators, generation, drafts and the structured editor 
   ignoring `maxArtifacts`), declare options (the form is generic). `FakeGenerator` (generator-api test-jar) is the double of
   `GenerationsTest`/`DraftsTest`.
 * **Core additions** you may meet: `TestScriptInspector`, `ValidationResult.Issue.line/col`,
-  `ExampleInstanceResolver.locate/files`, `ExecutionFactory.builtInNames`.
+  `FixtureResolver`, `ExecutionFactory.builtInNames`.
 
 ## Generation from a CapabilityStatement, structured editor (P4)
 
