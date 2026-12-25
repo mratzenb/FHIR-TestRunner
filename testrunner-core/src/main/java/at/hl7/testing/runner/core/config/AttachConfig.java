@@ -69,13 +69,11 @@ public record AttachConfig(@Nullable URI url, @Nullable String fhirVersion, @Non
         if (url == null) {
             problems.add(prefix + ".url is not set; set it to the base URL of the validator server that is running,"
                     + " e.g. http://localhost:8082");
-        } else if (!"http".equalsIgnoreCase(url.getScheme()) && !"https".equalsIgnoreCase(url.getScheme())
-                || url.getHost() == null) {
-            problems.add(prefix + ".url '" + url + "' is no http(s) URL with a host");
-        } else if (!allowRemote && !isLoopback(url.getHost())) {
+        } else if (url.getHost() != null && !allowRemote && !isLoopback(url.getHost())) {
             problems.add(prefix + ".url '" + url + "' is not on this machine: the resources that are validated would"
                     + " be sent to " + url.getHost() + ". Set " + prefix + ".allow-remote=true if that is meant");
         }
+        ValueProblems.httpUrl(prefix + ".url", url, problems);
         if (fhirVersion == null) {
             problems.add(prefix + ".fhir-version is not set; set it to the FHIR version the validator was started"
                     + " for (-version), e.g. R4");
