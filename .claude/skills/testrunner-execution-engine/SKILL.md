@@ -87,6 +87,7 @@ The MDC key `testScript` (`TestRunner.MDC_TEST_SCRIPT`) = `<NN>_<file base name>
 | … with `stopTestOnFail` | `fail` | current phase stops; next test still runs |
 | … with `warningOnly` | `pass` + warning | wins over `stopTestOnFail` |
 | Action cannot be executed (`TestScriptException`, `ValidatorUnavailableException`, `FhirHttpClient.ExchangeFailedException`) | `error` | current phase stops |
+| Action, fixture creation or autodelete throws any other `RuntimeException` (a bug) | `error` "Unexpected error: …", stack trace in the log | as above: results stay, teardown + autodelete run (`TestScriptExecution`, `AssertionDecision`, `FixtureManager`; `UnexpectedContentTest`) |
 | `validateProfileId` while validation disabled (`ValidationSkipped`) | `pass` + warning | never a silent pass |
 | Setup not `pass` | tests `skip` | teardown and autodelete still run |
 | TestScript unreadable / invalid, or addresses > 1 server (`destination`) | phase `Load` `error` | other TestScripts continue |
@@ -172,7 +173,8 @@ unsupported assertion.
   text, `greaterThan`/`lessThan` numbers, then dates, then lexicographic. `contains` on text. `in`: a match wins,
   otherwise an incomparable entry fails. Variables stay text (`Values.single`). Tests: `OperatorsTest`,
   `FhirTemporalTest`.
-* Expected value: `value`, or `compareToSourceId` + `compareToSourceExpression`/`compareToSourcePath`.
+* Expected value: `value`, or `compareToSourceId` + `compareToSourceExpression`/`compareToSourcePath`; if that finds nothing
+  and `Operators.needsValue`, the assertion is an `error` (`AssertionEvaluator.expected`), never a `fail` or `pass`.
 * `validateProfileId` must name an id in `TestScript.profile` (else error listing declared ids); see
   `testrunner-validation`.
 

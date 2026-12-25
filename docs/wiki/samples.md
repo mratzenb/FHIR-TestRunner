@@ -404,7 +404,7 @@ One assertion per line, each a complete `assert` element. The checks and their o
 | `{ "minimumId": "patient" }` | the body has everything of the fixture `patient` (id excepted, order free) |
 | `{ "navigationLinks": true }` | the Bundle has `first`, `last` and `next` links |
 | `{ "validateProfileId": "at-core-patient" }` | the validator accepts the body against that profile |
-| `{ "expression": "Patient.id", "operator": "equals", "compareToSourceId": "created", "compareToSourceExpression": "Patient.id" }` | the value equals the same value in another response or fixture |
+| `{ "expression": "Patient.id", "operator": "equals", "compareToSourceId": "created", "compareToSourceExpression": "Patient.id" }` | the value equals the same value in another response or fixture; if that one has no such value, the assertion is an `error`: there is nothing to compare with |
 
 Add `"sourceId": "<id>"` to check a kept response, request or fixture instead of the last response,
 `"direction": "request"` to check the last request, `"warningOnly": true` to turn a failure into a warning.

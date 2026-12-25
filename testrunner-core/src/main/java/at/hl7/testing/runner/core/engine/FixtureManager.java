@@ -310,6 +310,10 @@ final class FixtureManager {
                 }
             } catch (FhirHttpClient.ExchangeFailedException e) {
                 problems.add("Autodelete of fixture '" + fixture.id() + "'" + on + " failed: " + e.getMessage());
+            } catch (RuntimeException e) {
+                // the other fixtures are deleted all the same
+                log.error("Unexpected error while deleting fixture '{}'", fixture.id(), e);
+                problems.add("Autodelete of fixture '" + fixture.id() + "'" + on + " failed: Unexpected error: " + e);
             }
         }
         problems.forEach(log::warn);

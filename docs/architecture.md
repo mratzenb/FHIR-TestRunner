@@ -198,7 +198,8 @@ Taken over from the PoC (and its README/VALIDATION-NOTES), now encoded in one pl
 | Assertion fails | `fail` | Phase continues |
 | … with `stopTestOnFail = true` | `fail` | Current phase stops; next test still runs |
 | … with `warningOnly = true` | `pass` + warning | Wins over `stopTestOnFail` |
-| Action cannot be executed (invalid TestScript, unknown id, no response, validator unavailable) | `error` | Current phase stops |
+| Action cannot be executed (invalid TestScript, unknown id, no response, validator unavailable, content that cannot be read, nothing found by `compareToSourceExpression`/`compareToSourcePath` to compare with) | `error` | Current phase stops |
+| Action throws an unexpected exception (a bug) | `error` "Unexpected error: …" | Current phase stops; as for every `error`, the other results stay and teardown and autodelete run |
 | Setup does not pass | — | All tests are `skip`, teardown still runs |
 | TestScript cannot be loaded or is invalid | `error` (phase `Load`) | Nothing is sent; other TestScripts continue |
 | TestScript addresses several servers (`destination`) and an index is not mapped (`suites[n].fhir-servers`), or an operation names no or an undeclared destination | `error` (phase `Load`) | Nothing is sent |

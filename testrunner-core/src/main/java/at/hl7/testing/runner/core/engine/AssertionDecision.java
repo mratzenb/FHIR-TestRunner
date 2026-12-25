@@ -4,6 +4,8 @@ import at.hl7.testing.runner.core.model.Assertion;
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.spi.ValidatorUnavailableException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.function.Supplier;
 
@@ -18,7 +20,9 @@ import java.util.function.Supplier;
  *   <li>validation is switched off ({@link AssertionEvaluator.ValidationSkipped}): {@code pass} with a warning, never
  *       silently;</li>
  *   <li>it cannot be evaluated ({@link TestScriptException}, {@link ValidatorUnavailableException}): {@code error}, and
- *       the phase stops.</li>
+ *       the phase stops;</li>
+ *   <li>evaluating it throws anything else, which is a bug: {@code error} as well, so that the other results stay and the
+ *       teardown runs.</li>
  * </ul>
  *
  * @param kind      which of the cases
@@ -28,6 +32,8 @@ import java.util.function.Supplier;
  * @param goesOn    whether the phase goes on with its next action
  */
 record AssertionDecision(Kind kind, ActionResult result, String reason, boolean goesOn) {
+
+    private static final Logger log = LoggerFactory.getLogger(AssertionDecision.class);
 
     enum Kind {
         /** The assertion holds, possibly with a warning. */
@@ -66,10 +72,17 @@ record AssertionDecision(Kind kind, ActionResult result, String reason, boolean 
             return new AssertionDecision(Kind.NOT_CHECKED, new ActionResult(ActionResult.ASSERT, described, Outcome.PASS,
                     e.getMessage(), requestId, true), e.getMessage(), true);
         } catch (TestScriptException | ValidatorUnavailableException e) {
-            String message = "Assert " + described + " could not be evaluated: " + e.getMessage();
-            return new AssertionDecision(Kind.ERROR, new ActionResult(ActionResult.ASSERT, described, Outcome.ERROR,
-                    message, requestId, false), e.getMessage(), false);
+            return error(described, e.getMessage(), requestId);
+        } catch (RuntimeException e) {
+            log.error("Unexpected error while evaluating {}", described, e);
+            return error(described, "Unexpected error: " + e, requestId);
         }
+    }
+
+    private static AssertionDecision error(String described, String reason, String requestId) {
+        String message = "Assert " + described + " could not be evaluated: " + reason;
+        return new AssertionDecision(Kind.ERROR, new ActionResult(ActionResult.ASSERT, described, Outcome.ERROR,
+                message, requestId, false), reason, false);
     }
 
     private static AssertionDecision failed(String described, Assertion template, String reason, String requestId) {

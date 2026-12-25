@@ -2,6 +2,7 @@ package at.hl7.testing.runner.core.content;
 
 import at.hl7.testing.runner.core.model.Body;
 import com.jayway.jsonpath.Configuration;
+import com.jayway.jsonpath.InvalidJsonException;
 import com.jayway.jsonpath.InvalidPathException;
 import com.jayway.jsonpath.JsonPath;
 import com.jayway.jsonpath.Option;
@@ -42,7 +43,7 @@ public final class PathEvaluator {
 
     /**
      * @return the values found, as text
-     * @throws IllegalArgumentException if the path is invalid or the body is neither JSON nor XML
+     * @throws IllegalArgumentException if the path is invalid, or the body is neither JSON nor XML or cannot be read as such
      */
     public static List<String> evaluate(Body body, String path) {
         return switch (body.format()) {
@@ -59,6 +60,10 @@ public final class PathEvaluator {
         } catch (InvalidPathException e) {
             throw new IllegalArgumentException("'" + path + "' is no valid JSONPath (the content is JSON): "
                     + e.getMessage(), e);
+        } catch (InvalidJsonException e) {
+            throw new IllegalArgumentException("Path '" + path + "' cannot be evaluated, the content is no valid JSON: "
+                    + (e.getCause() instanceof JsonProcessingException cause ? cause.getOriginalMessage() : e.getMessage()),
+                    e);
         }
         List<String> result = new ArrayList<>();
         for (Object value : values == null ? List.of() : values) {
