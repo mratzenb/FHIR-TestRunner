@@ -1,7 +1,7 @@
 import { LitElement, css, html, nothing, type PropertyValues, type TemplateResult } from 'lit';
 import { api } from '../api/instance';
 import { runReportUrl, type ApiClient } from '../api/client';
-import type { ActionView, PhaseView, RawExchange, TestScriptView } from '../api/types';
+import type { ActionView, PhaseMessageView, PhaseView, RawExchange, TestScriptView } from '../api/types';
 import { browserEventSource, type EventSourceFactory } from '../lib/follow';
 import { describeError, type Failure } from '../lib/problems';
 import {
@@ -14,7 +14,6 @@ import {
   liveFromView,
   outcomePill,
   runStatePill,
-  splitRequestIds,
   testScriptStatePill,
   type LiveRun,
   type RunState,
@@ -273,24 +272,22 @@ export class WbRunDetail extends LitElement {
       </div>
       ${phase.messages.length > 0
         ? html`<ul class="plain messages">
-            ${phase.messages.map((message, m) => html`<li>${this.renderMessage(message, `m:${index}:${p}:${m}`)}</li>`)}
+            ${phase.messages.map((message, m) => html`<li class=${message.warning ? 'warn' : ''}>${this.renderMessage(message, `m:${index}:${p}:${m}`)}</li>`)}
           </ul>`
         : nothing}
       ${phase.actions.map((action, a) => this.renderAction(action, `a:${index}:${p}:${a}`))}
     </div>`;
   }
 
-  /** A message of a phase as text, with a button for every request id in it (a failed autocreate of a fixture says its request there). */
-  private renderMessage(message: string, key: string) {
-    const parts = splitRequestIds(message);
-    const open: string[] = [];
-    const pieces = parts.map((part, i) => {
-      if ('text' in part) return html`<span class="message-text">${part.text}</span>`;
-      const partKey = `${key}:${i}`;
-      if (this.openKeys.has(partKey)) open.push(part.requestId);
-      return this.requestButton(part.requestId, partKey);
-    });
-    return html`${pieces}${open.map((requestId) => this.renderExchange(requestId))}`;
+  /** What the run says about the phase as a whole, with the request it is about: a fixture that could not be created has no action. */
+  private renderMessage(message: PhaseMessageView, key: string) {
+    const { requestId } = message;
+    return html`<div class="row">
+        <span class="message-text">${message.text}</span>
+        ${message.warning ? html`<span class="pill warn">warning</span>` : nothing}
+        ${requestId === undefined ? nothing : this.requestButton(requestId, key)}
+      </div>
+      ${requestId !== undefined && this.openKeys.has(key) ? this.renderExchange(requestId) : nothing}`;
   }
 
   private renderAction(action: ActionView, key: string) {

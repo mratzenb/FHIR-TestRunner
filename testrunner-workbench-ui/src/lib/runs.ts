@@ -308,24 +308,6 @@ export function fractionDone(counts: RunCounts): number {
   return counts.total > 0 ? Math.min(1, counts.finished / counts.total) : 0;
 }
 
-/** A piece of a message: text, or the request id of an exchange the run can show. */
-export type MessagePart = { text: string } | { requestId: string };
-
-const REQUEST_ID = /\bREQ-\d+\b/g;
-
-/** A message split at every request id in it (`[REQ-0003]`), so that a view can make a button of the id and leave the rest as text. */
-export function splitRequestIds(message: string): MessagePart[] {
-  const parts: MessagePart[] = [];
-  let from = 0;
-  for (const match of message.matchAll(REQUEST_ID)) {
-    if (match.index > from) parts.push({ text: message.slice(from, match.index) });
-    parts.push({ requestId: match[0] });
-    from = match.index + match[0].length;
-  }
-  if (from < message.length) parts.push({ text: message.slice(from) });
-  return parts;
-}
-
 /** What the start form holds; the numbers and the globs are as typed. */
 export interface RunForm {
   suites: readonly string[];

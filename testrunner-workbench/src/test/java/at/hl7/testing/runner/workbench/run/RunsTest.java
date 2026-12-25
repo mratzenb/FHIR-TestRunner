@@ -504,7 +504,8 @@ class RunsTest {
                 {"runId":"run_2020-01-02_03-04-05-006","started":"2020-01-02T02:04:05.006Z","durationMs":1500,
                  "outcome":"FAIL","testScripts":[{"index":1,"suite":"cli","name":"X","url":null,"source":"/tmp/x/TestScript-x.json",
                   "fhirVersion":"R4","outcome":"FAIL","durationMs":1200,"fhirServers":["http://example.org/fhir"],
-                  "phases":[{"kind":"TEST","name":"t1","outcome":"FAIL","durationMs":900,"assertionCount":1,"messages":[],
+                  "phases":[{"kind":"TEST","name":"t1","outcome":"FAIL","durationMs":900,"assertionCount":1,
+                   "messages":["was 404","Stopped before the next action","WARNING: content ignored"],
                    "actions":[{"kind":"assert","description":"status is 200","outcome":"FAIL","message":"was 404",
                     "warning":false,"requestId":"REQ-0001"}]}]}]}""");
         Files.createDirectories(runsFolder.resolve("check_2020-01-02_03-04-06-007"));
@@ -528,6 +529,10 @@ class RunsTest {
         assertThat(cli.servers()).containsExactly("http://example.org/fhir");
         assertThat(cli.testScripts().getFirst().file()).isEqualTo("TestScript-x.json");
         assertThat(cli.testScripts().getFirst().url()).isNull();
+        assertThat(cli.testScripts().getFirst().phases().getFirst().messages())
+                .as("a run of an older version: texts, those of the actions among them").containsExactly(
+                        new PhaseMessageView("Stopped before the next action", false, null, null),
+                        new PhaseMessageView("content ignored", true, null, null));
         assertThat(cli.testScripts().getFirst().phases().getFirst().actions().getFirst()).satisfies(a -> {
             assertThat(a.description()).isEqualTo("status is 200");
             assertThat(a.message()).isEqualTo("was 404");

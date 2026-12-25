@@ -39,6 +39,12 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
   `TestScript could not be loaded:`, and the tests of the TestScript are in the report as `skip`, as with every other problem
   found before sending.
 
+* **`result.json`: a message of a phase is an object** with `text`, `warning`, `requestId` and `fixture`, no longer a text with
+  `WARNING:` in front. What an action says is only with the action, not in `messages` too
+  ([logging](docs/logging.md#the-json-report)). In code, `PhaseResult.messages()` are `PhaseMessage`s; `PhaseResult.texts()` has
+  all of it as lines. The workbench still reads runs of an older version. In `report.html` and the FHIR TestReport such a
+  message leads to its request.
+
 ### Added
 
 * **The workbench, phase P4: More** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the generator and the editor belong with the services they extend – and
@@ -222,6 +228,7 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Fixed
 
+* **Workbench: the page *Runs* showed every failure twice**, above the phase and with its action. It is with the action only now.
 * **A package registry that stalled in the middle of a download held the start of a run without end.** If nothing arrives for
   `http.request-timeout`, the package is reported as a configuration problem now (exit code 2). A download that is only slow goes
   on.

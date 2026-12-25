@@ -30,7 +30,7 @@ class HtmlReportWriterTest {
     }
 
     static PhaseResult phase(PhaseKind kind, String name, Outcome outcome, List<ActionResult> actions,
-                             String... messages) {
+                             PhaseMessage... messages) {
         return new PhaseResult(kind, name, outcome, Duration.ofMillis(5), 1, actions, List.of(messages));
     }
 
@@ -49,7 +49,7 @@ class HtmlReportWriterTest {
         RunResult run = run(script(1, HOSTILE,
                 phase(PhaseKind.TEST, HOSTILE, Outcome.FAIL, List.of(
                         new ActionResult(ActionResult.ASSERT, HOSTILE, Outcome.FAIL, "Expected '1', got '" + HOSTILE + "'",
-                                "REQ-0001", false)), "Expected '1', got '" + HOSTILE + "'", "WARNING: " + HOSTILE)));
+                                "REQ-0001", false)), PhaseMessage.of(HOSTILE), PhaseMessage.warning(HOSTILE))));
 
         String html = Files.readString(new HtmlReportWriter().write(run, dir));
 
@@ -75,8 +75,7 @@ class HtmlReportWriterTest {
                         new ActionResult(ActionResult.OPERATION, "create Patient (POST)", Outcome.PASS, null, "REQ-0001", false))),
                 phase(PhaseKind.TEST, "read", Outcome.ERROR, List.of(
                         new ActionResult(ActionResult.OPERATION, "read Patient (GET)", Outcome.ERROR, "no response", "REQ-0002", false),
-                        new ActionResult(ActionResult.ASSERT, "responseCode '200'", Outcome.ERROR, "not sent", "REQ-0003", false)),
-                        "no response")));
+                        new ActionResult(ActionResult.ASSERT, "responseCode '200'", Outcome.ERROR, "not sent", "REQ-0003", false)))));
 
         String html = Files.readString(new HtmlReportWriter().write(run, dir));
 
@@ -94,13 +93,29 @@ class HtmlReportWriterTest {
         assertThat(html).contains("<td>REQ-0003</td>");
     }
 
+    /** A fixture that could not be created has no action: the message leads to the request. */
+    @Test
+    void aMessageOfAPhaseLeadsToItsRequestAndTheOneOfAnActionIsThereOnce() throws Exception {
+        Files.createDirectories(dir.resolve("communication/01_ts/REQ-0001_POST_Patient"));
+        RunResult run = run(script(1, "TS",
+                phase(PhaseKind.SETUP, "Setup", Outcome.ERROR, List.of(),
+                        new PhaseMessage("Fixture 'p' could not be created", false, "REQ-0001", "p")),
+                phase(PhaseKind.TEST, "t", Outcome.FAIL, List.of(
+                        new ActionResult(ActionResult.ASSERT, "responseCode '200'", Outcome.FAIL, "got 404", null, false)))));
+
+        String html = Files.readString(new HtmlReportWriter().write(run, dir));
+
+        assertThat(html).containsPattern("Fixture &#39;p&#39; could not be created</pre><a href=\"communication/01_ts/REQ-0001")
+                .containsOnlyOnce("got 404");
+    }
+
     @Test
     void showsTheOutcomesAndCountsAndOpensWhatDidNotPass() throws Exception {
         RunResult run = run(
                 script(1, "Passing", phase(PhaseKind.TEST, "t", Outcome.PASS, List.of())),
-                script(2, "Failing", phase(PhaseKind.SETUP, "Setup", Outcome.PASS, List.of(), "WARNING: content ignored"),
-                        phase(PhaseKind.TEST, "t", Outcome.FAIL, List.of(), "Expected 200, got 404")),
-                script(3, "Skipped", phase(PhaseKind.LOAD, "Load", Outcome.SKIP, List.of(), "Not started: fail-fast")));
+                script(2, "Failing", phase(PhaseKind.SETUP, "Setup", Outcome.PASS, List.of(), PhaseMessage.warning("content ignored")),
+                        phase(PhaseKind.TEST, "t", Outcome.FAIL, List.of(), PhaseMessage.of("Expected 200, got 404"))),
+                script(3, "Skipped", phase(PhaseKind.LOAD, "Load", Outcome.SKIP, List.of(), PhaseMessage.of("Not started: fail-fast"))));
 
         String html = Files.readString(new HtmlReportWriter().write(run, dir));
 

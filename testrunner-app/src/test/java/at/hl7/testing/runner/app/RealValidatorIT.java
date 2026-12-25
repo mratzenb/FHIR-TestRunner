@@ -56,7 +56,7 @@ class RealValidatorIT {
             for (TestScriptResult result : run.testScripts()) {
                 if (result.source().getFileName().toString().contains("negative")) {
                     assertThat(result.outcome()).as("the negative control must fail").isEqualTo(Outcome.FAIL);
-                    assertThat(result.phases()).flatExtracting(PhaseResult::messages)
+                    assertThat(result.phases()).flatExtracting(PhaseResult::texts)
                             .anyMatch(m -> m.contains("socialSecurityNumber"));
                 } else {
                     assertThat(result.outcome()).as(result.name()).isEqualTo(Outcome.PASS);

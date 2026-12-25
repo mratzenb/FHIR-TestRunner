@@ -2803,6 +2803,15 @@ components:
         requestId: {type: string, description: 'The request behind the action, e.g. REQ-0007: `…/exchanges/{requestId}`'}
         warning: {type: boolean, description: The assertion holds but the run has something to say}
 
+    PhaseMessageView:
+      type: object
+      required: [text, warning]
+      properties:
+        text: {type: string}
+        warning: {type: boolean, description: Whether it does not decide the outcome}
+        requestId: {type: string, description: 'The request it is about, e.g. of a fixture that could not be created'}
+        fixture: {type: string, description: The id of the fixture it is about}
+
     PhaseView:
       type: object
       required: [kind, name, outcome, durationMs, assertionCount, messages, actions]
@@ -2814,8 +2823,8 @@ components:
         assertionCount: {type: integer, format: int32}
         messages:
           type: array
-          description: What the run says about the phase as a whole
-          items: {type: string}
+          description: What the run says about the phase as a whole; what an action says is with the action
+          items: {$ref: '#/components/schemas/PhaseMessageView'}
         actions:
           type: array
           items: {$ref: '#/components/schemas/ActionView'}

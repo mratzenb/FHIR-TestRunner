@@ -42,7 +42,7 @@ class PhasesTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().messages().getFirst()).contains("Duplicate id 'dup'");
+        assertThat(result.phases().getFirst().texts().getFirst()).contains("Duplicate id 'dup'");
         assertThat(server.requests()).isEmpty();
     }
 
@@ -55,7 +55,7 @@ class PhasesTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().messages().getFirst())
+        assertThat(result.phases().getFirst().texts().getFirst())
                 .contains("addresses 2 servers (destinations [1, 2])", "fhir-servers.2.base-url");
         assertThat(server.requests()).isEmpty();
     }

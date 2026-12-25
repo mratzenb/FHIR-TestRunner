@@ -54,9 +54,9 @@ class RunControlTest extends EngineTestBase {
                 tuple("first", Outcome.ERROR),
                 tuple("second", Outcome.SKIP),
                 tuple("Teardown", Outcome.PASS));
-        assertThat(phase(result, "first").messages().getFirst())
+        assertThat(phase(result, "first").texts().getFirst())
                 .isEqualTo("Stopped before the next action: the TestScript timeout of 0.25s has passed");
-        assertThat(phase(result, "second").messages().getFirst())
+        assertThat(phase(result, "second").texts().getFirst())
                 .isEqualTo("Skipped: the TestScript timeout of 0.25s has passed");
         assertThat(server.requests()).extracting(r -> r.query())
                 .as("the request running when the time passed is not interrupted")
@@ -87,11 +87,11 @@ class RunControlTest extends EngineTestBase {
         TestScriptResult a = run.testScripts().get(0);
         TestScriptResult b = run.testScripts().get(1);
         assertThat(a.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(a, "first").messages().getFirst()).endsWith("the run timeout of 0.25s has passed");
+        assertThat(phase(a, "first").texts().getFirst()).endsWith("the run timeout of 0.25s has passed");
         assertThat(b.outcome()).isEqualTo(Outcome.SKIP);
         assertThat(b.phases()).singleElement().satisfies(p -> {
             assertThat(p.kind()).isEqualTo(PhaseKind.LOAD);
-            assertThat(p.messages()).containsExactly("Not started: the run timeout of 0.25s has passed");
+            assertThat(p.texts()).containsExactly("Not started: the run timeout of 0.25s has passed");
         });
         assertThat(server.requests()).extracting(r -> r.query()).containsExactly("t=a-1", "t=a-teardown");
     }
@@ -106,7 +106,7 @@ class RunControlTest extends EngineTestBase {
 
         assertThat(run.testScripts()).extracting(TestScriptResult::outcome)
                 .containsExactly(Outcome.PASS, Outcome.FAIL, Outcome.SKIP);
-        assertThat(run.testScripts().get(2).phases().getFirst().messages())
+        assertThat(run.testScripts().get(2).phases().getFirst().texts())
                 .containsExactly("Not started: fail-fast: TestScript 02_b ended with FAIL");
         assertThat(server.requests()).hasSize(2);
     }
@@ -186,7 +186,7 @@ class RunControlTest extends EngineTestBase {
 
         assertThat(control.isCancelled()).isTrue();
         assertThat(run.testScripts()).extracting(TestScriptResult::outcome).containsExactly(Outcome.ERROR, Outcome.SKIP);
-        assertThat(phase(run.testScripts().getFirst(), "first").messages())
+        assertThat(phase(run.testScripts().getFirst(), "first").texts())
                 .containsExactly("Stopped before the next action: the runner was stopped");
         assertThat(server.requests()).extracting(r -> r.query()).containsExactly("t=a-1", "t=a-teardown");
         assertThat(run.reportFiles()).as("reports are written").containsKeys("junit", "summary", "json");
@@ -210,7 +210,7 @@ class RunControlTest extends EngineTestBase {
 
         assertThat(reported).singleElement().satisfies(run -> {
             assertThat(run.testScripts()).extracting(TestScriptResult::outcome).containsExactly(Outcome.PASS, Outcome.ERROR);
-            assertThat(run.testScripts().get(1).phases().getFirst().messages().getFirst())
+            assertThat(run.testScripts().get(1).phases().getFirst().texts().getFirst())
                     .isEqualTo("Did not end: the run failed: java.lang.StackOverflowError: a bug in a version module");
             assertThat(run.reportFiles()).containsKeys("junit", "summary", "json");
             assertThat(run.reportFiles().get("junit")).content().contains("<testsuite name=\"TS\"", "errors=\"1\"");
@@ -244,9 +244,9 @@ class RunControlTest extends EngineTestBase {
         assertThat(control.isFinished()).isTrue();
         assertThat(reported).as("written once, by reportNow").singleElement().isSameAs(run);
         assertThat(run.testScripts()).extracting(TestScriptResult::outcome).containsExactly(Outcome.ERROR, Outcome.SKIP);
-        assertThat(run.testScripts().getFirst().phases().getFirst().messages())
+        assertThat(run.testScripts().getFirst().phases().getFirst().texts())
                 .containsExactly("Did not end: the run was aborted before it ended");
-        assertThat(run.testScripts().get(1).phases().getFirst().messages())
+        assertThat(run.testScripts().get(1).phases().getFirst().texts())
                 .containsExactly("Not started: the run was aborted before it ended");
         assertThat(server.requests()).extracting(r -> r.query())
                 .as("the run went on and cleaned up after the reports were written")

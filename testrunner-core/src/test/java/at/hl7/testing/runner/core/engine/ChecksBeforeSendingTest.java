@@ -26,7 +26,7 @@ class ChecksBeforeSendingTest extends EngineTestBase {
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
         assertThat(result.phases().getFirst().outcome()).isEqualTo(Outcome.ERROR);
         assertThat(server.requests()).isEmpty();
-        return result.phases().getFirst().messages().getFirst();
+        return result.phases().getFirst().texts().getFirst();
     }
 
     @Test
@@ -64,14 +64,14 @@ class ChecksBeforeSendingTest extends EngineTestBase {
 
         assertThat(server.requests()).isEmpty();
         assertThat(result.phases().getFirst().outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(result.phases().getFirst().messages().getFirst())
+        assertThat(result.phases().getFirst().texts().getFirst())
                 .contains("No Example Instance found for fixture 'one' referencing 'file-of-one'. Tried: ",
                         "No Example Instance found for fixture 'two'", "sourceId 'typo' is neither a fixture")
                 .doesNotContain("fixture 'there'");
         assertThat(result.phases().getLast().outcome()).as("the test is there, as with every Load error")
                 .isEqualTo(Outcome.SKIP);
         assertThat(harness.check().testScripts().getFirst().phases()).singleElement()
-                .satisfies(load -> assertThat(load.messages().getFirst()).contains("fixture 'one'", "fixture 'two'"));
+                .satisfies(load -> assertThat(load.texts().getFirst()).contains("fixture 'one'", "fixture 'two'"));
     }
 
     @Test
@@ -255,7 +255,7 @@ class ChecksBeforeSendingTest extends EngineTestBase {
 
         TestScriptResult result = harness.runOne();
 
-        assertThat(result.phases().getFirst().messages()).as("the operator of an unsupported check is not checked")
+        assertThat(result.phases().getFirst().texts()).as("the operator of an unsupported check is not checked")
                 .containsExactly("TestScript is not valid: Test 't', action 3: minimumId 'nope' is neither a fixture"
                                 + " nor the responseId or requestId of an operation",
                         "WARNING: Test 't', action 2: requestMethod is not supported – it checks a request received by"

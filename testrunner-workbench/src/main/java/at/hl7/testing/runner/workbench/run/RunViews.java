@@ -2,6 +2,7 @@ package at.hl7.testing.runner.workbench.run;
 
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
@@ -37,9 +38,14 @@ final class RunViews {
                 action.requestId(), action.warning());
     }
 
+    private static PhaseMessageView message(PhaseMessage message) {
+        return new PhaseMessageView(message.text(), message.warning(), message.requestId(), message.fixture());
+    }
+
     static PhaseView phase(PhaseResult phase) {
         return new PhaseView(phase.kind().name().toLowerCase(Locale.ROOT), phase.name(), outcome(phase.outcome()),
-                phase.duration().toMillis(), phase.assertionCount(), phase.messages(),
+                phase.duration().toMillis(), phase.assertionCount(),
+                phase.messages().stream().map(RunViews::message).toList(),
                 phase.actions().stream().map(RunViews::action).toList());
     }
 

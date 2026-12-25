@@ -58,7 +58,7 @@ class OAuth2Test extends EngineTestBase {
         PhaseResult t = phase(harness.runOne(), "t");
 
         assertThat(t.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(t.messages().getFirst()).contains("REQ-0001 GET", "not sent",
+        assertThat(t.texts().getFirst()).contains("REQ-0001 GET", "not sent",
                 "No OAuth2 access token from " + server.baseUrl() + "/token: HTTP 401", "invalid_client");
         assertThat(server.requestLines()).containsExactly("POST /token");
     }

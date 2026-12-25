@@ -15,11 +15,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Writes one FHIR {@code TestReport} per TestScript into {@code testreports/}, in the FHIR version of the TestScript,
@@ -120,27 +120,24 @@ public final class TestReportWriter implements ReportWriter {
      */
     private static List<TestReportContent.Action> actions(PhaseResult phase, Map<String, String> exchanges) {
         List<TestReportContent.Action> actions = new ArrayList<>();
-        Set<String> actionMessages = new HashSet<>();
         for (ActionResult action : phase.actions()) {
             String result = action.warning() ? "warning" : code(action.outcome());
             String message = action.message() == null ? action.description()
                     : action.description() + ": " + action.message();
             actions.add(new TestReportContent.Action(action.kind().equals(ActionResult.ASSERT), result, message,
                     action.requestId() == null ? null : exchanges.getOrDefault(action.requestId(), action.requestId())));
-            if (action.message() != null) {
-                actionMessages.add(action.message());
-                actionMessages.add("WARNING: " + action.message());
-            }
         }
-        List<String> own = phase.messages().stream().filter(m -> !actionMessages.contains(m)).toList();
+        List<PhaseMessage> own = phase.messages();
         Outcome ofActions = phase.actions().stream().map(ActionResult::outcome).reduce(Outcome.PASS, Outcome::and);
         boolean unexplained = phase.outcome() != ofActions;
         if (unexplained || !own.isEmpty() || (actions.isEmpty() && phase.kind() == PhaseKind.TEST)) {
-            boolean warningsOnly = own.stream().allMatch(m -> m.startsWith("WARNING: "));
+            boolean warningsOnly = own.stream().allMatch(PhaseMessage::warning);
             String result = unexplained || !warningsOnly ? code(phase.outcome()) : own.isEmpty() ? "pass" : "warning";
             String message = own.isEmpty() ? phase.kind().label() + " '" + phase.name() + "' has no actions"
-                    : String.join("\n", own);
-            TestReportContent.Action phaseAction = new TestReportContent.Action(false, result, message, null);
+                    : own.stream().map(ReportText::line).collect(Collectors.joining("\n"));
+            String exchange = own.stream().map(PhaseMessage::requestId).filter(Objects::nonNull).findFirst()
+                    .map(requestId -> exchanges.getOrDefault(requestId, requestId)).orElse(null);
+            TestReportContent.Action phaseAction = new TestReportContent.Action(false, result, message, exchange);
             actions.add(phase.kind() == PhaseKind.TEARDOWN ? actions.size() : 0, phaseAction);
         }
         return actions;

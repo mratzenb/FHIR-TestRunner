@@ -50,7 +50,14 @@ public final class JsonReportWriter implements ReportWriter {
                         .put("outcome", phase.outcome().name())
                         .put("durationMs", phase.duration().toMillis())
                         .put("assertionCount", phase.assertionCount());
-                phase.messages().forEach(phaseNode.putArray("messages")::add);
+                ArrayNode messages = phaseNode.putArray("messages");
+                for (PhaseMessage message : phase.messages()) {
+                    messages.addObject()
+                            .put("text", message.text())
+                            .put("warning", message.warning())
+                            .put("requestId", message.requestId())
+                            .put("fixture", message.fixture());
+                }
                 ArrayNode actions = phaseNode.putArray("actions");
                 for (ActionResult action : phase.actions()) {
                     actions.addObject()

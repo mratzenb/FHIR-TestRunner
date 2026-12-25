@@ -11,6 +11,20 @@ final class ReportText {
     private ReportText() {
     }
 
+    /** The message as a line of text that says whether it is a warning. */
+    static String line(PhaseMessage message) {
+        return line(message.text(), message.warning());
+    }
+
+    /** The message of an action that has one, as a line of text that says whether it is a warning. */
+    static String line(ActionResult action) {
+        return line(action.message(), action.warning());
+    }
+
+    private static String line(String text, boolean warning) {
+        return warning ? "WARNING: " + text : text;
+    }
+
     /**
      * {@code text} with every character replaced by U+FFFD that XML 1.0 does not allow: control characters except tab and
      * line breaks, surrogates without their other half, U+FFFE and U+FFFF. The control characters U+007F to U+009F are

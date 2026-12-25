@@ -99,7 +99,7 @@ class HapiServerIT {
     }
 
     private static List<String> messages(TestScriptResult result) {
-        return result.phases().stream().flatMap(p -> p.messages().stream()).toList();
+        return result.phases().stream().flatMap(p -> p.texts().stream()).toList();
     }
 
     @Test

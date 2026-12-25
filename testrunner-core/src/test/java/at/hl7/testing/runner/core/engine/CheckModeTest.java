@@ -44,13 +44,13 @@ class CheckModeTest extends EngineTestBase {
         TestScriptResult bad = result.testScripts().getFirst();
         assertThat(bad.phases()).as("no tests reported as skipped: nothing would have run them")
                 .extracting(PhaseResult::kind).containsExactly(PhaseKind.LOAD);
-        assertThat(bad.phases().getFirst().messages().getFirst())
+        assertThat(bad.phases().getFirst().texts().getFirst())
                 .contains("Test 't', action 1: targetId 'nope' is neither a fixture");
         TestScriptResult good = result.testScripts().get(1);
         assertThat(good.phases()).singleElement().satisfies(load -> {
             assertThat(load.kind()).isEqualTo(PhaseKind.LOAD);
             assertThat(load.outcome()).isEqualTo(Outcome.PASS);
-            assertThat(load.messages()).isEmpty();
+            assertThat(load.texts()).isEmpty();
         });
         assertThat(good.fhirServers()).as("not run against a server").isEmpty();
         assertThat(server.requests()).as("not even the autocreate fixture").isEmpty();
@@ -83,7 +83,7 @@ class CheckModeTest extends EngineTestBase {
         PhaseResult load = harness.check().testScripts().getFirst().phases().getFirst();
 
         assertThat(load.outcome()).as("warnings only").isEqualTo(Outcome.PASS);
-        assertThat(load.messages()).satisfiesExactly(
+        assertThat(load.texts()).satisfiesExactly(
                 unsupported -> assertThat(unsupported).startsWith("WARNING: Test 't', action 3: requestMethod is not"
                         + " supported"),
                 order -> assertThat(order).startsWith("WARNING: Test 't', action 1 sends fixture 'patient', which"
@@ -96,7 +96,7 @@ class CheckModeTest extends EngineTestBase {
         harness.add("ts", script().test(test("t", Scripts.withHeaders(op("capabilities"),
                 new RequestHeader("Content-Length", "1")))).build());
 
-        assertThat(harness.check().testScripts().getFirst().phases().getFirst().messages()).containsExactly(
+        assertThat(harness.check().testScripts().getFirst().phases().getFirst().texts()).containsExactly(
                 "WARNING: Test 't', action 1: requestHeader 'Content-Length' is not sent; the HTTP client sets this"
                         + " header itself");
     }
@@ -111,7 +111,7 @@ class CheckModeTest extends EngineTestBase {
 
         assertThat(validations).hasValue(1);
         assertThat(load.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(load.messages().getFirst()).contains("TestScript is not valid FHIR R4", "TestScript.status: required");
+        assertThat(load.texts().getFirst()).contains("TestScript is not valid FHIR R4", "TestScript.status: required");
     }
 
     @Test

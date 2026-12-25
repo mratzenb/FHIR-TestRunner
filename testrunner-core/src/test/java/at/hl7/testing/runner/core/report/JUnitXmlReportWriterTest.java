@@ -33,9 +33,10 @@ class JUnitXmlReportWriterTest {
     @Test
     void aReportWithCharactersXmlDoesNotAllowCanStillBeRead() throws Exception {
         Document report = write(script(1, ODD,
-                phase(PhaseKind.SETUP, "Setup", Outcome.PASS, List.of(), "WARNING: " + ODD),
-                phase(PhaseKind.TEST, ODD, Outcome.FAIL, List.of(), "first " + ODD, "second " + ODD),
-                phase(PhaseKind.TEARDOWN, "Teardown", Outcome.ERROR, List.of(), ODD)));
+                phase(PhaseKind.SETUP, "Setup", Outcome.PASS, List.of(), PhaseMessage.warning(ODD)),
+                phase(PhaseKind.TEST, ODD, Outcome.FAIL, List.of(), PhaseMessage.of("first " + ODD),
+                        PhaseMessage.of("second " + ODD)),
+                phase(PhaseKind.TEARDOWN, "Teardown", Outcome.ERROR, List.of(), PhaseMessage.of(ODD))));
 
         assertThat(element(report, "testsuite").getAttribute("name")).isEqualTo(IN_ATTRIBUTE);
         assertThat(element(report, "system-out").getTextContent()).isEqualTo("WARNING: " + READABLE);

@@ -88,7 +88,7 @@ class PlaceholdersTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(phase(result, "Setup").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "Setup").messages().getFirst()).contains("Fixture 'p'", "Variable 'family' has no value");
+        assertThat(phase(result, "Setup").texts().getFirst()).contains("Fixture 'p'", "Variable 'family' has no value");
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.SKIP);
         assertThat(server.requests()).isEmpty();
     }
@@ -145,7 +145,7 @@ class PlaceholdersTest extends EngineTestBase {
 
         assertThat(phase(result, "Setup").outcome()).isEqualTo(Outcome.PASS);
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "t").messages().getFirst()).contains("Fixture 'p'", "Variable 'missing' has no value");
+        assertThat(phase(result, "t").texts().getFirst()).contains("Fixture 'p'", "Variable 'missing' has no value");
         assertThat(server.requestLines()).containsExactly("GET /metadata");
     }
 
@@ -161,6 +161,6 @@ class PlaceholdersTest extends EngineTestBase {
         PhaseResult t = phase(harness.runOne(), "t");
 
         assertThat(t.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(t.messages().getFirst()).contains("Fixture 'p'", "reads the fixture it is used in");
+        assertThat(t.texts().getFirst()).contains("Fixture 'p'", "reads the fixture it is used in");
     }
 }

@@ -123,7 +123,7 @@ class SeveralServersTest extends EngineTestBase {
 
         assertThat(result.outcome()).isEqualTo(Outcome.ERROR);
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().messages().getFirst()).contains(
+        assertThat(result.phases().getFirst().texts().getFirst()).contains(
                 "The TestScript addresses 2 servers (destinations [1, 2])",
                 "destination 2 (FHIR-Server) is not mapped to a server: set testrunner.suites[0].fhir-servers.2.base-url");
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.SKIP);
@@ -139,7 +139,7 @@ class SeveralServersTest extends EngineTestBase {
 
         TestScriptResult result = harness.runOne();
 
-        assertThat(result.phases().getFirst().messages().getFirst())
+        assertThat(result.phases().getFirst().texts().getFirst())
                 .contains("fhir-servers.1.base-url", "fhir-servers.2.base-url");
         assertThat(server.requests()).as("both would otherwise go to one server").isEmpty();
     }
@@ -169,7 +169,7 @@ class SeveralServersTest extends EngineTestBase {
         TestScriptResult result = harness.check().testScripts().getFirst();
 
         assertThat(result.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(result.phases().getFirst().messages().getFirst()).contains(
+        assertThat(result.phases().getFirst().texts().getFirst()).contains(
                 "TestScript.destination 2 is declared twice",
                 "Setup, action 1: the operation names no destination, but the TestScript addresses several servers"
                         + " (destinations [1, 2, 3, 4])",
@@ -193,7 +193,7 @@ class SeveralServersTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.outcome()).isEqualTo(Outcome.SKIP);
-        assertThat(phase(result, "Setup").messages().getFirst())
+        assertThat(phase(result, "Setup").texts().getFirst())
                 .startsWith("The server of destination 2 [REQ-").contains("no match for {code=read}");
         assertThat(server.requests()).as("destination 1 is not asked").isEmpty();
         assertThat(second.requestLines()).containsExactly("GET /metadata");

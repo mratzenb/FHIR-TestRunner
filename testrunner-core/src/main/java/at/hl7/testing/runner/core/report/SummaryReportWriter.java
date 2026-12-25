@@ -44,7 +44,7 @@ public final class SummaryReportWriter implements ReportWriter {
                 if (phase.outcome() == Outcome.FAIL || phase.outcome() == Outcome.ERROR) {
                     text.append("       ").append(phase.kind().label()).append(" '").append(phase.name()).append("': ")
                             .append(phase.outcome()).append('\n');
-                    phase.messages().forEach(m -> text.append("         ").append(m.replace("\n", "\n         ")).append('\n'));
+                    phase.texts().forEach(m -> text.append("         ").append(m.replace("\n", "\n         ")).append('\n'));
                 }
             }
         }

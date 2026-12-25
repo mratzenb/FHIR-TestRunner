@@ -15,12 +15,11 @@ import {
   outcomePill,
   parseGlobs,
   runStatePill,
-  splitRequestIds,
   testScriptStatePill,
   type LiveRun,
   type RunForm,
 } from '../src/lib/runs';
-import { FakeEventSource, HOSTILE, RUN, counts, runEvent, runView, testScript } from './run-samples';
+import { FakeEventSource, RUN, counts, runEvent, runView, testScript } from './run-samples';
 
 describe('applyRunEvent', () => {
   it('takes the counts of the event and adds its message to the feed', () => {
@@ -450,56 +449,6 @@ describe('describeCounts and fractionDone', () => {
     expect(fractionDone(counts({ total: 4, finished: 1 }))).toBe(0.25);
     expect(fractionDone(counts({ total: 0 }))).toBe(0);
     expect(fractionDone(counts({ total: 2, finished: 3 }))).toBe(1);
-  });
-});
-
-describe('splitRequestIds', () => {
-  it('splits a message at the request id in it', () => {
-    expect(splitRequestIds('Autocreate of Patient-1.json failed [REQ-0003]: 422 Unprocessable')).toEqual([
-      { text: 'Autocreate of Patient-1.json failed [' },
-      { requestId: 'REQ-0003' },
-      { text: ']: 422 Unprocessable' },
-    ]);
-  });
-
-  it('is the id alone for an id alone', () => {
-    expect(splitRequestIds('REQ-0001')).toEqual([{ requestId: 'REQ-0001' }]);
-  });
-
-  it('finds two ids in one message, and the same id twice', () => {
-    expect(splitRequestIds('REQ-0001 then REQ-0002, again REQ-0001')).toEqual([
-      { requestId: 'REQ-0001' },
-      { text: ' then ' },
-      { requestId: 'REQ-0002' },
-      { text: ', again ' },
-      { requestId: 'REQ-0001' },
-    ]);
-  });
-
-  it('is the text as it is where there is no id', () => {
-    expect(splitRequestIds('The teardown deleted nothing')).toEqual([{ text: 'The teardown deleted nothing' }]);
-    expect(splitRequestIds('')).toEqual([]);
-  });
-
-  it('takes what is no request id as text: no digits, a longer word, another prefix', () => {
-    for (const text of ['REQ-', 'REQ-abc', 'XREQ-0001', 'REQ-0001x', 'REQ_0001', 'req-0001']) {
-      expect(splitRequestIds(text)).toEqual([{ text }]);
-    }
-  });
-
-  it('leaves hostile text as text, around and between ids', () => {
-    const message = `${HOSTILE}[REQ-0007]<script>alert(1)</script>`;
-
-    const parts = splitRequestIds(message);
-
-    expect(parts).toEqual([{ text: `${HOSTILE}[` }, { requestId: 'REQ-0007' }, { text: ']<script>alert(1)</script>' }]);
-    expect(parts.map((p) => ('text' in p ? p.text : p.requestId)).join('')).toBe(message);
-  });
-
-  it('does not lose or change a character: the pieces put together are the message', () => {
-    for (const message of ['a REQ-1 b REQ-22 c', '[REQ-0003] at the start', 'at the end REQ-9', 'REQ-1REQ-2', 'multi\nline REQ-5\nrest']) {
-      expect(splitRequestIds(message).map((p) => ('text' in p ? p.text : p.requestId)).join('')).toBe(message);
-    }
   });
 });
 

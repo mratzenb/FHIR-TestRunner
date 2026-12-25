@@ -279,8 +279,8 @@ Select `*Negative*` and run it. A run that passes would mean **validation did no
 
 ![The negative control: both assertions failed – HAPI answered 422, and the validator rejects the answer](images/workbench/22-run-negative-control.png)
 
-HAPI refuses the patient (422), so `responseCode in 200,201` fails; the validator's verdict on the `OperationOutcome` fails `validateProfileId`. The
-request ids in the messages are buttons, too. If this run ever turns green, something stopped checking.
+HAPI refuses the patient (422), so `responseCode in 200,201` fails; the validator's verdict on the `OperationOutcome` fails `validateProfileId`. Each
+assertion says why, next to the request it checked. If this run ever turns green, something stopped checking.
 
 ## 7. Repeat it from the command line
 
