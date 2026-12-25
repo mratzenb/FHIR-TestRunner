@@ -8,7 +8,8 @@ Everything the runner needs is one immutable object, `RunConfiguration` (package
   YAML/properties files, command line arguments, system properties, environment variables, profiles.
 
 Absent values get the defaults below; `RunConfiguration.problems()` lists everything that keeps a run from starting,
-all at once (exit code 2).
+all at once (exit code 2). A missing or broken configuration file and a value of the wrong type (`parallelism: many`) keep the
+application from starting; that is exit code 2 as well.
 
 ## Running
 
@@ -82,7 +83,7 @@ testrunner:
     - package-id: hl7.at.fhir.core.r4#2.1.0  # instead of base-dir: a suite read from a FHIR package, see below;
                                            # also #2.1.x, #current, #current$<branch>, #dev
 
-  http:
+  http:                                    # every timeout must be positive, every URL http(s) with a host
     connect-timeout: 10s
     request-timeout: 60s                   # the whole exchange, from sending to the last byte of the response
     follow-redirects: true

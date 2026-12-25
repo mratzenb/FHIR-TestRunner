@@ -24,10 +24,12 @@ public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
 
     public JdkHttpTransport(@Nonnull HttpConfig config) {
         this.config = config;
-        this.client = HttpClient.newBuilder()
-                .connectTimeout(config.connectTimeout())
-                .followRedirects(config.followRedirects() ? HttpClient.Redirect.NORMAL : HttpClient.Redirect.NEVER)
-                .build();
+        HttpClient.Builder builder = HttpClient.newBuilder()
+                .followRedirects(config.followRedirects() ? HttpClient.Redirect.NORMAL : HttpClient.Redirect.NEVER);
+        if (config.connectTimeout().isPositive()) { // else the run is refused with all problems of its configuration
+            builder.connectTimeout(config.connectTimeout());
+        }
+        this.client = builder.build();
     }
 
     @Override

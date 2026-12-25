@@ -11,7 +11,9 @@ description: Configuration of the FHIR TestScript Runner (TestRunnerOnJava) – 
 `packages: PackagesConfig`, `select: SelectConfig` (8 components; `withSuites`, `withSelect`).
 Defaults are applied in the **canonical constructors** (null ⇒ default; `@Nullable` parameters, `@Nonnull`
 components, ADR-0017), so binding, code and tests share them. `FhirServerConfig.base()` is an `Optional<String>`.
-`problems()` lists everything that blocks a run, all at once (exit code 2). Unknown `testrunner.*` properties:
+`problems()` lists everything that blocks a run, all at once (exit code 2); durations and URLs go through `ValueProblems`.
+A configuration that keeps Spring from starting (missing file, wrong type) is exit code 2 too: `TestRunnerApplication.run`,
+everything before `ApplicationStartedEvent`. Unknown `testrunner.*` properties:
 `app.UnknownProperties` (command line ⇒ refused, exit code 2; file/environment ⇒ warning), derived from the binder, so a new record
 component is known by itself; a property read elsewhere in the app goes into `RunCommand.PROPERTIES`. A new short option:
 `TestRunnerApplication.translate` (anything it does not know is refused).

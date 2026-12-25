@@ -129,20 +129,21 @@ public record RunConfiguration(@Nonnull FhirServerConfig fhirServer, @Nonnull Li
         if (execution.parallelism() < 1) {
             problems.add("testrunner.execution.parallelism must be at least 1, is " + execution.parallelism());
         }
-        positive("testrunner.execution.timeout", execution.timeout(), problems);
-        positive("testrunner.execution.test-script-timeout", execution.testScriptTimeout(), problems);
+        ValueProblems.positive("testrunner.execution.timeout", execution.timeout(), "no limit", problems);
+        ValueProblems.positive("testrunner.execution.test-script-timeout", execution.testScriptTimeout(), "no limit", problems);
+        ValueProblems.positive("testrunner.http.connect-timeout", http.connectTimeout(), "the default", problems);
+        ValueProblems.positive("testrunner.http.request-timeout", http.requestTimeout(), "the default", problems);
+        ValueProblems.positive("testrunner.validation.timeout", validation.timeout(), "the default", problems);
+        ValueProblems.positive("testrunner.validation.server.startup-timeout", validation.server().startupTimeout(),
+                "the default", problems);
+        ValueProblems.httpUrl("testrunner.packages.registry", packages.registry(), problems);
+        ValueProblems.httpUrl("testrunner.packages.ci-build", packages.ciBuild(), problems);
         problems.addAll(select.problems("testrunner.select"));
         if (!LEVELS.contains(reporting.logFileLevel())) {
             problems.add("testrunner.reporting.log-file-level: unknown level '" + reporting.logFileLevel()
                     + "', known: " + LEVELS);
         }
         return problems;
-    }
-
-    private static void positive(String property, java.time.Duration value, List<String> problems) {
-        if (value != null && (value.isZero() || value.isNegative())) {
-            problems.add(property + " must be positive, is " + value + "; leave it out for no limit");
-        }
     }
 
     /** The report formats that no writer in {@code available} produces. */

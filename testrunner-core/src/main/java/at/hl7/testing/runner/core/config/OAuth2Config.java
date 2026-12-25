@@ -47,6 +47,7 @@ public record OAuth2Config(@Nullable URI tokenUrl, @Nullable String clientId, @N
         if (tokenUrl == null) {
             problems.add(prefix + ".token-url is not set");
         }
+        ValueProblems.httpUrl(prefix + ".token-url", tokenUrl, problems);
         if (clientId == null || clientId.isBlank()) {
             problems.add(prefix + ".client-id is not set");
         }

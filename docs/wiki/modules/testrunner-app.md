@@ -68,7 +68,7 @@ All properties: [configuration.md](../../configuration.md#reference).
 |---|---|
 | 0 | passed |
 | 1 | at least one `fail` or `error`; with `--check`: a TestScript has problems; with `--list`: a TestScript cannot be read |
-| 2 | invalid configuration (`ConfigurationException`) |
+| 2 | invalid configuration (`ConfigurationException`), or the application did not start, e.g. a missing `--config` file or a value of the wrong type (`TestRunnerApplication.run`): nothing ran |
 | 3 | skipped TestScripts, none failed – as `testrunner.exit-on-skip` says |
 
 A skipped TestScript tested nothing. A CI job that only sees exit code 0 would not notice that the server was missing.
@@ -108,6 +108,7 @@ other pipelines: [CI integration](../ci-integration.md).
 | `UnknownPropertiesTest` | unit | which properties are unknown, in every way to write them; the files in `config/` have none |
 | `RunCommandTest` | unit | exit codes for every `exit-on-skip` value, the text of `--list` |
 | `EndToEndIT` | failsafe | the whole app on the sample TestScripts, with an in-memory FHIR server and the fake validator; `--check` on the samples without a server; selection by file name, name and test; `--list` |
+| `StartFailureIT` | failsafe | exit code 2 for a configuration that keeps the application from starting |
 | `RealValidatorIT` | failsafe, opt-in | AT Core R4 suite incl. the negative control with the **real** validator, both modes. Runs only with `VALIDATOR_JAR` set. |
 | `HapiServerIT` | failsafe, needs Docker | AT Core R4 and R5, every sample and a TestScript for two servers against **real** HAPI FHIR servers (Testcontainers, `hapiproject/hapi:v8.12.0-1`). Skipped without Docker. |
 | `ArchitectureTest` | unit (ArchUnit) | the module boundaries |

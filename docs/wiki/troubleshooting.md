@@ -35,7 +35,7 @@ nothing ([configuration.md › Check mode](../configuration.md#check-mode)).
 |---|---|---|
 | 0 | all passed (some may be skipped, see below) | – |
 | 1 | at least one `fail` or `error`; with `--check`: a TestScript has problems | `summary.txt` |
-| 2 | invalid configuration, nothing ran | the console: all problems are listed |
+| 2 | invalid configuration, nothing ran | the console: all problems are listed; a configuration file that is missing or cannot be read, or a value of the wrong type, is reported alone, before the others are checked |
 | 3 | TestScripts were skipped, none failed | `summary.txt` names the reason per TestScript |
 
 By default, `3` means **every** TestScript was skipped – nothing was tested. Typical causes: no FHIR server

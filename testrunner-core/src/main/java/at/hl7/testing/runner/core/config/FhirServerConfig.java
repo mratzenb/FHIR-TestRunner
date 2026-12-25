@@ -42,6 +42,7 @@ public record FhirServerConfig(@Nullable URI baseUrl, @Nonnull Map<String, Strin
     /** The problems of this server's settings, each naming its property below {@code prefix}. */
     List<String> problems(String prefix) {
         List<String> problems = new ArrayList<>();
+        ValueProblems.httpUrl(prefix + ".base-url", baseUrl, problems);
         if (oauth2 != null) {
             problems.addAll(oauth2.problems(prefix + ".oauth2"));
             if (headers.keySet().stream().anyMatch("Authorization"::equalsIgnoreCase)) {

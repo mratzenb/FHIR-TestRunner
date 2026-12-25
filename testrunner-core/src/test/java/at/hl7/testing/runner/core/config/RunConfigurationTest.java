@@ -4,6 +4,7 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -42,6 +43,40 @@ class RunConfigurationTest {
                 "testrunner.execution.test-script-timeout must be positive, is PT-1S; leave it out for no limit");
     }
 
+    /** Each of them would only show as an error of every request, or of every validation. */
+    @Test
+    void timeoutsWithoutAnOffSwitchMustBePositiveToo(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("Test_Scripts"));
+        ValidationConfig validation = new ValidationConfig(true, null, null, null, null, null, null, Duration.ZERO, null, null,
+                new ServerModeConfig(Duration.ofSeconds(-5), null), null);
+        RunConfiguration config = new RunConfiguration(null, List.of(SuiteConfig.of(dir, "R4")),
+                new HttpConfig(Duration.ofSeconds(-1), Duration.ZERO, null), null, validation, null, null, null);
+
+        assertThat(config.problems()).containsExactly(
+                "testrunner.http.connect-timeout must be positive, is PT-1S; leave it out for the default",
+                "testrunner.http.request-timeout must be positive, is PT0S; leave it out for the default",
+                "testrunner.validation.timeout must be positive, is PT0S; leave it out for the default",
+                "testrunner.validation.server.startup-timeout must be positive, is PT-5S; leave it out for the default");
+    }
+
+    @Test
+    void urlsNeedHttpAndAHost(@TempDir Path dir) throws Exception {
+        Files.createDirectories(dir.resolve("Test_Scripts"));
+        OAuth2Config oauth2 = new OAuth2Config(URI.create("auth.example/token"), "id", "secret", null, null);
+        SuiteConfig suite = SuiteConfig.of(dir, "R4").withFhirServers(Map.of(1, FhirServerConfig.of("http:/one/fhir"),
+                2, FhirServerConfig.of("HTTPS://two/fhir")));
+        RunConfiguration config = new RunConfiguration(FhirServerConfig.of("localhost:9101/fhir").withOAuth2(oauth2),
+                List.of(suite), null, null, null, null, new PackagesConfig(null, URI.create("packages.example"),
+                URI.create("ftp://ci.example")), null);
+
+        assertThat(config.problems()).containsExactly(
+                "testrunner.fhir-server.base-url 'localhost:9101/fhir' is no http(s) URL with a host",
+                "testrunner.fhir-server.oauth2.token-url 'auth.example/token' is no http(s) URL with a host",
+                "testrunner.suites[0].fhir-servers.1.base-url 'http:/one/fhir' is no http(s) URL with a host",
+                "testrunner.packages.registry 'packages.example' is no http(s) URL with a host",
+                "testrunner.packages.ci-build 'ftp://ci.example' is no http(s) URL with a host");
+    }
+
     @Test
     void reportsEveryProblem(@TempDir Path dir) {
         RunConfiguration config = new RunConfiguration(null,
@@ -59,8 +94,8 @@ class RunConfigurationTest {
     @Test
     void oauth2NeedsTokenUrlClientAndSecretAndNoAuthorizationHeader(@TempDir Path dir) throws Exception {
         Files.createDirectories(dir.resolve("Test_Scripts"));
-        FhirServerConfig server = new FhirServerConfig(java.net.URI.create("http://s/fhir"),
-                java.util.Map.of("authorization", "Bearer x"), new OAuth2Config(null, " ", null, null, null));
+        FhirServerConfig server = new FhirServerConfig(URI.create("http://s/fhir"),
+                Map.of("authorization", "Bearer x"), new OAuth2Config(null, " ", null, null, null));
         RunConfiguration config = new RunConfiguration(server, List.of(SuiteConfig.of(dir, "R4")), null, null,
                 ValidationConfig.disabled(), null, null, null);
 
