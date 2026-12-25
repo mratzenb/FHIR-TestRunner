@@ -10,3 +10,6 @@ all (no UI in the jar); `-DskipTests` skips the front end's tests too. Behind a 
 `openapi-typescript`). Lit: `static properties` + class fields with `useDefineForClassFields: false`; do not name a member
 `nonce` or `remove` (they clash with `HTMLElement`/`Element`); no inline styles (CSP) – constructable stylesheets, and
 CodeMirror gets the nonce.
+* **Every field has a name** (`labels.test.ts` fails otherwise): `<label for=…>` with the `id` of the field, a label around it,
+  or `aria-label`/`title`; a placeholder is not enough. `wb-editor` takes `label`. Ids are per component (shadow DOM); in a
+  list make them from the path or name of the item.

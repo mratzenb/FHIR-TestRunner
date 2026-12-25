@@ -115,19 +115,19 @@ export class WbSuites extends LitElement {
     };
     return html`<form @submit=${(e: Event) => e.preventDefault()}>
       <h2>${f.isNew ? 'New suite' : `Suite ${f.name}`}</h2>
-      ${f.isNew ? html`<label>Name (the name of the folder if empty)</label><input class="wide mono" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />` : nothing}
-      <label>Folder – relative to the workspace, or absolute</label>
-      <input class="wide mono" .value=${f.path} @input=${(e: Event) => set({ path: val(e) })} />
-      <label>FHIR version</label>
-      <select .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
+      ${f.isNew ? html`<label for="name">Name (the name of the folder if empty)</label><input id="name" class="wide mono" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />` : nothing}
+      <label for="path">Folder – relative to the workspace, or absolute</label>
+      <input id="path" class="wide mono" .value=${f.path} @input=${(e: Event) => set({ path: val(e) })} />
+      <label for="fhir-version">FHIR version</label>
+      <select id="fhir-version" .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
         ${['AUTO', 'R4', 'R5'].map((v) => html`<option ?selected=${v === f.fhirVersion}>${v}</option>`)}
       </select>
-      <label>Server it runs against</label>
-      <select .value=${f.server} @change=${(e: Event) => set({ server: val(e) })}>
+      <label for="server">Server it runs against</label>
+      <select id="server" .value=${f.server} @change=${(e: Event) => set({ server: val(e) })}>
         <option value="">not set</option>
         ${this.servers.map((s) => html`<option value=${s.id} ?selected=${s.id === f.server}>${s.name}</option>`)}
       </select>
-      <label>Note</label><input class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
+      <label for="note">Note</label><input id="note" class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
       <h3>IGs it is validated against</h3>
       ${this.igs.length === 0 ? html`<p class="muted">There is no IG to bind: <a href="#/igs">add one</a> first.</p>` : nothing}
       <ul class="plain">
@@ -181,7 +181,7 @@ export class WbSuites extends LitElement {
                   <td>${r.index}</td>
                   <td class="mono wrap">${r.files.length > 0 ? r.files.join(', ') : html`<span class="muted">no TestScript</span>`}</td>
                   <td>
-                    <select class="destination-server" .value=${r.server} @change=${(e: Event) => change(r.index, val(e))}>
+                    <select aria-label=${`Server of destination ${r.index}`} class="destination-server" .value=${r.server} @change=${(e: Event) => change(r.index, val(e))}>
                       <option value="" ?selected=${r.server === ''}>not mapped</option>
                       ${this.servers.map((srv) => html`<option value=${srv.id} ?selected=${srv.id === r.server}>${srv.name}</option>`)}
                     </select>

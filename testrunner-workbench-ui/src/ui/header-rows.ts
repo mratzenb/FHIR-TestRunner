@@ -12,8 +12,8 @@ export class WbHeaderRows extends LitElement {
   render() {
     return html`${this.rows.map(
       (row, index) => html`<div class="row">
-        <input class="grow mono" placeholder="Header" .value=${row.name} @input=${(e: Event) => this.edit(index, { name: val(e) })} />
-        <input class="grow mono" placeholder=${this.valuePlaceholder} .value=${row.value} @input=${(e: Event) => this.edit(index, { value: val(e) })} />
+        <input aria-label="Name of the header" class="grow mono" placeholder="Header" .value=${row.name} @input=${(e: Event) => this.edit(index, { name: val(e) })} />
+        <input aria-label="Value of the header" class="grow mono" placeholder=${this.valuePlaceholder} .value=${row.value} @input=${(e: Event) => this.edit(index, { value: val(e) })} />
       </div>`,
     )}`;
   }

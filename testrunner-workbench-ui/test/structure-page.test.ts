@@ -87,6 +87,16 @@ describe('wb-structure: what is shown', () => {
     expect(find(card, '.type-hint')).toBeUndefined();
   });
 
+  it('connects every label to the field beside it, also where parts have the same elements', async () => {
+    const { element } = await open();
+    const labels = findAll(element, 'label[for]') as HTMLLabelElement[];
+    const ids = findAll(element, '[id]').map((e) => e.id);
+
+    expect(labels.length).toBeGreaterThan(5);
+    for (const label of labels) expect(label.control?.closest('div'), label.htmlFor).toBe(label.closest('div'));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
   it('says in a line what a type of operation needs and takes', async () => {
     const parts = structure().sections;
     parts[1] = part('test', 'test[0]', [operation('test[0].action[0]', ['type', 'read'])]);
