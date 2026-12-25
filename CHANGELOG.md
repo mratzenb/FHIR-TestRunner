@@ -35,10 +35,11 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
   as read from a file before. It only names a TestScript in reports that have no name and no title.
 
 * **Every missing fixture resource is reported at once.** A run and `--check` stopped at the first one. The *Load* error lists
-  all of them now, together with the other problems of the TestScript, also those of its own validation. It begins with `TestScript is not valid:` instead of
-  `TestScript could not be loaded:`, and the tests of the TestScript are in the report as `skip`, as with every other problem
-  found before sending.
-
+  all of them now, together with the other problems of the TestScript, also those of its own validation. The tests
+  of the TestScript are in the report as `skip`, as with every other problem found before sending.
+* **Every problem found before sending is a message of its own**: a line in `summary.txt`, an item in `report.html` and in the
+  workbench. They were joined to one long text that began with `TestScript is not valid:`. In `junit.xml` the first one is the
+  `message`, the others are the content.
 * **`result.json`: a message of a phase is an object** with `text`, `warning`, `requestId` and `fixture`, no longer a text with
   `WARNING:` in front. What an action says is only with the action, not in `messages` too
   ([logging](docs/logging.md#the-json-report)). In code, `PhaseResult.messages()` are `PhaseMessage`s; `PhaseResult.texts()` has

@@ -55,7 +55,7 @@ class PhasesTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().texts().getFirst())
+        assertThat(String.join("\n", result.phases().getFirst().texts()))
                 .contains("addresses 2 servers (destinations [1, 2])", "fhir-servers.2.base-url");
         assertThat(server.requests()).isEmpty();
     }

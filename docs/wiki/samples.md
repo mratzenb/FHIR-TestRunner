@@ -173,11 +173,10 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --novalid
 ```
 ERROR  Mistakes (TestScript-mistakes.json)
        Load 'Load': ERROR
-         TestScript is not valid: Test 'Mistakes', action 1: variable 'patientId' reads 'created', which is not there
-         yet, it is kept by Test 'Mistakes', action 4; Test 'Mistakes', action 2: Operator greaterThan cannot be used
-         with contentType (allowed: contains, notContains, equals, notEquals); Test 'Mistakes', action 3: The PUT of
-         operation 'update' has no sourceId, so there is nothing to send; Test 'Mistakes', action 4: sourceId 'patinet'
-         is neither a fixture nor the responseId or requestId of an operation
+         Test 'Mistakes', action 1: variable 'patientId' reads 'created', which is not there yet, it is kept by Test 'Mistakes', action 4
+         Test 'Mistakes', action 2: Operator greaterThan cannot be used with contentType (allowed: contains, notContains, equals, notEquals)
+         Test 'Mistakes', action 3: The PUT of operation 'update' has no sourceId, so there is nothing to send
+         Test 'Mistakes', action 4: sourceId 'patinet' is neither a fixture nor the responseId or requestId of an operation
 ```
 
 | Action | Mistake | Fix |

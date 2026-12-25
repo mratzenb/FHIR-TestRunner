@@ -162,7 +162,7 @@ final class TestScriptRunner {
                                      List<String> problems, List<String> unsupported) {
         problems.forEach(p -> log.error("{}", p));
         List<PhaseMessage> messages = new ArrayList<>();
-        messages.add(PhaseMessage.of("TestScript is not valid: " + String.join("; ", problems)));
+        problems.forEach(p -> messages.add(PhaseMessage.of(p)));
         messages.addAll(asWarnings(readWarnings(loaded)));
         messages.addAll(asWarnings(unsupported));
         List<PhaseResult> phases = new ArrayList<>();
@@ -196,8 +196,7 @@ final class TestScriptRunner {
         if (!servers.problems().isEmpty()) {
             servers.problems().forEach(p -> log.error("{}", p));
             return notExecuted(index, loaded, started, load(Outcome.ERROR, started,
-                    List.of(PhaseMessage.of("The servers of the TestScript are not configured: "
-                            + String.join("; ", servers.problems())))),
+                    servers.problems().stream().map(PhaseMessage::of).toList()),
                     "Skipped: the servers of the TestScript are not configured");
         }
         if (servers.servers().isEmpty()) {
