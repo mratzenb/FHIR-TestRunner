@@ -48,6 +48,8 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Added
 
+* **Workbench: from a fixture that could not be created to its file.** The message on the page *Runs* opens the exchange, and now
+  also the fixture in *Author*. The address `#/author/<suite>/fixtures/<file>` opens a fixture.
 * **The workbench, phase P4: More** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the generator and the editor belong with the services they extend – and
   the CLI and its images change only in what the points *For the runner* and *Fixed* say):
   * **Several servers in a suite** ([ADR-0019](docs/adr/0019-several-servers.md)): a suite maps the destinations of its TestScripts to servers (`fhirServers` in `workbench.yml` – the form

@@ -4,6 +4,7 @@ import { runReportUrl, type ApiClient } from '../api/client';
 import type { ActionView, PhaseMessageView, PhaseView, RawExchange, TestScriptView } from '../api/types';
 import { browserEventSource, type EventSourceFactory } from '../lib/follow';
 import { describeError, type Failure } from '../lib/problems';
+import { authorHash } from '../lib/route';
 import {
   describeCounts,
   followRun,
@@ -108,6 +109,7 @@ export class WbRunDetail extends LitElement {
     shown: { state: true },
     texts: { state: true },
     fileFailure: { state: true },
+    fixtureNote: { state: true },
   };
   api: ApiClient = api;
   runId = '';
@@ -123,6 +125,8 @@ export class WbRunDetail extends LitElement {
   shown: ReadonlySet<FileKind> = new Set();
   texts: Partial<Record<'config' | 'log', string>> = {};
   fileFailure: Failure | undefined;
+  /** Why the fixture of a message cannot be opened. */
+  fixtureNote: { key: string; text: string } | undefined;
 
   private stopFollowing: (() => void) | undefined;
 
@@ -154,6 +158,7 @@ export class WbRunDetail extends LitElement {
     this.shown = new Set();
     this.texts = {};
     this.fileFailure = undefined;
+    this.fixtureNote = undefined;
     try {
       const view = await this.api.getRun(id);
       if (this.runId !== id) return;
@@ -258,11 +263,11 @@ export class WbRunDetail extends LitElement {
   private renderPhases(ts: TestScriptView) {
     return html`<details class="phases">
       <summary>${ts.phases.length} phase${ts.phases.length === 1 ? '' : 's'}</summary>
-      ${ts.phases.map((phase, p) => this.renderPhase(phase, ts.index, p))}
+      ${ts.phases.map((phase, p) => this.renderPhase(phase, ts, p))}
     </details>`;
   }
 
-  private renderPhase(phase: PhaseView, index: number, p: number) {
+  private renderPhase(phase: PhaseView, ts: TestScriptView, p: number) {
     return html`<div class="phase">
       <div class="row">
         <strong class="phase-kind">${phase.kind}</strong>
@@ -272,22 +277,37 @@ export class WbRunDetail extends LitElement {
       </div>
       ${phase.messages.length > 0
         ? html`<ul class="plain messages">
-            ${phase.messages.map((message, m) => html`<li class=${message.warning ? 'warn' : ''}>${this.renderMessage(message, `m:${index}:${p}:${m}`)}</li>`)}
+            ${phase.messages.map((message, m) => html`<li class=${message.warning ? 'warn' : ''}>${this.renderMessage(message, `m:${ts.index}:${p}:${m}`, ts)}</li>`)}
           </ul>`
         : nothing}
-      ${phase.actions.map((action, a) => this.renderAction(action, `a:${index}:${p}:${a}`))}
+      ${phase.actions.map((action, a) => this.renderAction(action, `a:${ts.index}:${p}:${a}`))}
     </div>`;
   }
 
   /** What the run says about the phase as a whole, with the request it is about: a fixture that could not be created has no action. */
-  private renderMessage(message: PhaseMessageView, key: string) {
-    const { requestId } = message;
+  private renderMessage(message: PhaseMessageView, key: string, ts: TestScriptView) {
+    const { requestId, fixture } = message;
     return html`<div class="row">
         <span class="message-text">${message.text}</span>
         ${message.warning ? html`<span class="pill warn">warning</span>` : nothing}
         ${requestId === undefined ? nothing : this.requestButton(requestId, key)}
+        ${fixture === undefined ? nothing : html`<button class="link open-fixture" type="button" title="Open the file of the fixture in Author" @click=${() => void this.openFixture(ts, fixture, key)}>open fixture ${fixture}</button>`}
       </div>
+      ${this.fixtureNote?.key === key ? html`<p class="muted fixture-note">${this.fixtureNote.text}</p>` : nothing}
       ${requestId !== undefined && this.openKeys.has(key) ? this.renderExchange(requestId) : nothing}`;
+  }
+
+  /** A run knows a fixture by its id in the TestScript; the suite knows which file that is now. */
+  private async openFixture(ts: TestScriptView, fixture: string, key: string): Promise<void> {
+    this.fixtureNote = undefined;
+    try {
+      const entries = await this.api.listFixtures(ts.suite);
+      const entry = entries.find((e) => e.usedBy.some((use) => use.testScript === ts.file && use.fixtureId === fixture));
+      if (entry) window.location.hash = authorHash(ts.suite, 'fixtures', entry.file);
+      else this.fixtureNote = { key, text: `No file of the suite ${ts.suite} is the fixture ${fixture} of ${ts.file}: it is contained in the TestScript, or the suite has changed since the run.` };
+    } catch (e) {
+      this.fixtureNote = { key, text: describeError(e).messages.join(' ') };
+    }
   }
 
   private renderAction(action: ActionView, key: string) {
