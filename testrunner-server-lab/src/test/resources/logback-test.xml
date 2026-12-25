@@ -21,9 +21,10 @@
         <appender-ref ref="WIRE"/>
     </logger>
     <!-- the engine logs every failed assertion and TestScript result at ERROR; the report of a lab run (LabResult) has
-         the same, and the experiments that expect a failure would show ERROR lines in a green run. Set these two to
+         the same, and the experiments that expect a failure would show ERROR lines in a green run. Set these to
          INFO to see the engine's own log of a run (per request and assertion, with request ids) -->
     <logger name="at.hl7.testing.runner.core.engine.TestScriptExecution" level="OFF"/>
+    <logger name="at.hl7.testing.runner.core.engine.TestScriptRunner" level="OFF"/>
     <logger name="at.hl7.testing.runner.core.engine.TestRunner" level="OFF"/>
     <logger name="at.hl7.testing.runner" level="WARN"/>
     <root level="WARN">

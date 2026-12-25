@@ -18,7 +18,7 @@ TestScript 02_b ended with FAIL".
 finished TestScripts; `publish(run, progress, reason)` writes reports + `runFinished` **once** (`publishOnce`): at the end,
 after any `RuntimeException`/`Error` (logged, published, rethrown), or from `RunControl.reportNow()` (shutdown that cannot
 wait). A TestScript without a result: started ⇒ `error` "Did not end: <reason>", else `skip` "Not started: <reason>"
-(`unfinished`). Listener calls go through `notify`: a throwing listener is logged, never stops the run. App: `RunCommand`
+(`TestScriptResults`). Listener calls go through `RunListeners.tell`: a throwing listener is logged, never stops the run. App: `RunCommand`
 (`ContextClosedEvent`) → `stop(control, testrunner.shutdown-grace)`. Tests: `RunControlTest` (uses `InMemoryFhirServer.delay`
 for the time limits and `beforeAnswer` + latches where the order of parallel TestScripts matters,
 `Harness.limits`/`control`/`failingOn`/`listener`), `RunCommandTest.stop…`, `ShutdownIT` (app in its own JVM, SIGTERM via

@@ -22,7 +22,7 @@
   Kahn), references to autocreated fixtures rewritten; `ALL` = also `FixtureManager.sentByOperation` after a
   successful create/update (`createsResource`) with a fixture `sourceId`: server id from `Location`, else returned
   resource, else update URL → `state.serverAssigned(Type/writtenId, Type/serverId)`. Actions are never reordered.
-* **Order warnings**: `TestScriptChecks.orderWarnings` (in `TestRunner.execute`, logged WARN, passed with the
+* **Order warnings**: `TestScriptChecks.orderWarnings` (in `TestScriptRunner.execute`, logged WARN, passed with the
   unsupported-assertion warnings as `warnings` and added to the Setup by `TestScriptExecution.setupRecorder`): a
   create/update sending a non-autocreate fixture whose references name a fixture first created by a later create/update ⇒
   warning naming both actions; never an error (server may have it).

@@ -18,7 +18,7 @@
   `TestRunner.Listed.destinations()` exposes it; `run --list` prints "addresses N servers") = every index named; **one** (or
   none) ⇒ one server: `suite.fhirServers().get(index)` else `fhirServerOf(suite)` (one undeclared `destination: 1` is fine).
   **Several** ⇒ `Destinations.map` needs each index in `suites[n].fhir-servers` (no fallback to `fhir-server`), else a Load
-  `error` naming `testrunner.suites[i].fhir-servers.<n>.base-url` (in `TestRunner.execute`, run only – `--check` needs no
+  `error` naming `testrunner.suites[i].fhir-servers.<n>.base-url` (in `TestScriptRunner.execute`, run only – `--check` needs no
   server). `TestScriptChecks.destinationProblems` (also in check mode): index declared twice; with several servers an
   operation without `destination`, or naming / a capability naming an index not declared (if any are declared).
 * Execution with several servers: `ExecutionFactory` builds one `FhirHttpClient` per index (`Servers.Endpoint`: index,

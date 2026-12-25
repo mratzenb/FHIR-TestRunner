@@ -50,7 +50,7 @@ for one assertion on an exchange `AssertionPreview`.
 | `requestHeader` or configured header the HTTP client sets itself (`JdkHttpTransport.isSetByClient`: `Host`, …) | warning on the Setup before the run | sent without it, not in the log either |
 | No FHIR server configured | `skip` | – |
 | `execution.test-script-timeout` passed, run `timeout` passed or run cancelled (`Deadline.reason()`, asked before every setup/test action) | current phase `error` "Stopped before the next action: …", remaining tests `skip` | teardown + autodelete still run (never stopped); a running request is not interrupted |
-| Run stopped (timeout, `RunControl.cancel`) or `fail-fast` after a `fail`/`error` – TestScript not started yet | `skip`, phase `Load` "Not started: …" (`TestRunner.notRun`) | `RunScheduler` asks `RunControl.startReason()` before each start; fail-fast lets running ones finish |
+| Run stopped (timeout, `RunControl.cancel`) or `fail-fast` after a `fail`/`error` – TestScript not started yet | `skip`, phase `Load` "Not started: …" (`TestScriptResults.notStarted`) | `RunScheduler` asks `RunControl.startReason()` before each start; fail-fast lets running ones finish |
 
 Precedence: `error > fail > skip > pass` (`report.Outcome.and`, enum order `PASS, SKIP, FAIL, ERROR`).
 Phases: `PhaseKind.LOAD | SETUP | TEST | TEARDOWN`. Exception choice is the API: throw `AssertionFailure` for "checked
@@ -75,7 +75,8 @@ and wrong", `TestScriptException` for "cannot be evaluated".
 `TestScriptExecution` (rules), `ActionRules` (what an action needs, before and during the run),
 `AssertionEvaluator` (checks), `RequestFactory` (URLs/headers/body),
 `FixtureManager`, `VariableResolver`, `TestScriptChecks`, `CapabilityCheck`, `TestRunner` (orchestration: configuration
-problems, run folder, listeners; per TestScript load → checks → execution), `RunScheduler` (serial suites, thread pool),
+problems, run folder, selection, reports), `TestScriptRunner` (one TestScript: load → checks → execution),
+`TestScriptResults` (builds its result), `RunListeners`, `RunScheduler` (serial suites, thread pool),
 `ExecutionFactory` (`ExecutionEnvironment` of one execution: `FhirHttpClient`, communication log, headers, OAuth2,
 `builtInValues`), `ReportPublisher` (report writers, summary log).
 Docs: `docs/architecture.md` › Runtime view, Execution semantics, Open points; ADR-0004, ADR-0008, ADR-0013, ADR-0014,

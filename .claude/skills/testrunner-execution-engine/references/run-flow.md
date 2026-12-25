@@ -20,7 +20,7 @@ From `TestRunner.run` to the reports, with the classes that do it. The short ver
 2. `source.TestScriptDiscovery` lists files per suite (glob `include` relative to `Test_Scripts/`, stable order).
    Then `TestRunner.select` keeps what `RunConfiguration.select` selects (see Selection); the index counts
    only selected TestScripts.
-3. Per file (`RunScheduler`: in parallel if `execution.parallelism > 1`): `source.TestScriptLoader` detects or takes the
+3. Per file (`RunScheduler`: in parallel if `execution.parallelism > 1`) `TestScriptRunner`: `source.TestScriptLoader` detects or takes the
    pinned FHIR version, maps the file via that version's `FhirVersionSupport`, loads fixture resources: `#id` references from
    `TestScript.contained` (`ResourceContent.contained` on the file, JSON/XML, version-neutral; unknown id ⇒ Load error
    listing `containedIds`), others from `Example_Instances/` (`ExampleInstanceResolver`). `FixtureResolver` does both, for the
@@ -54,9 +54,9 @@ From `TestRunner.run` to the reports, with the classes that do it. The short ver
 ## Check mode (F1, ADR-0014)
 
 `TestRunner.check(configuration[, control])` = steps 1–4, then stop: same `start`/
-`runOne`, private enum `TestRunner.Mode` (`RUN`, `CHECK`). Per TestScript one phase `Load`: problems ⇒ `error`
+`TestScriptRunner.run`, enum `RunMode` (`RUN`, `CHECK`). Per TestScript one phase `Load`: problems ⇒ `error`
 (tests **not** added as skip), else `pass` with `WARNING:` messages (read warnings, `unsupportedWarnings`,
-`orderWarnings`; in a run these go on the Setup) via `TestRunner.checked`. Run id/folder `check_<timestamp>`
+`orderWarnings`; in a run these go on the Setup) via `TestScriptRunner.checked`. Run id/folder `check_<timestamp>`
 (`RunContext.start(…, kind)`); no server needed; `validator.configurationProblems()` only asked when
 `validate-test-scripts` is on; fail-fast and `test-script-timeout` ignored, run timeout/cancel apply;
 `ReportPublisher.publish(run, result, check)` skips format `testreport` and logs "===== Check …". App:

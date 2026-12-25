@@ -44,7 +44,7 @@ flowchart BT
 | `source` | Finding and loading TestScripts; suites read from FHIR packages | `TestScriptDiscovery`, `TestScriptLoader`, `FixtureResolver`, `ExampleInstanceResolver`, `PackageSuites` |
 | `ig` | Resolving FHIR packages the way a run does (cache, registry, CI builds, checksums) and describing an IG: version found, origin, checksum state, dependencies, FHIR versions, the profiles it defines | `ImplementationGuides`, `IgDescription`, `IgProfile`, `PackageResolver`, `ResolvedPackage`, `PackageDependency`, `Origin`, `ChecksumState` |
 | `evaluate` | What an expression or path makes of a body, as an assertion would evaluate it | `ExpressionEvaluator`, `Evaluation`, `EvaluatedValue`, `EvaluationKind` |
-| `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `RunContext`, `RunScheduler`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `AssertionDecision`, `AssertionPreview`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
+| `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `RunContext`, `RunScheduler`, `TestScriptRunner`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `AssertionDecision`, `AssertionPreview`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
 | `report` | Results, the exchanges of a run folder, report writers and the events of a run | `Outcome`, `ActionResult`, `PhaseResult`, `TestScriptResult`, `RunResult`, `TestScriptStarted`, `ActionFinished`, `RunExchanges`, `ReportWriter` (port) and its implementations |
 
 ## The model
@@ -112,8 +112,8 @@ new TestRunner(versions, transport, validator, reportWriters, listeners, clock);
 
 `TestRunners.create(httpConfig, validator)` builds one with the defaults, without Spring.
 
-`TestRunner` checks the configuration and runs one TestScript at a time: load, check, execute. `check` stops
-before execute, for authors and CI without a server; `list` says what would run. `Selection` applies
+`TestRunner` checks the configuration, selects the TestScripts and writes the reports. `TestScriptRunner` takes one
+TestScript from its file to its result: load, check, execute. `check` stops before execute, for authors and CI without a server; `list` says what would run. `Selection` applies
 `RunConfiguration.select` to the TestScripts and tests ([ADR-0014](../../adr/0014-author-workflow.md)). Three helpers
 do the rest:
 

@@ -14,7 +14,7 @@ could not run a single test at all (F2).
 * **`TestRunner.check(configuration[, control])`** next to `run`. It does what a run does up to the point where it
   would send the first request – configuration check, package resolution, discovery, loading, `TestScriptChecks`,
   and the validation of each TestScript if `validation.validate-test-scripts` is on – and stops there. One code path:
-  both go through the same `start` and `runOne`; a private `Mode` decides whether `execute` hands the TestScript to a
+  both go through the same `start` and `TestScriptRunner`; `RunMode` decides whether the TestScript is handed to a
   `TestScriptExecution`.
 * **Result: the phase `Load` only.** `pass` with every warning a run would give before sending (content the version
   ignores, unsupported assertions, fixtures created in the wrong order), or `error` with every problem. The tests are
