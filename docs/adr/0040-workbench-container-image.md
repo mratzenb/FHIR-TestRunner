@@ -1,6 +1,6 @@
 # ADR-0040: The workbench in a container – a second image, a port published on loopback only, and a demo that needs nothing but Docker
 
-**Status: accepted**, implemented 2026-12 (written 2026-12-24; what differs from the text is in *Update 2026-12-24: implemented* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
+**Status: accepted**, implemented 2026-12 (written 2026-12-24; what differs from the text is in *Update 2026-12-24: implemented* and *Update 2026-12-25: the demo works offline* at the end). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Follows the runner's image
 ([ADR-0015](0015-container-image.md), [ADR-0020](0020-published-images.md)) and meets the security rules of
 [ADR-0031](0031-workbench-security.md) at their one real test: a server process that must listen on `0.0.0.0`.
 
@@ -164,7 +164,7 @@ Pull requests build and test, push nothing.
 
 ## Not done, and open
 * **`baseUrl` from the environment** (`${HAPI_R4_URL:http://localhost:8090/fhir}`) would make one seed enough and let users point the demo at their own server. ADR-0032 keeps references to credentials; to be decided there.
-* **An offline demo.** A workshop on a poor network cannot download `hl7.fhir.r4.core`. An image variant with a warmed package cache (a few hundred MB more), or a documented `docker compose run … warm` before the event.
+* **An offline demo.** Done: [Update 2026-12-25](#update-2026-12-25-the-demo-works-offline).
 * **The printed link uses the container's port.** `-p 127.0.0.1:9000:8100` shows `…:8100/?token=…`; the page still works at port 9000 (the checks use the host *name*), but the link is wrong. The launcher could honour a `WORKBENCH_PUBLIC_PORT`.
 * **The demo compose file as a release asset**, so that no clone is needed at all (`curl -O …/docker-compose.yml`); an OCI artefact for `docker compose -f oci://…` is possible later.
 * **Remote use behind a TLS proxy** is allowed by the settings and described in a paragraph, but not tested or supported.
@@ -220,4 +220,31 @@ configuration changed; `SecurityStartupCheck`, `SecurityFilter` and the token ar
 * The workflows have not run on GitHub (they were parsed, no more); the arm64 images, `demo-publish`, the tag `sha-<commit>-validator` it relies on, the publication to GHCR and its visibility (the first push of a package is private), Dependabot's new entry.
 * The screenshots against a container (`WORKBENCH_DOCS_LINK`); a checkout with CRLF; a TLS proxy in front; a run behind a company CA (`USE_SYSTEM_CA_CERTS`).
 
-**Still open** (as in *Not done, and open*): `baseUrl` from the environment, an offline demo, the printed link with another port. New: the HAPI servers of the demo could be given a smaller heap (`JAVA_TOOL_OPTIONS`) to fit a 6 GB VM with other containers; untried.
+**Still open** (as in *Not done, and open*): `baseUrl` from the environment, the printed link with another port. New: the HAPI servers of the demo could be given a smaller heap (`JAVA_TOOL_OPTIONS`) to fit a 6 GB VM with other containers; untried.
+
+## Update 2026-12-25: the demo works offline
+**The decision.** The **demo image** holds the FHIR packages; the two product images do not. A user of the product has packages of their own and a volume for them; the demo has a known workspace, and its first validation must not depend on the network of
+a seminar room. It is the one demo image, not a variant: nobody has to choose, and the packages add about 60 MB to a pull (560 MB on the disk).
+
+**Which packages: what the demo names, no more.**
+* What the validator takes by itself for R4 and for R5: the core package, terminology, extensions.
+* What the IG entries of the workspace seed name: the **published** AT Core packages, with what they depend on. The workshop checks and binds them.
+* **Not a ballot or CI build.** Its content changes while it has the same name (`#current`), or it is replaced within weeks. A published version never changes, so the image stays right when the next one appears. `DemoWorkspaceSeedTest` refuses a package without a full version.
+* The profiles the exercises are validated against are files of the seed (`testdata/*/Profiles`), not a package.
+
+There is **no list of packages** in the Dockerfile: the validator picks some of them itself (the latest `hl7.terminology` and `hl7.fhir.uv.extensions`), so a list would be incomplete, or wrong with the next release of the validator.
+
+**How.**
+* A stage of `workbench-demo/Dockerfile` runs `docker/fill-package-cache`: it starts the validator for R4 and for R5 with the arguments of the workbench and the packages that `workbench.yml` names. The second run has no network (`RUN --network=none`) and fails the build
+  if something is missing. The stage runs on the platform of the builder (`$BUILDPLATFORM`), because packages are the same everywhere and a validator under emulation is slow.
+* `docker-compose.yml` has **no volume `fhir-packages`** any more. An existing volume hides what a newer image holds at that place. The price: a package that a participant adds is downloaded again after `docker compose down`.
+* `ci/smoke-test-workbench-demo.sh` runs the whole demo with a DNS server that does not answer, for HAPI too, checks that `packages.fhir.org` cannot be reached, and checks the published IGs besides the runs.
+
+**What this means.**
+* Two builds can hold different versions of the packages the validator picks, as two first starts could before. The image tested in a pull request and the one published later are built separately; each is proven complete by its own build.
+* A build of the demo image needs the internet and takes a few minutes longer. A changed TestScript or fixture does not download the packages again; a changed `workbench.yml` or a new workbench image does.
+
+**What was verified.** The validator release that the image pins, with a package cache and no network: it validates with R4, R5 and the published AT Core R4 package, and takes the cached versions where it cannot ask for the latest. Without `hl7.terminology` or without the package
+of an IG entry it ends with an error, and so does `fill-package-cache`. The workbench on the seed without a network: the check of the published AT Core R4 entry is complete from the cache, the managed validator proves R4 and R5.
+
+**What was not verified** when this was written: the build of the image and the smoke test (they run in CI), and a network that drops packets instead of refusing them, where the validator may wait for a timeout before it uses the cache.

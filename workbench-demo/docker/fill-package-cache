@@ -1,0 +1,53 @@
+#!/bin/bash
+# Lets the HL7 validator of the image load every FHIR package the demo needs, for R4 and for R5 (ADR-0040): the packages the
+# validator takes for each FHIR version by itself, and the ones the workspace file names as IGs (`package: <id>#<version>`),
+# with what they depend on. The validator puts them into ~/.fhir/packages.
+#
+# The build of the demo image runs it twice: with the internet, which downloads the packages, and then without a network, which
+# fails if one is missing. There is no list of packages here, so there is none to forget: a package that the workspace file
+# names tomorrow is in the image after the next build.
+#
+#   fill-package-cache [workspace file]
+set -euo pipefail
+
+workspace=${1:-${WORKBENCH_SEED:-/opt/demo/workspace}/.workbench/workbench.yml}
+validator=${WORKBENCH_VALIDATION_VALIDATORJAR:?names validator_cli.jar; the validator image of the workbench sets it}
+cache=$HOME/.fhir/packages
+
+# "<package> <R4|R5>" for each IG entry of the workspace file that names a package
+packages=$(tr -d "\"'" < "$workspace" | awk '
+    $1 == "-" { package = "" }
+    $1 == "package:" { package = $2; named++ }
+    $1 == "fhirVersion:" && package != "" { print package, $2; package = ""; read++ }
+    END { if (read != named) { print "read " read + 0 " of " named + 0 " packages" > "/dev/stderr"; exit 1 } }') \
+    || { echo "cannot read the packages of the IG entries from $workspace" >&2; exit 1; }
+
+# the validator writes a terminology cache into the folder it is started in
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+printf '{"resourceType":"Patient","active":true}' > patient.json
+
+# load <R4|R5> <version for the validator>: the arguments are those of the workbench's validator, which has no terminology server
+load() {
+    local arguments=(-version "$2" -tx n/a) package fhir_version
+    while read -r package fhir_version; do
+        if [ "$fhir_version" = "$1" ]; then
+            arguments+=(-ig "$package")
+        fi
+    done <<< "$packages"
+    echo "FHIR $1: validator ${arguments[*]}"
+    if ! java -jar "$validator" patient.json "${arguments[@]}" > validator.log 2>&1; then
+        cat validator.log >&2
+        echo "FAILED: the validator cannot validate FHIR $1 with these packages, see above" >&2
+        exit 1
+    fi
+    sed -n 's/^ *Package Summary: /  loaded: /p' validator.log
+}
+
+load R4 4.0
+load R5 5.0
+
+# any user may run the container (docker run --user), and the validator writes next to the packages
+find "$cache" -user "$(id -u)" -exec chmod a+rwX {} +
+echo "$cache: $(find "$cache" -mindepth 1 -maxdepth 1 -type d -name '*#*' | wc -l) packages, $(du -sm "$cache" | cut -f1) MB"

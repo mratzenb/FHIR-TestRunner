@@ -7,8 +7,9 @@
 #
 # The demo's whole promise: the port is on the loopback of the host only; the workspace is seeded with the AT Core suites and the
 # addresses of the compose network; the AT Core R4 and R5 create and update runs against HAPI FHIR with the AT Core profiles are
-# green, with profile validation, the negative control is red, and the exercise for newcomers starts with an error. Needs the internet for the validator's packages and about
-# 6 GB for Docker.
+# green, with profile validation, the negative control is red, and the exercise for newcomers starts with an error – all of it
+# without the internet: no container of the demo can look up a name outside the compose network. Needs about 6 GB for Docker, and
+# the internet for the images only.
 set -eu
 
 image=${1:-${WORKBENCH_DEMO_IMAGE:-}}
@@ -21,8 +22,17 @@ WORKBENCH_PORT=0
 export WORKBENCH_DEMO_IMAGE="$image" WORKBENCH_PORT
 unset WORKBENCH_TOKEN || true
 
+# offline: the containers find each other, and no name of the internet – nothing answers at this DNS server
+offline=$(mktemp)
+cat > "$offline" <<'EOF'
+services:
+  hapi: {dns: ["127.0.0.1"]}
+  hapi-r5: {dns: ["127.0.0.1"]}
+  workbench: {dns: ["127.0.0.1"]}
+EOF
+
 compose() {
-    docker compose -f "$repo/workbench-demo/docker-compose.yml" -p "$project" "$@"
+    docker compose -f "$repo/workbench-demo/docker-compose.yml" -f "$offline" -p "$project" "$@"
 }
 
 cleanup() {
@@ -32,6 +42,7 @@ cleanup() {
         compose logs --tail 30 >&2 || true
     fi
     compose down -v --remove-orphans -t 5 >/dev/null 2>&1 || true
+    rm -f "$offline"
 }
 trap cleanup EXIT
 
@@ -79,6 +90,14 @@ done
 [ "$(curl -s -m 20 -o /dev/null -w '%{http_code}' -H "$auth" "$base/")" = 200 ] || fail "the page with the token is not served"
 ok "without the token 401, with it 200"
 
+# a check that this test tests what it says: the workbench reaches HAPI and not the package registry
+reaches() {
+    compose exec -T workbench timeout 20 bash -c "exec 3<>/dev/tcp/$1/$2" >/dev/null 2>&1
+}
+reaches hapi 8080 || fail "the workbench does not reach http://hapi:8080"
+! reaches packages.fhir.org 443 || fail "the workbench reaches packages.fhir.org, so this test cannot show that the demo works offline"
+ok "the containers of the demo have no internet"
+
 api() {
     curl -sS -m 60 -H "$auth" "$base/api/v1/$1"
 }
@@ -92,10 +111,18 @@ ok "the workspace is seeded: the suites of AT Core and the servers of the compos
 api validators | grep -q '"mode":"managed"' || fail "the demo has no managed validator: $(api validators)"
 ok "the demo has the managed validator"
 
+# the published AT Core, which no suite is bound to at the start; the runs below need the validator's other packages
+for ig in at-core-r4-published at-core-r5-published; do
+    answer=$(curl -sS -m 60 -X POST -H "$auth" "$base/api/v1/igs/$ig/check")
+    printf '%s' "$answer" | grep -q '"resolved":true' && printf '%s' "$answer" | grep -q '"problems":\[\]' \
+        || fail "the IG $ig is not complete in the image: $answer"
+done
+ok "the published AT Core packages and what they depend on are in the image"
+
 # run <suite> <TestScript globs as JSON strings> → sets state and outcome: the run through the REST API, waited for
 run() {
     body="{\"suites\":[\"$1\"],\"mode\":\"run\",\"testScripts\":[$2],\"tests\":[],\"options\":{},\"secrets\":{}}"
-    # the first run of a start loads the validator and, on a cold package cache, downloads the FHIR packages before it answers
+    # the first run of a suite starts a validator before it answers
     answer=$(curl -sS -m 600 -H "$auth" -H 'Content-Type: application/json' -d "$body" "$base/api/v1/runs") || fail "the run of $1 was not started: $answer"
     id=$(printf '%s' "$answer" | grep -o '"id":"run_[0-9_-]*"' | head -n 1 | cut -d'"' -f4)
     [ -n "$id" ] || fail "no run of $1 started: $answer"
@@ -105,7 +132,7 @@ run() {
         state=$(printf '%s' "$view" | grep -o '"state":"[a-z]*"' | head -n 1 | cut -d'"' -f4)
         case "$state" in finished | stopped | failed | incomplete) break ;; esac
         waited=$((waited + 5))
-        [ "$waited" -le 900 ] || fail "$id did not end within 15 minutes (the first validation downloads the FHIR packages)"
+        [ "$waited" -le 900 ] || fail "$id did not end within 15 minutes"
         sleep 5
     done
     outcome=$(printf '%s' "$view" | grep -o '"outcome":"[a-z]*"' | head -n 1 | cut -d'"' -f4)

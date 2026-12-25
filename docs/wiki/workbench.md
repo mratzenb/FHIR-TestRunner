@@ -27,7 +27,7 @@ generated assertion is a suggestion you tick, nothing is written without a step 
 ## Quick start with Docker
 
 You need **Docker** and one file – no Java, Maven, Node, clone or validator download. The Docker VM needs about 6 GB to itself (two HAPI servers about 2.5 GB, the
-workbench with its validators about 2 GB; Docker Desktop and Rancher Desktop default to less) and the internet at the first start. The file
+workbench with its validators about 2 GB; Docker Desktop and Rancher Desktop default to less) and the internet to pull the images. The file
 [`workbench-demo/docker-compose.yml`](../../workbench-demo/docker-compose.yml) starts **HAPI FHIR R4 and R5 with the AT Core profiles** and **the workbench with the HL7 validator**
 on a workspace of the AT Core TestScripts of this repository:
 
@@ -42,14 +42,15 @@ workbench-1  | … The workbench is running. Open http://127.0.0.1:8100/?token=3
 
 Open exactly that link: it carries the access token, which is new at every start (`WORKBENCH_TOKEN=… docker compose up` fixes it, for a bookmark). Then the tour below works as shown:
 the servers `hapi-r4` and `hapi-r5`, the suites `first-failure`, `at-core-r4`, `at-core-r5` and `workshop-r4`, the validator. `docker compose down -v` stops everything and forgets it all; without
-`-v` the workspace – what you generate or edit – and the package cache stay in their volumes for the next start.
+`-v` the workspace – what you generate or edit – stays in its volume for the next start.
 
 * **The port is on the loopback of your machine only** (`127.0.0.1:8100`; `WORKBENCH_PORT=8101` changes it). The workbench speaks plain HTTP and the token is in the link: never publish it as `-p 8100:8100`, which
   would open it to the network. Reaching it by another name (a proxy, `host.docker.internal`) needs `WORKBENCH_ALLOWED_HOSTS=name1,name2`; a TLS proxy in front is the answer for anything beyond one machine
   ([ADR-0040](../adr/0040-workbench-container-image.md), [ADR-0031](../adr/0031-workbench-security.md)).
 * **`localhost` in a container is the container.** The workspace of the demo names the servers by their service names in the compose network, `http://hapi:8080/fhir` and `http://hapi-r5:8080/fhir`; the repository's own
   `.workbench/workbench.yml` (a run on the host, [below](#build-it)) says `http://localhost:8090/fhir`. The servers are not published; to use them from a browser add `ports: ["8090:8080"]` to `hapi`.
-* The first validation of each FHIR version downloads the FHIR packages (kept in the volume `fhir-packages`); a workshop on a poor network should run it once before.
+* **Once the images are pulled, the demo needs no internet** (`docker compose pull` gets them without starting anything). The demo image holds the FHIR packages of the validator for R4 and R5 and the published AT Core packages.
+  With the internet the validator looks for newer versions of the terminology and extensions packages and may download them; without it, it takes the ones in the image. A package you add yourself is downloaded when it is first used.
 
 The image alone, for **your own project folder** – a workspace is any folder, and an empty one works (the lists are empty, the first entry you save creates `.workbench/workbench.yml`):
 
@@ -329,8 +330,8 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 ## A workshop in 90 minutes
 
 **Before** (each participant, 20 minutes, with a network): the checklist of [Quick start with Docker](#quick-start-with-docker) – `docker compose up` shows the link, the link opens the page, *Servers › Check* answers
-for both servers (with the build of [Build it](#build-it): `demo.sh check` is green). Do this the day before: the images are about 1.3 GB together, and the first validation of each FHIR version downloads packages –
-run the AT Core suites once; the packages stay in the volume `fhir-packages` until `docker compose down -v`.
+for both servers (with the build of [Build it](#build-it): `demo.sh check` is green). Do this the day before: the images are about 1.4 GB together. In the room nothing is downloaded any more
+(with the build of *Build it* the first validation of each FHIR version downloads packages: run the AT Core suites once).
 
 | Min | Show | Say / do | Look for |
 |---|---|---|---|
@@ -372,7 +373,7 @@ git clean -fdx runs .workbench/explore .workbench/drafts workbench-demo/workshop
 | `docker compose up`: a server container disappears, runs end `error` with `UnresolvedAddressException` or `ConnectException`, everything gets slow | the Docker VM is out of memory and the kernel stopped a HAPI server | give Docker 6 GB for the demo alone, 8 GB if other containers run (*Settings › Resources*); `docker compose ps -a` shows what exited |
 | the browser says *Forbidden* at an address other than `127.0.0.1` or `localhost` | `Host` and `Origin` are checked (DNS rebinding) | open the link as printed; for another name `WORKBENCH_ALLOWED_HOSTS=name` |
 | *Validators* is empty, runs say *not validated* | no validator is configured | `validator_cli.jar` in the repository root, or `VALIDATOR_JAR=…`; see [validation](../validation.md) |
-| the first validation takes a minute | the validator downloads the FHIR packages once | wait; it is in `~/.fhir/packages` afterwards (Docker: the volume `fhir-packages`) |
+| the first validation takes a minute | the validator loads the FHIR packages, and downloads them once if they are not in `~/.fhir/packages` (the demo image has them) | wait; the next validation with the same IGs is fast |
 | the preview says *environment variable … is not set* | a server profile refers to `${NAME}` | export it before you start the workbench, or type it for this run |
 | a run ends `error` with "Did not end" | it was stopped while a request ran | see the run's `testrunner.log`; [run lifecycle](run-lifecycle.md) |
 | `422` from HAPI on your own resource | it claims an AT Core profile it does not meet – that is the feature | read `OperationOutcome.issue.diagnostics` in *Evaluate* |
