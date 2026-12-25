@@ -257,6 +257,9 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Changed – API
 
+* Removed, because nothing used them: `ExecutionConfig.withRewriteReferences`, `RunConfiguration.withSelect`,
+  `ElementView.typeName()` and the constructor of `ImplementationGuides` that takes a downloader. Use the constructors of the two
+  records. In the workbench: `TestScripts.checker()` and the constructor of `Suites` without a clock.
 * Several servers (M6.1): `TestScriptResult.fhirServer` (a `String`, `null` if nothing was sent) is now
   `fhirServers`, a list of base URLs (empty if nothing was sent); `TestReportContent.server` is `servers`, one
   `participant` each. `SuiteConfig` has a twelfth component, `fhirServers` (`withFhirServers(…)`);

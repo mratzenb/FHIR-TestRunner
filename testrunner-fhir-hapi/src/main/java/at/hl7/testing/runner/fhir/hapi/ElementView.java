@@ -108,10 +108,4 @@ public final class ElementView {
     public String elementId() {
         return element instanceof IBaseElement e ? e.getId() : null;
     }
-
-    /** The FHIR type name of this element, e.g. {@code Reference} or {@code canonical}. */
-    @Nonnull
-    public String typeName() {
-        return definition.getName();
-    }
 }

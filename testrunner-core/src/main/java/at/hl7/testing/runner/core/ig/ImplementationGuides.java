@@ -39,11 +39,6 @@ public final class ImplementationGuides implements AutoCloseable {
         this(new PackageResolver(config, http));
     }
 
-    /** @param downloader closed by {@link #close()} */
-    public ImplementationGuides(@Nonnull PackagesConfig config, @Nonnull PackageResolver.PackageDownloader downloader) {
-        this(new PackageResolver(config, downloader));
-    }
-
     private ImplementationGuides(PackageResolver packages) {
         this.packages = packages;
     }

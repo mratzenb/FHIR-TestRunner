@@ -74,11 +74,6 @@ final class Servers {
         return endpoint;
     }
 
-    /** {@code the server}, or {@code the server of destination 2} when there are several, for messages. */
-    String name(Endpoint endpoint) {
-        return several ? "the server of destination " + endpoint.index() : "the server";
-    }
-
     /** The base URL of each server, in index order. */
     List<String> bases() {
         return endpoints.values().stream().map(Endpoint::base).toList();

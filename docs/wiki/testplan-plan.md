@@ -65,7 +65,8 @@ the parts a runner can use are listed.
 | `ElementView.children("sourceReference")` when the value is a *string* | **a view as well** (type `Reference`, `primitiveValue()` = the string; `string("reference")` throws `IllegalArgumentException`) |
 
 The last row is a pitfall for the mapper: read the choice through `source[x]` and branch on `typeName()`, never ask for
-`sourceReference` and test for emptiness.
+`sourceReference` and test for emptiness. `ElementView.typeName()` was removed as unused after these probes; T2 adds it again
+(`return definition.getName();`).
 
 Because HAPI itself knows whether a version has a TestPlan, **no per-version flag is needed**: R4 and R5 modules differ
 by what their `FhirContext` knows. `org.hl7.fhir.r5:6.9.12` carries `TestPlan` and its seven backbone classes.
