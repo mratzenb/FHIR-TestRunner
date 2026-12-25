@@ -50,12 +50,13 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
-      # a pull request is tested by the build workflow; what is published is tested here first
+      # what is published is tested here first; everything else is tested by the build workflow, which runs for the same push
+      # to main and the same pull request
       - name: mvn package
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || vars.PUBLISH_IMAGES != 'true'
         run: mvn -B -ntp -DskipTests package
       - name: mvn verify
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && vars.PUBLISH_IMAGES == 'true'
         run: mvn -B -ntp verify
       - name: The executable jar carries the license and the notices
         run: |

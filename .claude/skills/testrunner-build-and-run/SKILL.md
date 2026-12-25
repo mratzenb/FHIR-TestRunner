@@ -114,7 +114,7 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   `RealValidatorIT` (the command of the "One IT only" row with `VALIDATOR_JAR`). To try a cold cache locally without
   touching `~/.fhir`: `TESTRUNNER_VALIDATION_JVMARGUMENTS=-Duser.home=/tmp/fhir-home` in front of that command. Raising the version: run that command locally with the new jar
   first; the negative control must still FAIL.
-* `.github/workflows/image.yml` (ADR-0020, ADR-0040): jobs `jar` (`mvn verify`, `package` only on a pull request; fails if
+* `.github/workflows/image.yml` (ADR-0020, ADR-0040): jobs `jar` (`mvn verify` before anything is published, else `package` only: `build.yml` tests it; fails if
   `VALIDATOR_VERSION` of `build.yml` and of both Dockerfiles differ, or `VALIDATOR_SHA256`; hands the runner's exec jar and the workbench's exec jar, notices and SBOMs on as two artefacts) and `image` (matrix
   `{runner, workbench}` × `{slim, validator}`): build for amd64, the smoke test of the product (`ci/smoke-test-image.sh`, `ci/smoke-test-workbench-image.sh`), for the runner the Action (`uses: ./`, validator leg against
   `docker compose run --rm hapi-ready`), and on a push to `main` or a tag `vX.Y.Z` a push of amd64+arm64 with
