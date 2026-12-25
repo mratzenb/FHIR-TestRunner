@@ -72,7 +72,7 @@ switches the files off; ids stay.
   `communication/<NN>_…/<REQ-id>_…/` and its `request.http`/`response.http`/`error.txt` (`RunExchanges.of(run
   folder).folders()`, also used by `TestReportWriter`; `RunExchanges.find("REQ-0007")` gives the exchange – `request()`, `response()`,
   `error()`, `bodyFiles()` – for a tool, public API; relative, `href()` percent-encodes); no folder ⇒ plain text. Security:
-  `escape()` on every text (also `'`, control chars ⇒ U+FFFD), CSP `default-src 'none'; style-src 'unsafe-inline'`,
+  `escape()` on every text (also `'`; `ReportText.printable`: characters XML/HTML do not allow ⇒ U+FFFD, used by the JUnit writer too), CSP `default-src 'none'; style-src 'unsafe-inline'`,
   `TestScript.url` never a link. Tests: `HtmlReportWriterTest` (hostile text, links exist), `RunFolderTest`.
 * **TestReport**: the core maps a `TestScriptResult` to `spi.TestReportContent` (result pass/pending/fail, score = %
   tests passed, action `warning` for passed-with-warning, `detail` = communication folder of the request, phase

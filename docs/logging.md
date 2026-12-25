@@ -5,7 +5,7 @@ A test run produces three kinds of records, all in one folder per run:
 ```
 testrunner-results/run_2026-10-21_20-58-01-838/
 ├─ testrunner.log            the run log, DEBUG by default
-├─ junit.xml                 results for CI
+├─ junit.xml                 results for CI; a character XML does not allow, e.g. a control character, is written as �
 ├─ summary.txt               counts and reasons of failures
 ├─ result.json               every action, with its request id (format json)
 ├─ report.html               one page for people: every action, request ids linked into communication/ (format html)
