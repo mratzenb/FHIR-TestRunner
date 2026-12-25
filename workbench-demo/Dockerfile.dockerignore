@@ -2,6 +2,7 @@
 *
 !testdata/r4
 !testdata/r5
+!workbench-demo/first-failure
 !workbench-demo/workshop-r4
 !workbench-demo/workspace
 !workbench-demo/docker

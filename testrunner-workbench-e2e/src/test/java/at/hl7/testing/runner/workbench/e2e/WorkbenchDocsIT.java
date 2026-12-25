@@ -224,7 +224,7 @@ class WorkbenchDocsIT {
     @Order(4)
     void suites() {
         open("#/suites");
-        assertThat(page.locator("wb-suites tbody tr")).hasCount(3);
+        assertThat(page.locator("wb-suites tbody tr")).hasCount(4);
         // an IG is bound to a suite on the suite's form; what it costs is said before a run
         Locator row = page.locator("wb-suites tbody tr").filter(new Locator.FilterOptions().setHasText("workshop-r4"));
         row.locator("button:text-is('Edit')").click();

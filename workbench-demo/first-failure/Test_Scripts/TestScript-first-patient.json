@@ -1,0 +1,75 @@
+{
+  "resourceType": "TestScript",
+  "id": "first-patient",
+  "url": "http://example.org/TestScript/first-patient",
+  "name": "FirstPatient",
+  "title": "Read a patient, and one that does not exist",
+  "status": "draft",
+  "description": "The exercise of docs/wiki/fhir-testing.md. It has two mistakes on purpose: one in the fixture, one in an assertion.",
+  "fixture": [
+    {
+      "id": "patient",
+      "autocreate": true,
+      "autodelete": true,
+      "resource": { "reference": "Patient/first-patient" }
+    }
+  ],
+  "variable": [
+    { "name": "family", "expression": "Patient.name.family", "sourceId": "patient" }
+  ],
+  "test": [
+    {
+      "name": "Read",
+      "description": "The server returns the patient that was created.",
+      "action": [
+        {
+          "operation": {
+            "type": { "system": "http://terminology.hl7.org/CodeSystem/testscript-operation-codes", "code": "read" },
+            "resource": "Patient",
+            "accept": "json",
+            "encodeRequestUrl": true,
+            "targetId": "patient"
+          }
+        },
+        {
+          "assert": {
+            "description": "The patient is found",
+            "responseCode": "200",
+            "warningOnly": false
+          }
+        },
+        {
+          "assert": {
+            "description": "It has the family name that was sent",
+            "expression": "Patient.name.family",
+            "operator": "equals",
+            "value": "${family}",
+            "warningOnly": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unknown",
+      "description": "The server says so if there is no such patient.",
+      "action": [
+        {
+          "operation": {
+            "type": { "system": "http://terminology.hl7.org/CodeSystem/testscript-operation-codes", "code": "read" },
+            "resource": "Patient",
+            "accept": "json",
+            "encodeRequestUrl": true,
+            "params": "/does-not-exist"
+          }
+        },
+        {
+          "assert": {
+            "description": "There is no such patient",
+            "responseCode": "400",
+            "warningOnly": false
+          }
+        }
+      ]
+    }
+  ]
+}

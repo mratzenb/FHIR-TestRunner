@@ -48,6 +48,9 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Added
 
+* **An introduction to testing for people who know FHIR**: [Testing a FHIR server](docs/wiki/fhir-testing.md) explains a TestScript on one
+  small example and ends in an exercise. The demo workspace has the suite `first-failure` for it, with a fixture and an assertion that are
+  wrong on purpose. The workshop of [the tour](docs/wiki/workbench.md#a-workshop-in-90-minutes) starts with it.
 * **Workbench: from a fixture that could not be created to its file.** The message on the page *Runs* opens the exchange, and now
   also the fixture in *Author*. The address `#/author/<suite>/fixtures/<file>` opens a fixture.
 * **The workbench, phase P4: More** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the generator and the editor belong with the services they extend – and

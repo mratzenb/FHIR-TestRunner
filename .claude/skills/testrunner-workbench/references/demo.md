@@ -11,13 +11,18 @@ container `localhost` is the container: the demo seed (`workbench-demo/workspace
 
 **The demo** (workshop, AT Core R4 + R5 against HAPI): `workbench-demo/demo.sh hapi|workbench|down|check` – the lab's compose
 file (R4 :8090, R5 :8091), the **repository root as workspace** with a versioned `.workbench/workbench.yml` (servers
-`hapi-r4`/`hapi-r5`, suites `at-core-r4`, `at-core-r5`, empty `workshop-r4`, the published AT Core 2.0.0 packages as unbound
+`hapi-r4`/`hapi-r5`, suites `first-failure`, `at-core-r4`, `at-core-r5`, empty `workshop-r4`, the published AT Core 2.0.0 packages as unbound
 IG entries; `runs/`, `.workbench/explore|drafts` are git-ignored), the page `docs/wiki/workbench.md` (tour, 22 screenshots in
 `docs/wiki/images/workbench/`, workshop script), `workbench-demo/screenshots.sh` (fresh HAPI + a copy of the workspace at
 `/tmp/workshop` + the workbench + `WorkbenchDocsIT`; `MVN=` if `mvn` is not on the PATH). The repository's TestScripts use
 the AT Core **2.1.0** canonicals, which each suite's own `Profiles/` folder defines – the published 2.0.0 package has others
 (so it is *not* bound by default); select `*Create, *Update` for a green run, `*Negative*` for the negative control (red on
 purpose). A bash script started from zsh does not see zsh functions (e.g. one that wraps `mvn`).
+
+**The exercise for newcomers**: the suite `workbench-demo/first-failure` and the page `docs/wiki/fhir-testing.md`. The fixture and one
+assertion are **wrong on purpose** – do not "fix" them. `FirstFailureExerciseTest` does the exercise through the API and checks that the
+page quotes the messages of the runs and the TestScript as they are; `AtCoreProfilesIT` has HAPI refuse the fixture and accept the corrected one. A
+new suite of the demo goes into both workspace files, `workbench-demo/Dockerfile` and its `.dockerignore`.
 
 `java -jar testrunner-workbench-web/target/…-exec.jar --workspace=<dir>`, open the printed link. `npm run dev` in the UI
 module proxies `/api` to it.
