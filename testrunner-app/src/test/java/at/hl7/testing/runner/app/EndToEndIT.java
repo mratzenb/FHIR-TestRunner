@@ -565,8 +565,8 @@ class EndToEndIT {
         assertThat(check.resolve("result.json")).exists();
         assertThat(check.resolve("testreports")).as("nothing was tested").doesNotExist();
         assertThat(check.resolve("communication")).as("nothing was sent").doesNotExist();
-        assertThat(Files.readAllLines(calls)).as("every TestScript that could be read is validated")
-                .filteredOn(l -> l.startsWith("validate")).hasSize(8);
+        assertThat(Files.readAllLines(calls)).as("every TestScript is validated, also the one with a missing fixture")
+                .filteredOn(l -> l.startsWith("validate")).hasSize(9);
     }
 
     /** F2 of docs/wiki/next-steps.md: select by file name, by TestScript name and by test name; --list sends nothing. */

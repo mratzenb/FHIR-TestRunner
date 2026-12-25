@@ -41,7 +41,7 @@ flowchart BT
 | `spi` | Ports to the FHIR version modules and the validator | `FhirVersionSupport`, `FhirVersionRegistry`, `FhirPathEvaluator`, `ProfileValidator`, `ValidationRequest`/`Result`, `TestReportContent` |
 | `content` | Version-independent work on JSON/XML resources | `ResourceContent` (type, id, references), `FhirElement` (`minimumId` comparison), `PathEvaluator` (JSONPath/XPath) |
 | `http` | The HTTP layer, OAuth2 tokens and the communication log | `FhirHttpClient`, `HttpTransport` (port), `JdkHttpTransport`, `TimeLimitedHttp` (a limit on the whole exchange), `AccessTokens`, `CommunicationLog`, `FhirRequest`/`FhirResponse`/`Exchange` |
-| `source` | Finding and loading TestScripts; suites read from FHIR packages | `TestScriptDiscovery`, `TestScriptLoader`, `ExampleInstanceResolver`, `PackageSuites` |
+| `source` | Finding and loading TestScripts; suites read from FHIR packages | `TestScriptDiscovery`, `TestScriptLoader`, `FixtureResolver`, `ExampleInstanceResolver`, `PackageSuites` |
 | `ig` | Resolving FHIR packages the way a run does (cache, registry, CI builds, checksums) and describing an IG: version found, origin, checksum state, dependencies, FHIR versions, the profiles it defines | `ImplementationGuides`, `IgDescription`, `IgProfile`, `PackageResolver`, `ResolvedPackage`, `PackageDependency`, `Origin`, `ChecksumState` |
 | `evaluate` | What an expression or path makes of a body, as an assertion would evaluate it | `ExpressionEvaluator`, `Evaluation`, `EvaluatedValue`, `EvaluationKind` |
 | `engine` | Running a TestScript | `TestRunner`, `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `RunContext`, `RunScheduler`, `ExecutionFactory`, `ReportPublisher`, `TestScriptExecution`, `ExecutionState`, `TestScriptChecks`, `ActionRules`, `Destinations`, `Servers`, `AssertionEvaluator`, `AssertionDecision`, `AssertionPreview`, `RequestFactory`, `VariableResolver`, `FixtureManager`, `CapabilityCheck` |
@@ -174,7 +174,7 @@ response. Decimals keep their precision (`100.0` ≠ `100`).
 | `RunConfigurationTest` | defaults and `problems()` |
 | `AccessTokensTest` | fetching and renewing OAuth2 access tokens |
 | `FhirElementTest`, `PathEvaluatorTest`, `ResourceContentTest`, `UrlEncodingTest` | content helpers |
-| `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
+| `CommunicationLogTest`, `TestReportWriterTest`, `RunExchangesTest`, `ExampleInstanceResolverTest`, `FixtureResolverTest`, `PackageSuitesTest` (against `FakePackageServer`: checksums, `2.1.x`, `#current`, transitive dependencies) | logs, reports, exchanges by request id, sources |
 | `TestScriptInspectorTest` (the problems a run reports, all at once and with their place; fixtures from several folders; where a fixture is used; a pinned version without a module) | the inspector API of the workbench |
 | `RunEventsTest` | `testScriptStarted`, `actionFinished`, `testScriptFinished`: order, parallel TestScripts, check mode, a listener that throws |
 | `ExpressionEvaluatorTest`, `AssertionPreviewTest`, `AssertionPreviewMatchesRunTest` (the same assertions in a real run and in the preview: same outcome, same reason) | the evaluation API; the real FHIRPath engines are tested in `R4SupportTest`/`R5SupportTest` |

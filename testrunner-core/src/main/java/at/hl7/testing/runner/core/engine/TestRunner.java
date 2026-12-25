@@ -487,8 +487,8 @@ public final class TestRunner {
         Map<String, String> builtIn = ExecutionFactory.builtInValues(run, index, started);
         List<String> unsupported = TestScriptChecks.unsupportedWarnings(testScript);
         unsupported.forEach(w -> log.warn("{}", w));
-        List<String> problems = new ArrayList<>(TestScriptChecks.problems(testScript, loaded.fixtureResources(),
-                builtIn.keySet(), leftOut));
+        List<String> problems = new ArrayList<>(loaded.problems());
+        problems.addAll(TestScriptChecks.problems(testScript, loaded.fixtureResources(), builtIn.keySet(), leftOut));
         problems.addAll(validateTestScript(run, loaded));
         if (!problems.isEmpty()) {
             problems.forEach(p -> log.error("{}", p));

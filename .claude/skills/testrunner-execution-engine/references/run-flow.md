@@ -23,7 +23,9 @@ From `TestRunner.run` to the reports, with the classes that do it. The short ver
 3. Per file (`RunScheduler`: in parallel if `execution.parallelism > 1`): `source.TestScriptLoader` detects or takes the
    pinned FHIR version, maps the file via that version's `FhirVersionSupport`, loads fixture resources: `#id` references from
    `TestScript.contained` (`ResourceContent.contained` on the file, JSON/XML, version-neutral; unknown id ⇒ Load error
-   listing `containedIds`), others from `Example_Instances/` (`ExampleInstanceResolver`).
+   listing `containedIds`), others from `Example_Instances/` (`ExampleInstanceResolver`). `FixtureResolver` does both, for the
+   run and for `TestScriptInspector`; missing resources are collected in `LoadedTestScript.problems()` and reported together
+   with the problems of step 4. For those checks a missing resource is `{}`, so it is reported once.
 4. Before anything is sent: `TestScriptChecks.problems(testScript, fixtureResources, builtInNames)` (unique
    fixture/responseId/requestId ids; a variable has at most one of expression/path/headerField, and at least one of them or a
    `defaultValue`; destinations: no index declared twice, and with several servers every operation names a declared one
@@ -81,8 +83,7 @@ sends and writes nothing, no listeners. App: `--testscript`/`--test` (repeatable
 ## Checking without running (`TestScriptInspector`, ADR-0038)
 
 The public facade for tools: `inspect(body, pinnedVersion, exampleFolders)` reads a TestScript with the version's reader and
-applies the checks of a run (`TestScriptChecks`, `ActionRules`) – **all** problems at once, each naming its place, where
-`TestScriptLoader` stops at the first missing fixture – and returns the fixtures (`Origin`: example instance / contained /
+applies the checks of a run (`TestScriptChecks`, `ActionRules`) – **all** problems at once, each naming its place – and returns the fixtures (`Origin`: example instance / contained /
 missing, the file), the order warnings and the `Use`s (where an element names a fixture). It uses
-`ExampleInstanceResolver.locate/files`, so the resolution is the run's. A run is not started, nothing is sent. A TestScript
+`FixtureResolver`, so the resolution is the run's. A run is not started, nothing is sent. A TestScript
 that is valid in R4 and R5 is detected as the **newest**; pin the version to read it as another.

@@ -34,6 +34,11 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 * `TestScript.id` of the model is the logical id (`testscript-patient-create`), not `TestScript/testscript-patient-create`
   as read from a file before. It only names a TestScript in reports that have no name and no title.
 
+* **Every missing fixture resource is reported at once.** A run and `--check` stopped at the first one. The *Load* error lists
+  all of them now, together with the other problems of the TestScript, also those of its own validation. It begins with `TestScript is not valid:` instead of
+  `TestScript could not be loaded:`, and the tests of the TestScript are in the report as `skip`, as with every other problem
+  found before sending.
+
 ### Added
 
 * **The workbench, phase P4: More** ([ADR-0028](docs/adr/0028-workbench-vision-and-scope.md); no module is added – the generator and the editor belong with the services they extend – and
