@@ -168,7 +168,7 @@ class ChecksBeforeSendingTest extends EngineTestBase {
         assertThat(message).contains("Variable 'a'", "Variable 'b'", "minimumId 'm'");
     }
 
-    /** D2 of docs/wiki/next-steps.md: rules that hold whatever the values are, checked before fixtures are created. */
+    /** D2 of docs/wiki/review-2026-11.md: rules that hold whatever the values are, checked before fixtures are created. */
     @Test
     void operatorTheCheckDoesNotAllowIsFoundBeforeTheSetup() {
         harness.resource("p", PATIENT);

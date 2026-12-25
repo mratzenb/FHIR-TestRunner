@@ -87,7 +87,7 @@ class ArchitectureTest {
     }
 
     /**
-     * The public API of the core (A9 of docs/wiki/next-steps.md): what the adapters, the Spring modules and an
+     * The public API of the core (A9 of docs/wiki/review-2026-11.md): what the adapters, the Spring modules and an
      * application embedding the runner may use. Everything else in the core may change without notice. A new use from
      * outside means adding the type here, deliberately, and to docs/wiki/modules/testrunner-core.md.
      */

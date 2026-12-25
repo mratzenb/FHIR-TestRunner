@@ -5,7 +5,7 @@
 ## Context
 The Python proof of concept ships a Dockerfile and a compose file with HAPI FHIR; the Java runner had neither. A CI
 job of an IG, or a tester without Java 25, wants to run the runner with one command, and next to a FHIR server that
-is started for the test (feature F4 of [next steps](../wiki/next-steps.md#features)).
+is started for the test (feature F4 of the [review of 2026-11](../wiki/review-2026-11.md#features)).
 
 ## Decision
 * **A Dockerfile in `testrunner-app`** on `eclipse-temurin:25.0.5_8-jre-noble` (pinned to the patch release), built

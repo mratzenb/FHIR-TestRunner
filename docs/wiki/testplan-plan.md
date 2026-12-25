@@ -167,7 +167,7 @@ counts plans too, otherwise a run of only manual plans would be an error.
 
 ## Tasks
 
-Size: S ≤ 1 day, M 2–5 days, L > 1 week (as in [next steps](next-steps.md)). Each task is one pull request with tests
+Size: S ≤ 1 day, M 2–5 days, L > 1 week (as in the [review of 2026-11](review-2026-11.md)). Each task is one pull request with tests
 and documentation, in the repository's usual order: code, tests, docs, skills.
 
 ```mermaid
