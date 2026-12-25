@@ -7,7 +7,7 @@
 * Java 25 and Maven 3.9+. The enforcer stops the build otherwise.
 * For profile validation: the HL7 Validator CLI, `validator_cli.jar`
   ([download](https://github.com/hapifhir/org.hl7.fhir.core/releases/latest/download/validator_cli.jar)).
-* For real runs: a FHIR server, e.g. `docker run -p 8080:8080 -e hapi.fhir.fhir_version=R4 hapiproject/hapi:latest`.
+* For real runs: a FHIR server, e.g. `docker run -p 8080:8080 -e hapi.fhir.fhir_version=R4 hapiproject/hapi:v8.12.0-1`.
 * The first build needs the network for more than Maven's dependencies: **the workbench's front end** is built with a Node that
   `frontend-maven-plugin` downloads into `testrunner-workbench-ui/node/` and an `npm ci` of its packages
   ([front end](modules/testrunner-workbench-ui.md#build)). `-Dfrontend.skip=true` leaves it out for Java-only work.

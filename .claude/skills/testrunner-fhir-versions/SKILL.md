@@ -84,7 +84,7 @@ a version is mapped exactly by `R4SupportTest.readsEverySampleR4TestScriptExactl
 `R5SupportTest.readsTheR5SamplesExactly`, plus engine tests (`testrunner-execution-engine`).
 
 **Add R6** – only possible with a HAPI FHIR release that has `hapi-fhir-structures-r6` and `FhirContext.forR6()`;
-8.12.1 has neither (not even `FhirVersionEnum.R6`). So first raise `hapi-fhir.version` in the root POM to a release
+8.12.2 has neither (not even `FhirVersionEnum.R6`). So first raise `hapi-fhir.version` in the root POM to a release
 whose BOM lists `hapi-fhir-structures-r6` and check that `mvn verify` still passes. Then:
 1. Copy `testrunner-fhir-r5` to `testrunner-fhir-r6` (pom, `R6Support`, `R6Dialect`, service file); dependency
    `ca.uhn.hapi.fhir:hapi-fhir-structures-r6` (version from the HAPI BOM, none in the module POM).

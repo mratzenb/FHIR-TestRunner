@@ -43,7 +43,7 @@ Offline (`-o`) works only once all dependencies and plugins are in the local rep
 
 | Goal | Command (`mvn` as described above) |
 |---|---|
-| Everything: compile, unit tests (surefire `*Test`), ITs (failsafe `*IT`) | `mvn -B verify` (< 1 min, no FHIR server, no network) |
+| Everything: compile, unit tests (surefire `*Test`), ITs (failsafe `*IT`) | `mvn -B verify` (a few minutes, no FHIR server; the first build needs the network, see the front end below) |
 | **Every test there is in one command**: also the browser tests and `RealValidatorIT` (validator jar: `validator_cli.jar` in the repo root, or `-Dvalidator.jar=`; the build stops at the start if it is missing; ~4 min; `HapiServerIT`/server lab when Docker is reachable) | `mvn -B -Pfull verify` |
 | Jar without tests | `mvn -B -DskipTests package` |
 | One module and what it needs | `mvn -B -pl testrunner-validation-cli -am test` |
@@ -100,7 +100,7 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   `cache: maven`); `ubuntu-latest` has Docker, so `HapiServerIT` runs there; the coverage report is uploaded as
   artefact `coverage`, the SBOM as `sbom`, on failure the surefire/failsafe reports as `test-reports`; then
   `docker build -t testrunner:ci testrunner-app` and a `--check` of `config/dev-r4.yml` with the image.
-* Job `browser`: the same triggers, in parallel → `-Dworkbench.e2e=true` tests of `testrunner-workbench-e2e` in the Chrome of `ubuntu-latest` (`verify` builds the module and skips them) (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`), traces as artefact `browser-traces` on failure. Not yet run on GitHub.
+* Job `browser`: the same triggers, in parallel → `-Dworkbench.e2e=true` tests of `testrunner-workbench-e2e` in the Chrome of `ubuntu-latest` (`verify` builds the module and skips them) (`PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1`), traces as artefact `browser-traces` on failure.
 * `.github/dependabot.yml`: weekly (Monday) PRs for Maven dependencies/plugins (groups `spring-boot`, `hapi-fhir`,
   `maven-plugins`; major versions of Spring Boot and HAPI ignored) and GitHub Actions. A HAPI update should also
   raise `HapiServerIT.IMAGE`.
@@ -138,7 +138,7 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 
 * The dev configs read `VALIDATOR_JAR` from the environment and expect a FHIR server at
   `http://localhost:8080/fhir` (`dev-all.yml` also `8081` for R5 and `8082`, a second R4 for `several-servers`):
-  `docker run -p 8080:8080 -e hapi.fhir.fhir_version=R4 hapiproject/hapi:latest`.
+  `docker run -p 8080:8080 -e hapi.fhir.fhir_version=R4 hapiproject/hapi:v8.12.0-1`.
 * `config/negative-control.yml` is **expected to FAIL** (proves validation runs).
 * Results: `target/testrunner-results/run_<timestamp>/` with the dev configs (`testrunner-results/` otherwise).
 * Exit codes: 0 pass, 1 fail/error, 2 invalid configuration or not started, 3 skipped (default: only when every TestScript was;

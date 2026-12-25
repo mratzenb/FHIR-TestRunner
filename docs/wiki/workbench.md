@@ -387,4 +387,4 @@ are built in; the contract for others is there and no external adapter exists.
 
 [Modules: workbench](modules/testrunner-workbench.md), [web](modules/testrunner-workbench-web.md) (the API and the security rules), [ui](modules/testrunner-workbench-ui.md) ·
 [Server lab](server-lab.md) (the HAPI servers) · [Validation](../validation.md) · [How a run works](run-lifecycle.md) · [Samples](samples.md) ·
-ADRs [0028](../adr/0028-workbench-vision-and-scope.md) to [0039](../adr/0039-browser-tests-of-the-workbench.md).
+ADRs [0028](../adr/0028-workbench-vision-and-scope.md) to [0040](../adr/0040-workbench-container-image.md).

@@ -44,13 +44,13 @@ may be used.
   validator modes; it is opt-in via `VALIDATOR_JAR`.
 * **One test against a real FHIR server** (added 2026-11): `HapiServerIT` runs the sample suites against HAPI FHIR
   R4 and R5 in Docker (Testcontainers, version from the Spring Boot BOM; image pinned to `hapiproject/hapi:v8.12.0-1`,
-  the release matching `hapi-fhir.version`). It is skipped without Docker (`@Testcontainers(disabledWithoutDocker =
+  the minor release of `hapi-fhir.version`). It is skipped without Docker (`@Testcontainers(disabledWithoutDocker =
   true)`), so `mvn verify` stays offline-capable; CI has Docker and runs it on every push. Validation is off there,
   `RealValidatorIT` covers the validator.
 
 ## Alternatives
 * *Real-server tests always on, failing without Docker* – would make `mvn verify` depend on Docker on every
-  developer machine. Skipping is visible in the summary (`Skipped: 3`), and CI always has Docker.
+  developer machine. Skipping is visible in the summary, and CI always has Docker.
 * *Real-server tests in a separate Maven profile* – one more switch to remember; `disabledWithoutDocker` already
   chooses by what the machine can do.
 * *The latest HAPI image* (`hapiproject/hapi:latest`) – a HAPI release could change results between two runs of the
@@ -69,9 +69,9 @@ may be used.
   `javax.tools` compiler, i.e. a JDK rather than a JRE, to run the tests.
 
 ## Consequences
-* `mvn verify` runs ~210 tests in about half a minute, offline (after dependencies are cached), with
-  `HapiServerIT` skipped. With Docker it adds four tests and ~60 s, most of it starting the three HAPI servers;
-  the first run also pulls the image (~600 MB).
+* `mvn verify` runs in a few minutes and needs the network only to download dependencies, with `HapiServerIT` skipped. With
+  Docker it adds four tests and ~60 s, most of it starting the three HAPI servers; the first run also pulls the image
+  (~600 MB).
 * The fake validator jar works only on the machine and class path it was created on (absolute `Class-Path`
   entries); it is created per test run in a temporary folder, so that is all it needs.
 * Jetty is a test dependency only; the runner itself has no HTTP server.

@@ -124,7 +124,7 @@ An in-process validator (`org.hl7.fhir.validation`) would fit here. Why it was n
 
 ## Add a FHIR version (R6)
 
-Needs a HAPI FHIR release with `hapi-fhir-structures-r6`. HAPI 8.12.1, the version used now, does not have it.
+Needs a HAPI FHIR release with `hapi-fhir-structures-r6`. HAPI 8.12.2, the version used now, does not have it.
 
 ```mermaid
 flowchart LR
