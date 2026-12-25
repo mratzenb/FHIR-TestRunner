@@ -1,6 +1,8 @@
 # Operations and assertions
 
-What each needs, how it is evaluated, and the steps to add one.
+Where the rules are in the code, and the steps to add an operation or a check. What a person sees – the messages, unsupported
+assertions, reading the runner's own requests – is in `docs/wiki/run-lifecycle.md`; how values are compared in
+`docs/architecture.md` › Execution semantics and ADR-0016.
 
 ## Operations (`model.Operation`, `RequestFactory`)
 
@@ -38,17 +40,12 @@ needs nothing (it calls `fromCode`) → tests in `OperationsTest` asserting
 One `Check` per assertion (FHIR invariants tst-5/tst-6, enforced when mapping): `ContentType`, `Expression`
 (FHIRPath, version-correct), `HeaderField`, `Path` (JSONPath/XPath via `content.PathEvaluator`), `Resource`,
 `Response` (code + HTTP status from the version's table), `ResponseCode`, `ValidateProfile`, `MinimumId`
-(source contains every element/value of the fixture, id ignored; `content.FhirElement.notContainedIn`, same rules as
-the capability check, all differences listed), `NavigationLinks` (Bundle has `first`, `last` and `next` links;
-`false` expects them incomplete; non-Bundle ⇒ fail). Both only allow operator `equals` (the default).
-**Not supported, reported as `error` when they run**: `RequestMethod`, `RequestUrl` (would test a client; the runner
-is the client), operator `manualEval`. `ActionRules.supported(check)` (sealed switch) and
-`ActionRules.unsupported(assertion)` (the reason, or `null`) decide; `AssertionEvaluator.evaluate` throws that
-reason first. Before anything is sent, `TestScriptChecks.unsupportedWarnings` (in `TestScriptRunner`, logged
-WARN) turns each into a **warning on the Setup**, `Test 'x', action 2: requestURL is not supported – …; the
-assertion will be an error when it runs` (decision M1.3: no `Load` error, the rest of the TestScript runs). With
-`Load` problems the warnings follow them in the `Load` phase. `ActionRules.problems` skips the operator check of an
-unsupported assertion.
+(`content.FhirElement.notContainedIn`, as for capabilities), `NavigationLinks`.
+
+**Not supported** are `RequestMethod`, `RequestUrl` and the operator `manualEval`: a warning before anything is sent
+(`TestScriptChecks.unsupportedWarnings`), an `error` when they run (`AssertionEvaluator.evaluate` throws the reason first).
+`ActionRules.supported(check)` and `ActionRules.unsupported(assertion)` decide; `ActionRules.problems` skips the operator check
+of such an assertion.
 
 * **One decision, run and preview** (`AssertionDecision.decide`): pass; `AssertionFailure` ⇒ fail (`warningOnly` ⇒ pass +
   warning, `stopTestOnFail` ⇒ the phase stops); `ValidationSkipped` ⇒ pass + warning;
@@ -65,15 +62,10 @@ unsupported assertion.
   per check; `ActionRules.operator(assertion)` picks the operator or throws. An operator outside the list, or one
   that `Operators.needsValue` without `value`/`compareToSourceId` on headerField/path/expression, is a **Load** error
   (`ActionRules.problems(assertion)` from `TestScriptChecks`). `Operators.apply(op, Object actual, Object expected)`
-  does the comparison (`equals`, `notEquals`, `in`, `notIn`, `greaterThan`, `lessThan`, `empty`, `notEmpty`,
-  `contains`, `notContains`, `eval`). **Typed (M5.2, ADR-0016):** an `expression` value keeps its FHIRPath type
-  (`Values.value`: `BigDecimal` – integers converted –, `Boolean`, `model.FhirTemporal` for date/dateTime/instant/time
-  from `HapiFhirPathEvaluator`, else `String`), also `compareToSourceExpression`; `Values.equal`/`order` read the other
-  side as that type. `FhirTemporal.compare`: FHIRPath rules (offsets normalised to UTC, seconds+fraction one precision,
-  a precision only one side has ⇒ `IllegalArgumentException` ⇒ `Values.IncomparableException` ⇒ `AssertionFailure`
-  "…, but 'a' and 'b' cannot be compared: only 'b' has a day" – a **fail**, not an error). String vs String: `equals`
-  text, `greaterThan`/`lessThan` numbers, then dates, then lexicographic. `contains` on text. `in`: a match wins,
-  otherwise an incomparable entry fails. Variables stay text (`Values.single`). Tests: `OperatorsTest`,
+  does the comparison. **Typed (ADR-0016):** `Values.value` keeps the FHIRPath type (`BigDecimal`, also for integers; `Boolean`;
+  `model.FhirTemporal` from `HapiFhirPathEvaluator`; else `String`), `Values.equal`/`order` read the other side as that type.
+  What cannot be compared is a `Values.IncomparableException` ⇒ `AssertionFailure`: a **fail**, not an error. `in`: a match
+  wins, otherwise an incomparable entry fails. Variables stay text (`Values.single`). Tests: `OperatorsTest`,
   `FhirTemporalTest`.
 * Expected value: `value`, or `compareToSourceId` + `compareToSourceExpression`/`compareToSourcePath`; if that finds nothing
   and `Operators.needsValue`, the assertion is an `error` (`AssertionEvaluator.expected`), never a `fail` or `pass`.

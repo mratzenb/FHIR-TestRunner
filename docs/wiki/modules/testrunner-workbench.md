@@ -63,7 +63,7 @@ the web module.
 `WorkbenchFixture` (a workspace, a package registry and two small IGs of the tests' own, an environment map), `Samples` (TestScripts and
 resources in R4 and R5) and then one test class per service: `WorkspaceTest`, `WorkbenchStoreTest`, `IgEntriesTest`, `SuitesTest`, `ServerProfilesTest`
 (with `InMemoryFhirServer`), `ExplorerTest` (the rules of where a request may go, credentials never shown or written, evaluation, previews on R4 and R5),
-`BoundedEvaluatorTest`, `IdentifiersAndReferencesTest`, `NoParticularIgTest`, `WorkbenchTest`; for P2 `ValidatorsTest` (with the stub `StubBackends`),
+`BoundedEvaluatorTest`, `EventStreamTest`, `IdentifiersAndReferencesTest`, `NoParticularIgTest`, `WorkbenchTest`; for P2 `ValidatorsTest` (with the stub `StubBackends`),
 `ValidatorsAttachTest` (the real attach adapter against the `FakeValidatorServer`, including the negative control catching a validator that never says
 invalid), `TestScriptsTest`, `FixturesTest`, `ExchangeGeneratorTest` (extends the contract kit of the generator API), `DraftsTest`, `GenerationsTest`
 (with the `FakeGenerator`: progress, cancel, time limit, limits, secret scan); for P3 `RunsTest` (preview and what keeps a run from starting, a run and its folder, events in order, reconnecting,

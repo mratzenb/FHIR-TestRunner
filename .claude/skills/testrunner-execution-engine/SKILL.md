@@ -33,28 +33,26 @@ for one assertion on an exchange `AssertionPreview`.
 
 ## Phase and outcome rules (`TestScriptExecution`)
 
-| Situation | Recorded | Effect |
+`docs/architecture.md` › Execution semantics has the table of every situation, `docs/wiki/run-lifecycle.md` the limits. A change
+of a rule changes them. In the code the exception decides: `AssertionDecision` for an assertion, in a run and a preview,
+`TestScriptExecution` for an operation.
+
+| Thrown | Recorded | Effect |
 |---|---|---|
-| Assertion does not hold (`AssertionFailure`) | `fail` | phase continues |
-| … with `stopTestOnFail` | `fail` | current phase stops; next test still runs |
-| … with `warningOnly` | `pass` + warning | wins over `stopTestOnFail` |
-| Action cannot be executed (`TestScriptException`, `ValidatorUnavailableException`, `FhirHttpClient.ExchangeFailedException`) | `error` | current phase stops |
-| Action, fixture creation or autodelete throws any other `RuntimeException` (a bug) | `error` "Unexpected error: …", stack trace in the log | as above: results stay, teardown + autodelete run (`TestScriptExecution`, `AssertionDecision`, `FixtureManager`; `UnexpectedContentTest`) |
-| `validateProfileId` while validation disabled (`ValidationSkipped`) | `pass` + warning | never a silent pass |
-| Setup not `pass` | tests `skip` | teardown and autodelete still run |
-| TestScript unreadable / invalid, or addresses > 1 server (`destination`) | phase `Load` `error` | other TestScripts continue |
-| Server lacks a required `metadata.capability` | Setup + tests `skip`, differences listed | only `GET [base]/metadata` sent; no fixtures, no teardown |
-| Required capability not checkable (statement not in Example Instances, no CapabilityStatement from server) | warning on Setup | TestScript runs |
-| Content the version ignores (detection warnings, e.g. R5-only element in R4) | warning on the `Setup` phase (always present) | outcome unchanged |
-| Assertion the runner cannot evaluate (`requestMethod`, `requestURL`, `manualEval`) | warning on the Setup before the run, `error` when it runs | its phase stops |
-| `requestHeader` or configured header the HTTP client sets itself (`JdkHttpTransport.isSetByClient`: `Host`, …) | warning on the Setup before the run | sent without it, not in the log either |
-| No FHIR server configured | `skip` | – |
-| `execution.test-script-timeout` passed, run `timeout` passed or run cancelled (`Deadline.reason()`, asked before every setup/test action) | current phase `error` "Stopped before the next action: …", remaining tests `skip` | teardown + autodelete still run (never stopped); a running request is not interrupted |
-| Run stopped (timeout, `RunControl.cancel`) or `fail-fast` after a `fail`/`error` – TestScript not started yet | `skip`, phase `Load` "Not started: …" (`TestScriptResults.notStarted`) | `RunScheduler` asks `RunControl.startReason()` before each start; fail-fast lets running ones finish |
+| `AssertionFailure`: checked and wrong | `fail` | the phase goes on; `stopTestOnFail` ends it, `warningOnly` makes it a `pass` with a warning and wins |
+| `TestScriptException`, `ValidatorUnavailableException`, `FhirHttpClient.ExchangeFailedException`: could not be done or checked | `error` | the phase ends |
+| any other `RuntimeException`: a bug | `error` "Unexpected error: …", stack trace in the log | the phase ends, the other results stay (`UnexpectedContentTest`) |
+| `ValidationSkipped`: validation is off | `pass` with a warning | never a silent pass |
+
+* Setup not `pass` ⇒ the tests are `skip`. Once the setup has begun, teardown and autodelete always run, also after a limit. A
+  TestScript skipped for a missing capability has created nothing and has no teardown.
+* What is only a warning goes on the Setup, which every executed TestScript has: ignored content, unsupported assertions, fixture order, headers
+  the client sets itself, a capability that cannot be checked.
+* A limit that has passed ends the phase with an `error`; a TestScript that did not start is `skip` in the phase `Load`
+  ([run control](references/run-control.md)).
 
 Precedence: `error > fail > skip > pass` (`report.Outcome.and`, enum order `PASS, SKIP, FAIL, ERROR`).
-Phases: `PhaseKind.LOAD | SETUP | TEST | TEARDOWN`. Exception choice is the API: throw `AssertionFailure` for "checked
-and wrong", `TestScriptException` for "cannot be evaluated".
+Phases: `PhaseKind.LOAD | SETUP | TEST | TEARDOWN`.
 
 ## Rules to keep
 
