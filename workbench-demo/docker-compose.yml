@@ -1,9 +1,10 @@
 # The workbench demo that needs nothing but Docker (ADR-0040, docs/wiki/workbench.md#quick-start-with-docker): HAPI FHIR R4 and
 # R5 with the HL7 Austria AT Core profiles installed, and the workbench with the HL7 validator on a workspace of the AT Core
-# TestScripts. One file and published images only: download it, or clone the repository.
+# TestScripts. One file and published images only: download it, or clone the repository. The FHIR packages of the validator are in the
+# demo image: once the images are pulled (docker compose pull), the demo needs no internet.
 #
 #   docker compose up                 # the link to open is in the log: http://127.0.0.1:8100/?token=…   (first start ~1-2 minutes)
-#   docker compose down -v            # stop, and forget the workspace, the package cache and the servers' data
+#   docker compose down -v            # stop, and forget the workspace and the servers' data
 #
 # WORKBENCH_PORT=8101 changes the port on your machine, WORKBENCH_TOKEN=… fixes the token of the link (a bookmark that
 # survives a restart), WORKBENCH_DEMO_IMAGE=… names another image (a release: …-demo:X.Y.Z). The Docker VM needs about 6 GB.
@@ -89,13 +90,10 @@ services:
     volumes:
       # the seed of the image (AT Core, the workspace file with the addresses above) is copied into an empty workspace once
       - workspace:/workspace
-      # the packages of the validator: the first validation downloads them
-      - fhir-packages:/home/runner/.fhir/packages
     # closing the workbench cancels a running run and waits up to 30 s for it; Docker's 10 s would kill it mid-write
     stop_grace_period: 40s
 
 volumes:
   workspace: {}
-  fhir-packages: {}
   package: {}
   package-r5: {}

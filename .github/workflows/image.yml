@@ -292,7 +292,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   # The demo of the workbench (ADR-0040): the demo image is built on the validator image of this very build and tried with docker
-  # compose – HAPI FHIR R4 and R5 with AT Core, the AT Core runs green, the negative control red. It builds with the Docker of
+  # compose – HAPI FHIR R4 and R5 with AT Core, the AT Core runs green, the negative control red, without the internet for its
+  # containers: the build puts the FHIR packages of the validator into the image. It builds with the Docker of
   # the runner (no buildx), whose image store the demo image can start FROM, so a pull request needs no registry.
   demo:
     needs: jar

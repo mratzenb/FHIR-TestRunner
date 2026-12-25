@@ -13,6 +13,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Objects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -63,6 +64,14 @@ class DemoWorkspaceSeedTest {
             assertThat(dockerfile).as("workbench-demo/Dockerfile copies the folder of suite " + suite.name())
                     .contains("COPY " + suite.path() + "/ /opt/demo/workspace/" + suite.path() + "/");
         }
+    }
+
+    /** The demo image holds the packages; for {@code #current} the CI server is asked at every use, and {@code #dev} is on one machine only. */
+    @Test
+    void thePackagesOfTheSeedHaveAFixedVersionSoThatTheDemoNeedsNoNetwork() {
+        assertThat(container.list(Section.IGS)).map(ig -> ig.source().packageId()).filteredOn(Objects::nonNull)
+                .as("the packages the seed names").isNotEmpty()
+                .allMatch(id -> id.matches("[a-z0-9.-]+#\\d+\\.\\d+\\.\\d+(-[A-Za-z0-9.-]+)?"), "a package and its full version");
     }
 
     private static WorkbenchStore store(Path workspaceFolder) {

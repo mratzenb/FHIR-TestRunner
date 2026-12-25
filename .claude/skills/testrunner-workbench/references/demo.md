@@ -9,6 +9,12 @@ container `localhost` is the container: the demo seed (`workbench-demo/workspace
 `http://hapi:8080/fhir` and `http://hapi-r5:8080/fhir`, and `DemoWorkspaceSeedTest` keeps it equal to the root
 `.workbench/workbench.yml` apart from `baseUrl`. Commands: `testrunner-build-and-run`.
 
+**The demo image works offline**: it holds the FHIR packages, filled at its build by `workbench-demo/docker/fill-package-cache` from the
+validator's own picks and the `package:` entries of the seed – no list to maintain. A second run with `--network=none` proves it, and
+`ci/smoke-test-workbench-demo.sh` runs the demo without DNS for the internet. Only packages with a full version go into the seed, never `#current` or
+`#dev` (`DemoWorkspaceSeedTest`). No volume over `/home/runner/.fhir/packages` in the demo's compose file: an old one would hide the
+packages of a new image. The product images hold no packages.
+
 **The demo** (workshop, AT Core R4 + R5 against HAPI): `workbench-demo/demo.sh hapi|workbench|down|check` – the lab's compose
 file (R4 :8090, R5 :8091), the **repository root as workspace** with a versioned `.workbench/workbench.yml` (servers
 `hapi-r4`/`hapi-r5`, suites `first-failure`, `at-core-r4`, `at-core-r5`, empty `workshop-r4`, the published AT Core 2.0.0 packages as unbound

@@ -51,6 +51,9 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 * **An introduction to testing for people who know FHIR**: [Testing a FHIR server](docs/wiki/fhir-testing.md) explains a TestScript on one
   small example and ends in an exercise. The demo workspace has the suite `first-failure` for it, with a fixture and an assertion that are
   wrong on purpose. The workshop of [the tour](docs/wiki/workbench.md#a-workshop-in-90-minutes) starts with it.
+* **The workbench demo runs without the internet** once its images are pulled ([ADR-0040](docs/adr/0040-workbench-container-image.md#update-2026-12-25-the-demo-works-offline)):
+  the demo image holds the FHIR packages of the validator for R4 and R5 and the published AT Core packages. The compose file has no volume `fhir-packages` any more; one of an
+  earlier start can be deleted with `docker volume rm workbench-demo_fhir-packages`.
 * **Workbench: the result of a run in colours.** The states and the numbers are green for a pass, red for a fail or an error, grey for a skip.
 * **Workbench: more room between the parts of a page.** Buttons, editors, tables and foldable parts of a card no longer touch each other.
 * **Workbench: from a fixture that could not be created to its file.** The message on the page *Runs* opens the exchange, and now

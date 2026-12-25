@@ -26,7 +26,7 @@ What is open and worth doing. When something here is done, delete it: what chang
   ([ADR-0032](../adr/0032-workspace-and-server-configuration.md)).
 * **Workbench, generators**: an adapter for an external generator, once its API is known
   ([ADR-0037](../adr/0037-external-generators.md)); generation from a profile.
-* **Workbench, container**: an offline demo and what else [ADR-0040](../adr/0040-workbench-container-image.md#not-done-and-open)
+* **Workbench, container**: what [ADR-0040](../adr/0040-workbench-container-image.md#not-done-and-open)
   lists.
 
 ## Not planned
