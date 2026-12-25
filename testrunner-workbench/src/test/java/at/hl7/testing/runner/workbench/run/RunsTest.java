@@ -104,7 +104,7 @@ class RunsTest {
         CountDownLatch last = new CountDownLatch(1);
         try (AutoCloseable subscription = runs.subscribe(id, 0, event -> {
             events.add(event);
-            if (event.isLast()) {
+            if (event.endsStream()) {
                 last.countDown();
             }
         })) {

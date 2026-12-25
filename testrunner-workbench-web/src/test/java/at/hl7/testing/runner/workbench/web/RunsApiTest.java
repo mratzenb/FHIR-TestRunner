@@ -106,6 +106,7 @@ class RunsApiTest extends ApiTestBase {
             assertThat(events.header("Content-Type")).startsWith("text/event-stream");
             assertThat(events.body()).contains("event:run-started", "event:testscript-started", "event:action-finished",
                     "event:testscript-finished", "event:run-finished", "id:1");
+            assertThat(events.body()).as("only what openapi.yaml describes").doesNotContain("\"last\"", "endsStream");
 
             JsonNode run = await(id);
             assertThat(run.get("state").asText()).isEqualTo("finished");
