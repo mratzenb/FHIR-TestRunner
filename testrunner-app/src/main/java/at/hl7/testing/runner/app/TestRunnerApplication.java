@@ -1,11 +1,14 @@
 package at.hl7.testing.runner.app;
 
+import at.hl7.testing.runner.core.engine.ConfigurationException;
 import jakarta.annotation.Nonnull;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Command line entry point.
@@ -26,7 +29,8 @@ import java.util.List;
  *       {@code TestScript.name} or url); may be repeated, or several globs separated by commas;</li>
  *   <li>{@code --test=<glob>}: one more entry of {@code testrunner.select.tests} (test name); likewise.</li>
  * </ul>
- * Each also works as {@code --option value}. Any property can also be given as argument, system property or
+ * Each also works as {@code --option value}. Any other option without a dot in its name, and any argument that is no
+ * option, is refused: a misspelled {@code --testscript} would run every TestScript. Any property can also be given as argument, system property or
  * environment variable ({@code TESTRUNNER_FHIRSERVER_BASEURL}).
  *
  * <p>Exit codes: 0 every TestScript passed, 1 at least one failed or had an error, 2 the configuration is invalid,
@@ -35,16 +39,37 @@ import java.util.List;
 @SpringBootApplication
 public class TestRunnerApplication {
 
+    private static final List<String> OPTIONS_WITH_VALUE = List.of("--config", "--testscript", "--test");
+
+    /** The options of Spring Boot without a dot: more of its own log output. */
+    private static final Set<String> SPRING_SWITCHES = Set.of("--debug", "--trace");
+
     public static void main(@Nonnull String[] args) {
-        SpringApplication application = new SpringApplication(TestRunnerApplication.class);
-        System.exit(SpringApplication.exit(application.run(translate(args))));
+        System.exit(run(args));
     }
 
-    /** Expands the short options into Spring Boot properties. */
+    /** Runs the application and returns its exit code. */
+    static int run(String... args) {
+        String[] properties;
+        try {
+            properties = translate(args);
+        } catch (ConfigurationException e) {
+            System.err.println(e.getMessage()); // the logging starts with Spring Boot
+            return RunCommand.EXIT_INVALID_CONFIGURATION;
+        }
+        return SpringApplication.exit(new SpringApplication(TestRunnerApplication.class).run(properties));
+    }
+
+    /**
+     * Expands the short options into Spring Boot properties.
+     *
+     * @throws ConfigurationException if an argument is neither an option of the runner nor a property
+     */
     static String[] translate(String[] args) {
         List<String> translated = new ArrayList<>();
         List<String> testScripts = new ArrayList<>();
         List<String> tests = new ArrayList<>();
+        List<String> problems = new ArrayList<>();
         for (int i = 0; i < args.length; i++) {
             String arg = args[i];
             if (arg.equals("--config") && i + 1 < args.length) {
@@ -65,9 +90,14 @@ public class TestRunnerApplication {
                 tests.addAll(patterns(args[++i]));
             } else if (arg.startsWith("--test=")) {
                 tests.addAll(patterns(arg.substring("--test=".length())));
-            } else {
+            } else if (isProperty(arg)) {
                 translated.add(arg);
+            } else {
+                problems.add(problem(arg));
             }
+        }
+        if (!problems.isEmpty()) {
+            throw new ConfigurationException(problems);
         }
         // indexed, so that each glob stays one entry even with a comma inside a property value
         for (int i = 0; i < testScripts.size(); i++) {
@@ -79,9 +109,23 @@ public class TestRunnerApplication {
         return translated.toArray(String[]::new);
     }
 
+    /** Whether Spring Boot reads {@code arg}: {@code --a.property=value}, or one of its switches. */
+    private static boolean isProperty(String arg) {
+        String name = arg.split("=", 2)[0];
+        return SPRING_SWITCHES.contains(name) || name.startsWith("--") && name.contains(".");
+    }
+
+    private static String problem(String arg) {
+        if (OPTIONS_WITH_VALUE.contains(arg)) {
+            return arg + " needs a value: " + arg + "=<value>";
+        }
+        return "Unknown argument '" + arg + "'; the options are " + String.join("=<value>, ", OPTIONS_WITH_VALUE)
+                + "=<value>, --novalidator, --check, --list and --<property>=<value>, e.g. --testrunner.execution.parallelism=4";
+    }
+
     /** The globs of one option value: separated by commas, blanks around them removed. */
     private static List<String> patterns(String value) {
-        return java.util.Arrays.stream(value.split(",")).map(String::trim).filter(p -> !p.isEmpty()).toList();
+        return Arrays.stream(value.split(",")).map(String::trim).filter(p -> !p.isEmpty()).toList();
     }
 
     private static String location(String path) {

@@ -7,7 +7,8 @@ The UI must let a person configure the servers to test against, pick suites, cho
 configuration is one immutable `RunConfiguration` bound from `testrunner.*` ([ADR-0003](0003-configuration.md)): a default
 `fhir-server`, per-suite `fhir-server`, `fhir-servers` by destination index ([ADR-0019](0019-several-servers.md)), `validation`,
 `reporting`, `execution`. People keep that configuration in YAML files in their project, next to the suites, under version
-control, often with comments. The binder ignores unknown properties, so a file can carry more than the runner reads.
+control, often with comments. The binder ignores unknown properties, so a file can carry more than the runner reads (the executable
+warns about unknown ones below `testrunner`).
 
 A UI that edits those files would rewrite them and lose the comments and the order; a UI with a database of its own would
 make a run reproducible only inside the UI. Servers also have things a run configuration has not: a name, the FHIR version, a

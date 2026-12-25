@@ -12,6 +12,7 @@ architecture rules, since it is the only module that sees everything.
 | Class | Job |
 |---|---|
 | `TestRunnerApplication` | `main`. Translates the short options, starts Spring Boot, exits with the exit code. |
+| `UnknownProperties` | Finds `testrunner.*` properties nobody reads: refused on the command line, a warning from elsewhere. |
 | `RunCommand` | `ApplicationRunner`: runs (or with `--check` only checks, with `--list` only lists) the configured TestScripts once, turns the outcome into the exit code. |
 | `ValidatorCheck` | Warns at start-up when validation is on but the jar or Java is missing. |
 
@@ -51,6 +52,9 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 | `--testscript=<glob>` | `--testrunner.select.test-scripts[i]=<glob>`: run only matching TestScripts (file name, name, url); repeatable or comma-separated |
 | `--test=<glob>` | `--testrunner.select.tests[i]=<glob>`: run only matching tests ([Selecting what runs](../../configuration.md#selecting-what-runs)) |
 | `--testrunner.<property>=<value>` | any single property |
+
+Anything else is refused with exit code 2: [Misspelled options and
+properties](../../configuration.md#misspelled-options-and-properties).
 
 All properties: [configuration.md](../../configuration.md#reference).
 
@@ -100,7 +104,8 @@ other pipelines: [CI integration](../ci-integration.md).
 
 | Test | Kind | Covers |
 |---|---|---|
-| `TestRunnerApplicationTest` | unit | translation of the short options |
+| `TestRunnerApplicationTest` | unit | translation of the short options, unknown ones are refused |
+| `UnknownPropertiesTest` | unit | which properties are unknown, in every way to write them; the files in `config/` have none |
 | `RunCommandTest` | unit | exit codes for every `exit-on-skip` value, the text of `--list` |
 | `EndToEndIT` | failsafe | the whole app on the sample TestScripts, with an in-memory FHIR server and the fake validator; `--check` on the samples without a server; selection by file name, name and test; `--list` |
 | `RealValidatorIT` | failsafe, opt-in | AT Core R4 suite incl. the negative control with the **real** validator, both modes. Runs only with `VALIDATOR_JAR` set. |

@@ -59,7 +59,9 @@ The binder fills records through their constructor. So relaxed names, environmen
 conversion all work, and the core stays free of Spring. See [ADR-0002](../../adr/0002-spring-boot-at-the-edge.md).
 
 One guard: the old property `testrunner.validation.igs` moved to `suites[n].igs`. The binder ignores unknown
-properties, so the configuration rejects the old one explicitly. Otherwise IGs would silently stop loading.
+properties, so the configuration rejects the old one explicitly. Otherwise IGs would silently stop loading. Other unknown
+properties are the business of the executable ([testrunner-app](testrunner-app.md#command-line)): an application that
+embeds the runner may have `testrunner.*` properties of its own.
 
 ## The run log file
 

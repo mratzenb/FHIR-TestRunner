@@ -30,6 +30,17 @@ java -jar testrunner-app/target/testrunner-app-0.1.0-SNAPSHOT-exec.jar --config=
 Precedence (highest first) follows Spring Boot: command line → system properties → environment variables
 (`TESTRUNNER_FHIRSERVER_BASEURL=…`) → `--config` file → `application.yml` in the jar.
 
+### Misspelled options and properties
+
+An option or property nobody reads is most likely misspelled – and a misspelled `--testscript` would run everything.
+
+| Where | What happens |
+|---|---|
+| Command line: an unknown option (`--testscipt=…`), an argument that is no option, an unknown `testrunner.*` property | refused: exit code 2, nothing is sent; the message names the options or properties there are |
+| Configuration file, system property, environment variable: an unknown `testrunner.*` property | a warning with its place, e.g. `run.yml - 4:21`; a file may carry more than the runner reads |
+
+Other properties, e.g. `--logging.level.root=INFO`, belong to Spring Boot and are not checked.
+
 Development configurations live in [`config/`](../config): `dev-r4.yml`, `dev-r5.yml`, `dev-all.yml` (all
 samples, parallel, an R5 server on 8081, and the TestScript for two servers on 8080 and 8082),
 `negative-control.yml`. They read the validator location from the

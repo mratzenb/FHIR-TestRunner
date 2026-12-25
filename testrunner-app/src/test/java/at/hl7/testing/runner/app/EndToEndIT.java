@@ -617,6 +617,22 @@ class EndToEndIT {
         assertThat(dir.resolve("results")).as("no run folder").doesNotExist();
     }
 
+    /** Ignored, the misspelled selection would send every TestScript to the server. */
+    @Test
+    void aMisspelledSelectionRunsNothing() {
+        r4Server = InMemoryFhirServer.start("4.0.1");
+
+        int exit = exitCode("--testrunner.select.testscript=TestScript-testscript-patient-create-at-core.json",
+                "--testrunner.validation.enabled=false",
+                "--testrunner.fhir-server.base-url=" + r4Server.baseUrl(),
+                "--testrunner.reporting.output-dir=" + dir.resolve("results"),
+                "--testrunner.suites[0].base-dir=" + SampleData.r4());
+
+        assertThat(exit).isEqualTo(RunCommand.EXIT_INVALID_CONFIGURATION);
+        assertThat(r4Server.requests()).isEmpty();
+        assertThat(dir.resolve("results")).as("no run folder").doesNotExist();
+    }
+
     private static int exitCode(String... args) {
         try (ConfigurableApplicationContext app = new SpringApplicationBuilder(TestRunnerApplication.class).run(args)) {
             return SpringApplication.exit(app);
