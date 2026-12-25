@@ -91,7 +91,8 @@ advice is **off** – `ApiExceptionHandler` extends `ResponseEntityExceptionHand
 ## Security (ADR-0031): `SecurityFilter`, `IndexController`, `SecurityStartupCheck`, `AccessToken`
 
 Loopback bind (`server.address` default `127.0.0.1`; anything else refused at start unless `workbench.allow-remote` + fixed
-token); `Host`/`Origin` checked (loopback names + `workbench.allowed-hosts`; no CORS headers); token as the cookie
+token); `Host` checked (loopback names + `workbench.allowed-hosts`), `Origin` is the host and port of the
+request or an allowed host; no CORS headers; token as the cookie
 `workbench-token`, set by `/?token=…` (a GET) with a redirect that drops it; CSP on every response, `index.html` with a
 **nonce per response** (`__CSP_NONCE__` in the page's `<meta name="csp-nonce">`). Every rule has a test in
 `SecurityTest`/`StartupTest`/`ExplorerTest`/`ApiTest`.
