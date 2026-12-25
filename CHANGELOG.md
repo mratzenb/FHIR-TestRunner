@@ -217,6 +217,8 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **`junit.xml` could not be read if a message had a control character**, e.g. one a server sent in a value that an
+  assertion quotes. Characters XML does not allow are written as U+FFFD (`�`) now, as in `report.html`.
 * **An answer of the validator that says nothing was a pass.** An OperationOutcome without issues, a Bundle without entries
   or an issue without a severity counted as valid. The validator writes "All OK" when it found nothing, so such an answer
   does not show that anything was validated: it is an `error` now
