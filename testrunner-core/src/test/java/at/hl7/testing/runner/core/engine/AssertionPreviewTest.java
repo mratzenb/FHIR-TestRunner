@@ -61,7 +61,7 @@ class AssertionPreviewTest {
         Verdict verdict = preview(assertion(new Check.Expression("Patient.id"), Operator.EQUALS, "pat-1"));
 
         assertThat(verdict.outcome()).isEqualTo(Outcome.PASS);
-        assertThat(verdict.passes()).isTrue();
+        assertThat(verdict.outcome()).isEqualTo(Outcome.PASS);
         assertThat(verdict.message()).isNull();
         assertThat(verdict.warning()).isFalse();
         assertThat(verdict.requestId()).isEqualTo("REQ-0001");
@@ -73,7 +73,7 @@ class AssertionPreviewTest {
         Verdict verdict = preview(assertion(new Check.ResponseCode("201"), Operator.EQUALS, null));
 
         assertThat(verdict.outcome()).isEqualTo(Outcome.FAIL);
-        assertThat(verdict.passes()).isFalse();
+        assertThat(verdict.outcome()).isNotEqualTo(Outcome.PASS);
         assertThat(verdict.message()).isEqualTo("Expected '201', got '200'");
         assertThat(verdict.requestId()).isEqualTo("REQ-0001");
     }

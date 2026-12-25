@@ -50,11 +50,6 @@ final class ExecutionState {
         this.server = index;
     }
 
-    /** The destination index the state answers for. */
-    int server() {
-        return server;
-    }
-
     /** Sets how {@link #find} hands out a fixture; the identity until set. */
     void resolveFixturesWith(UnaryOperator<Source.Fixture> view) {
         this.fixtureView = view;

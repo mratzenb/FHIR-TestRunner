@@ -49,11 +49,4 @@ public record ExecutionConfig(@Nonnull Integer parallelism, @Nonnull ReferenceRe
     public static ExecutionConfig parallel(int parallelism) {
         return new ExecutionConfig(parallelism, null, null, null, null);
     }
-
-    /** A copy with other limits: for the run, for each TestScript, and whether to stop after the first failure. */
-    @Nonnull
-    public ExecutionConfig withLimits(@Nullable Duration newTimeout, @Nullable Duration newTestScriptTimeout,
-                                      boolean newFailFast) {
-        return new ExecutionConfig(parallelism, rewriteReferences, newTimeout, newTestScriptTimeout, newFailFast);
-    }
 }

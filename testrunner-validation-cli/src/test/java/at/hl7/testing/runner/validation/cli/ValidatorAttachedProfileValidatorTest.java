@@ -68,8 +68,7 @@ class ValidatorAttachedProfileValidatorTest {
 
     ValidationConfig config(URI url, String version, boolean allowRemote, String... igs) {
         return ValidationConfig.defaults().withMode(ValidatorMode.ATTACH)
-                .withAttach(new AttachConfig(url, version, List.of(igs), allowRemote))
-                .withExtraArguments(List.of());
+                .withAttach(new AttachConfig(url, version, List.of(igs), allowRemote));
     }
 
     ValidatorAttachedProfileValidator attached(String version, String... igs) {

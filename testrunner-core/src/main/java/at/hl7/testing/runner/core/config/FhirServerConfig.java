@@ -36,12 +36,6 @@ public record FhirServerConfig(@Nullable URI baseUrl, @Nonnull Map<String, Strin
         return new FhirServerConfig(baseUrl == null ? null : URI.create(baseUrl), Map.of(), null);
     }
 
-    /** A copy that gets its access token with {@code newOAuth2}. */
-    @Nonnull
-    public FhirServerConfig withOAuth2(@Nullable OAuth2Config newOAuth2) {
-        return new FhirServerConfig(baseUrl, headers, newOAuth2);
-    }
-
     /** The problems of this server's settings, each naming its property below {@code prefix}. */
     List<String> problems(String prefix) {
         List<String> problems = new ArrayList<>();
