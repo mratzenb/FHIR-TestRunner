@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Check mode (F1, M3.1 of docs/wiki/next-steps.md): {@link TestRunner#check} loads and checks the TestScripts as a run
+ * Check mode (F1, M3.1 of docs/wiki/review-2026-11.md): {@link TestRunner#check} loads and checks the TestScripts as a run
  * does before it sends anything, and reports the phase {@code Load} only.
  */
 class CheckModeTest extends EngineTestBase {

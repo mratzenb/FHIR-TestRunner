@@ -490,7 +490,7 @@ class EndToEndIT {
     }
 
     /**
-     * F6 of docs/wiki/next-steps.md: values found by FHIRPath keep their type. A dateTime equals the same instant in
+     * F6 of docs/wiki/review-2026-11.md: values found by FHIRPath keep their type. A dateTime equals the same instant in
      * another offset, a decimal equals the same number with more zeros, and dates of different precision fail with
      * the reason instead of comparing text.
      */
@@ -535,7 +535,7 @@ class EndToEndIT {
     }
 
     /**
-     * F1 of docs/wiki/next-steps.md: {@code --check} loads, checks and validates the samples without a FHIR server.
+     * F1 of docs/wiki/review-2026-11.md: {@code --check} loads, checks and validates the samples without a FHIR server.
      * The two that cannot run make the exit code 1; nothing is sent, and no FHIR TestReport claims a result.
      */
     @Test
@@ -569,7 +569,7 @@ class EndToEndIT {
                 .filteredOn(l -> l.startsWith("validate")).hasSize(9);
     }
 
-    /** F2 of docs/wiki/next-steps.md: select by file name, by TestScript name and by test name; --list sends nothing. */
+    /** F2 of docs/wiki/review-2026-11.md: select by file name, by TestScript name and by test name; --list sends nothing. */
     @Test
     void selectedTestScriptsAndTestsRunTheOthersAreLeftOut() {
         r4Server = InMemoryFhirServer.start("4.0.1");

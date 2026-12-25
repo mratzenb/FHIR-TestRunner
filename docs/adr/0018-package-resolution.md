@@ -3,7 +3,7 @@
 ## Context
 A suite can be read from a FHIR package (`suites[n].package-id`). Until 2026-11 the runner resolved only an exact
 version or `#dev`, and only the suite's own package. Its dependencies went to the validator as `-ig` arguments, and
-the validator downloaded them itself, unverified. Three gaps (F9 and A10 of [next steps](../wiki/next-steps.md)):
+the validator downloaded them itself, unverified. Three gaps (F9 and A10 of the [review of 2026-11](../wiki/review-2026-11.md)):
 
 * **`#current`** – an IG's CI build on build.fhir.org – is what an IG author tests before a release. The runner
   rejected it; the validator accepted it as an IG.

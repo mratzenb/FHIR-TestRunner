@@ -1,7 +1,7 @@
 # ADR-0013: Run control – limits checked between actions, never a killed thread
 
 ## Context
-A run could not be bounded or stopped (finding A2 of [next-steps](../wiki/next-steps.md#a2--run-control)). A server
+A run could not be bounded or stopped (finding A2 of the [review of 2026-11](../wiki/review-2026-11.md#a2--run-control)). A server
 that answers slowly held the run for `request-timeout` × requests; a CI job that is killed on its own timeout left no
 `junit.xml`; a run whose first TestScript showed the server was down still ran every other TestScript.
 

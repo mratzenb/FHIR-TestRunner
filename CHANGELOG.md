@@ -1,7 +1,7 @@
 # Changes
 
 Changes that alter what an existing TestScript does or how the runner is used. The details are in the linked
-documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
+documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan behind the first of them.
 
 ## Unreleased (0.1.0-SNAPSHOT)
 

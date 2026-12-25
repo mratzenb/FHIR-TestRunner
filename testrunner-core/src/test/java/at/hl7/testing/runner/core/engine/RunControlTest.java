@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
 /**
- * Run control (M2.3 of docs/wiki/next-steps.md, ADR-0013): run and TestScript timeouts, fail-fast and cancelling a run.
+ * Run control (M2.3 of docs/wiki/review-2026-11.md, ADR-0013): run and TestScript timeouts, fail-fast and cancelling a run.
  * Deadlines are checked between actions; teardown and autodelete always run.
  */
 class RunControlTest extends EngineTestBase {

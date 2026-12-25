@@ -7,7 +7,7 @@ there.
 The engine's unit of work is a TestScript: `TestScriptSource` → `TestScriptRunner.run` → `TestScriptResult`. The index of that
 execution is the log label (MDC `testScript`), the communication folder, the TestReport file and the JUnit suite.
 `RunScheduler` runs a flat list, in parallel across TestScripts, never within one (ADR-0008); `RunControl`,
-fail-fast and the reports-always rule (ADR-0013) are defined over that list. A5 of the [next steps](../wiki/next-steps.md)
+fail-fast and the reports-always rule (ADR-0013) are defined over that list. A5 of the [review of 2026-11](../wiki/review-2026-11.md)
 split `TestRunner` because it did too much, and A5 warned that new features land in exactly that class.
 
 A plan adds three things the flat list does not have: an order (`testCase.sequence`), cases that do not run a

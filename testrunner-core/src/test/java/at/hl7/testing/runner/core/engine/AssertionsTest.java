@@ -121,7 +121,7 @@ class AssertionsTest extends EngineTestBase {
         assertThat(phase(result, "t").messages().getFirst()).contains("requestMethod is not supported");
     }
 
-    /** M1.3 of docs/wiki/next-steps.md: an error when it runs, as documented, and a warning before anything is sent. */
+    /** M1.3 of docs/wiki/review-2026-11.md: an error when it runs, as documented, and a warning before anything is sent. */
     @Test
     void unsupportedChecksAreAnnouncedOnTheSetupBeforeAnythingIsSent() {
         harness.add("ts", script()

@@ -78,7 +78,7 @@ does, run in CI, are worth more now than later.
 * **The `browser` job of CI has not run yet** (it uses the Chrome of `ubuntu-latest` and `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD`); the tests ran on macOS with the installed Chrome and with
   Playwright's Chromium, three times in a row without a failure.
 * **The runs of P3** (live events of a run in a browser) needed a test of their own, and got `RunsIT` (see the update at the end); the harness (`RunningWorkbench`, `BrowserTest`) was built for it.
-* Visual regressions, accessibility checks (`axe`) and performance are not covered; an accessibility scan is the natural next use once the labels are associated.
+* Visual regressions, accessibility checks (`axe`) and performance are not covered; an accessibility scan is the natural next use (the labels are associated with their fields since).
 
 ## Revised 2026-12-23: the module is in every build
 The first version put the module in a Maven profile, so that the default build would not download 230 MB of driver to run nothing. That was changed on the maintainer's decision, for the people

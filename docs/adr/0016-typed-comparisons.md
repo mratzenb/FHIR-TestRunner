@@ -5,7 +5,7 @@
 lexicographically. FHIRPath returns typed values, but `Values.text` threw the type away. So
 `2026-01-01T10:00:00+01:00` and `2026-01-01T09:00:00Z` – the same instant – were not equal, `greaterThan` on dates of
 different offsets gave the wrong answer, and `1.0` did not equal `1.00` (finding A7, feature F6 of
-[next steps](../wiki/next-steps.md#a7--text-comparison)).
+[review of 2026-11](../wiki/review-2026-11.md#a7--text-comparison)).
 
 ## Decision
 * **A value keeps its type.** `HapiFhirPathEvaluator` returns `date`, `dateTime`, `instant` and `time` as
@@ -27,7 +27,7 @@ different offsets gave the wrong answer, and `1.0` did not equal `1.00` (finding
   wrong answer alive and double the tests. The change is in the [CHANGELOG](../../CHANGELOG.md).
 
 ## Alternatives
-* *A switch `execution.typed-comparisons`* – the proposal left open in next-steps; rejected as above.
+* *A switch `execution.typed-comparisons`* – the proposal left open in the review of 2026-11; rejected as above.
 * *Leave decimals compared as text, since FHIR keeps their precision* – `minimumId` still compares as written (a
   resource's content); an assertion compares values, and FHIRPath's `=` ignores trailing zeros. A TestScript that needs
   the text uses `.toString()` or `path`.

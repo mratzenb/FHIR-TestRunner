@@ -5,7 +5,7 @@ A TestScript author learns about a typo only by running the TestScript against a
 finds every mistake that fails in every run before it sends anything (`TestScriptChecks`, `ActionRules`, the
 validation of the TestScript itself), but only inside a run: the author needs a server, waits for the setup of the
 other TestScripts, and a CI job that checks an IG before it is published has no server at all. The TinkerTool, which
-writes TestScripts, wants the same feedback in seconds (feature F1 of [next steps](../wiki/next-steps.md#features)).
+writes TestScripts, wants the same feedback in seconds (feature F1 of the [review of 2026-11](../wiki/review-2026-11.md#features)).
 
 Working on one TestScript, or on one test of it, the author had to edit `suites[n].include` to run only that, and
 could not run a single test at all (F2).
@@ -61,7 +61,7 @@ could not run a single test at all (F2).
   full of skipped tests that nobody skipped.
 * *Write the TestReports with result `pending`* – still a document about an execution that did not happen.
 * *Report deselected tests as `skip`* – the run would look incomplete although it did what was asked, and a run of
-  one test in a suite of skipped TestScripts would exit with 3. The proposal of next-steps, left out with a count in
+  one test in a suite of skipped TestScripts would exit with 3. The proposal of the review, left out with a count in
   the log, was taken.
 * *Select by `suites[n].include` only* – per suite and by file name only; a test cannot be selected that way.
 * *Regular expressions instead of globs* – `.` in a url or file name would need escaping; globs are what `include`

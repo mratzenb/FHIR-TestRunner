@@ -171,7 +171,7 @@ class HapiServerIT {
     /**
      * A conditional update ({@code params: ?identifier=…}) creates the resource on no match and updates the same
      * resource on one match. HAPI ignores the id in the body of a conditional update, so this does not detect D1 of
-     * docs/wiki/next-steps.md (the in-memory server does); it checks that the runner builds the request as a real
+     * docs/wiki/review-2026-11.md (the in-memory server does); it checks that the runner builds the request as a real
      * server expects.
      */
     @Test

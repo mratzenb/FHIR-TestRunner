@@ -10,7 +10,7 @@ may return it without reading the code. Some methods returned `null` for "absent
 * **Every reference-typed parameter, return value and record component of the public API is annotated**, with
   `jakarta.annotation.Nonnull` or `jakarta.annotation.Nullable` (`jakarta.annotation-api`, version from the Spring Boot
   BOM, a dependency of the core). The public API is the one named in A9 of
-  [next steps](../wiki/next-steps.md#a9--public-api): the core's packages `model`, `config`, `spi`, `report` and the
+  [review of 2026-11](../wiki/review-2026-11.md#a9--public-api): the core's packages `model`, `config`, `spi`, `report` and the
   types in `ArchitectureTest.CORE_API_TYPES`, and every public type of the other modules. Internal classes are not
   annotated.
 * **`@Nullable` only where `null` means something**: an element the TestScript may leave out (`Operation.params`), a
