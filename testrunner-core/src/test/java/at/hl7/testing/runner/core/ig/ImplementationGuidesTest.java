@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -404,5 +405,21 @@ class ImplementationGuidesTest {
 
         assertThat(sources).isNotEmpty().noneMatch(s -> s.contains("hl7.at") || s.contains("at-core")
                 || s.contains("AT Core") || s.contains("HL7ATCore"));
+    }
+
+    /** What a laptop without a network sees, e.g. in a workshop. */
+    @Test
+    void aRegistryThatCannotBeReachedIsNamedAsTheReason() {
+        URI registry;
+        try (FakePackageServer stopped = FakePackageServer.start()) {
+            registry = stopped.registry();
+        }
+
+        try (ImplementationGuides guides = new ImplementationGuides(new PackagesConfig(cache, registry, registry),
+                HttpConfig.defaults())) {
+            assertThat(guides.describe("example.ig#1.0.0").problems()).singleElement().asString()
+                    .contains("Package example.ig#1.0.0", registry.toString())
+                    .endsWith("cannot be read: no connection to " + registry.getHost());
+        }
     }
 }
