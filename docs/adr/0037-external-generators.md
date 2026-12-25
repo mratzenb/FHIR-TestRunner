@@ -1,6 +1,6 @@
 # ADR-0037: External generators – a contract and an adapter per library, for TestScripts and fixtures, before its API is known
 
-**Status: proposed; the contract, the contract kit, the fake generator, the services and the first generator of this repository implemented 2026-12 (P2); no adapter yet** (2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends the generators of
+**Status: accepted**, implemented 2026-12 (written 2026-12-07). No adapter for an external generator exists yet. Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends the generators of
 [ADR-0034](0034-authoring-testscripts-add-edit-generate.md); uses the IGs of [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md).
 
 ## Context

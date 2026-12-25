@@ -1,6 +1,6 @@
 # ADR-0032: Workspace and server configuration – files, a section the workbench owns, references instead of secrets
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
+**Status: accepted**, implemented 2026-12 but for the import and export of a runner configuration (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md).
 
 ## Context
 The UI must let a person configure the servers to test against, pick suites, choose a validator and run. The runner's

@@ -1,6 +1,6 @@
 # ADR-0028: Workbench – a web UI to explore, author, validate and run, in modules of its own
 
-**Status: proposed; P0, P1, P2, P3 and P4 implemented 2026-12** (2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
+**Status: accepted**, implemented 2026-12 in the phases P0 to P4 (written 2026-12-05, revised 2026-12-07: IGs and external generators). The umbrella of ADR-0029 to ADR-0037; builds on
 the [server lab](0027-server-lab-module.md).
 
 ## Context
@@ -232,8 +232,8 @@ images change in nothing, and nothing in the core had to change either: a run is
   `testrunner.log` of the application's listener, and the effective configuration bound by Spring's `Binder` to the configuration the run ran with), the front end's tests and
   `RunsIT` in a browser under the strict CSP.
 
-## Update 2026-12-24: distribution as a container is proposed (implemented with P4)
-[ADR-0040](0040-workbench-container-image.md) proposes an image of the workbench and a demo that needs only Docker. Principle 6 holds: the product's images carry no Implementation
+## Update 2026-12-24: distribution as a container (implemented with P4)
+[ADR-0040](0040-workbench-container-image.md) adds an image of the workbench and a demo that needs only Docker. Principle 6 holds: the product's images carry no Implementation
 Guide, the AT Core demo is a separate image on top of them. A hosted service for several users stays a non-goal.
 
 ## Update 2026-12: P4 More is implemented
