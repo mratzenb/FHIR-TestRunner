@@ -45,15 +45,15 @@ export class WbStructure extends LitElement {
       .part {
         border: 1px solid var(--line);
         border-radius: 6px;
-        padding: 0.5rem 0.8rem;
-        margin: 0.6rem 0;
+        padding: 0.7rem 1rem;
+        margin: var(--gap) 0;
       }
       .action {
         border: 1px solid var(--line);
         border-left-width: 4px;
         border-radius: 5px;
-        padding: 0.4rem 0.7rem;
-        margin: 0.5rem 0;
+        padding: 0.6rem 0.9rem;
+        margin: 0.7rem 0;
       }
       .action.operation {
         border-left-color: var(--accent);
@@ -64,7 +64,7 @@ export class WbStructure extends LitElement {
       .fields {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-        gap: 0.2rem 0.8rem;
+        gap: 0.4rem 1rem;
       }
       .fields input,
       .fields select {
