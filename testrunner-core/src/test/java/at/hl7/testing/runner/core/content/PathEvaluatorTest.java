@@ -28,4 +28,13 @@ class PathEvaluatorTest {
         assertThatThrownBy(() -> PathEvaluator.evaluate(Body.xml("<Patient/>"), "$..["))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("XPath");
     }
+
+    @Test
+    void contentThatIsNoValidJsonIsReportedAsSuch() {
+        assertThatThrownBy(() -> PathEvaluator.evaluate(Body.json("{\"resourceType\":\"Patient\", <html>"), "$.id"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("Path '$.id' cannot be evaluated, the content is no valid JSON: ")
+                .hasMessageContaining("Unexpected character")
+                .hasMessageNotContaining("\n");
+    }
 }

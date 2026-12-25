@@ -261,6 +261,9 @@ final class AssertionEvaluator {
     /**
      * The expected value: {@code value} (text), or the value found by {@code compareToSourceExpression} (with its
      * FHIRPath type) or {@code compareToSourcePath} (text).
+     *
+     * @throws TestScriptException if the operator compares with a value and there is none: without it nothing can be
+     *                             said about the actual value, whatever that is
      */
     private Object expected(Assertion assertion, Operator op) {
         if (assertion.value() != null) {
@@ -268,21 +271,31 @@ final class AssertionEvaluator {
         }
         if (assertion.compareToSourceId() != null) {
             Source compareTo = state.require(assertion.compareToSourceId(), "compareToSourceId");
-            if (assertion.compareToSourceExpression() != null) {
-                return Values.value(evaluateFhirPath(compareTo.body(), assertion.compareToSourceExpression()),
-                        "compareToSourceExpression '" + assertion.compareToSourceExpression() + "'");
+            String what = assertion.compareToSourceExpression() != null
+                    ? "compareToSourceExpression '" + assertion.compareToSourceExpression() + "'"
+                    : "compareToSourcePath '" + assertion.compareToSourcePath() + "'";
+            Object value = compareTo.body().isEmpty() ? null : compareToValue(assertion, compareTo.body(), what);
+            if (value == null && Operators.needsValue(op)) {
+                throw new TestScriptException(what + " found nothing on " + describe(compareTo)
+                        + ", so there is no value to compare with");
             }
-            try {
-                return Values.single(PathEvaluator.evaluate(compareTo.body(), assertion.compareToSourcePath()),
-                        "compareToSourcePath '" + assertion.compareToSourcePath() + "'");
-            } catch (IllegalArgumentException e) {
-                throw new TestScriptException(e.getMessage(), e);
-            }
+            return value;
         }
         if (Operators.needsValue(op)) {
             throw new TestScriptException("Operator " + op.code() + " needs a value or compareToSourceId");
         }
         return null;
+    }
+
+    private Object compareToValue(Assertion assertion, Body body, String what) {
+        if (assertion.compareToSourceExpression() != null) {
+            return Values.value(evaluateFhirPath(body, assertion.compareToSourceExpression()), what);
+        }
+        try {
+            return Values.single(PathEvaluator.evaluate(body, assertion.compareToSourcePath()), what);
+        } catch (IllegalArgumentException e) {
+            throw new TestScriptException(e.getMessage(), e);
+        }
     }
 
     private static void applyWithContext(Operator op, Object actual, Object expected, String what) {
