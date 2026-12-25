@@ -117,12 +117,14 @@ Before a TestScript starts, `RunScheduler` asks the run's `RunControl` whether i
    ignores becomes a *read warning*.
 3. **Load the resources.** Fixture resources come from `TestScript.contained` (reference `#id`) or from
    `Example_Instances/` (`ExampleInstanceResolver`), see [Fixtures](fixtures.md). Required
-   CapabilityStatements are looked up there too, then next to the TestScripts.
+   CapabilityStatements are looked up there too, then next to the TestScripts. A fixture resource that is missing does not
+   stop the loading: it is reported with the checks below, so that one run shows every problem.
 
-If loading fails, the TestScript gets an `error` in the phase `Load`. Nothing is sent. The other TestScripts run.
+If the file cannot be read or mapped, the TestScript gets an `error` in the phase `Load`. Nothing is sent. The other TestScripts run.
 
 ## 6. Checks before sending
 
+* The fixture resources that are missing (`LoadedTestScript.problems()`).
 * `TestScriptChecks` – unique fixture/response/request ids, well-formed variables; with several destinations, every
   operation names a declared one.
   It also walks the actions in the order they run, applies the `ActionRules` to each and checks every reference. See

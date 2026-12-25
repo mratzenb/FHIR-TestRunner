@@ -1,9 +1,9 @@
 package at.hl7.testing.runner.core.source;
 
 import at.hl7.testing.runner.core.model.Body;
-import at.hl7.testing.runner.core.model.FixtureDefinition;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -37,17 +37,6 @@ public final class ExampleInstanceResolver {
     /** Looks in several folders, in this order, e.g. the Example Instances, then the conformance resources. */
     public ExampleInstanceResolver(List<Path> folders) {
         this.folders = List.copyOf(folders);
-    }
-
-    /**
-     * Loads the resource of a fixture.
-     *
-     * @throws FixtureNotFoundException naming every file tried, if there is none
-     */
-    public Body load(FixtureDefinition fixture) {
-        return find(fixture.reference()).orElseThrow(() -> new FixtureNotFoundException("No Example Instance found"
-                + " for fixture '" + fixture.id() + "' referencing '" + fixture.reference() + "'. Tried: "
-                + files(fixture.reference())));
     }
 
     /** Loads the resource a reference or URL points to, e.g. {@code CapabilityStatement/example}, if there is one. */
@@ -101,14 +90,7 @@ public final class ExampleInstanceResolver {
         try {
             return Body.ofFile(file);
         } catch (IOException e) {
-            throw new FixtureNotFoundException("Could not read " + file + ": " + e.getMessage());
-        }
-    }
-
-    /** No Example Instance could be found or read for a fixture. */
-    public static final class FixtureNotFoundException extends RuntimeException {
-        public FixtureNotFoundException(String message) {
-            super(message);
+            throw new UncheckedIOException("Could not read " + file + ": " + e.getMessage(), e);
         }
     }
 }

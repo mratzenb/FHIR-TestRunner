@@ -51,6 +51,29 @@ class ChecksBeforeSendingTest extends EngineTestBase {
                 .contains("Variable 'nope' (Fixture 'p' (autocreate)) is used but not defined");
     }
 
+    /** One run is enough to see everything that is missing, as with every other problem. */
+    @Test
+    void everyMissingFixtureIsReportedAtOnceAndNextToTheOtherProblems() {
+        harness.resource("there", PATIENT)
+                .add("ts", script().fixture("there", false, false).fixture("one", true, false).fixture("two", false, false)
+                        .test(test("t", op("create", "Patient", "one", null, null, null),
+                                op("create", "Patient", "typo", null, null, null)))
+                        .build());
+
+        TestScriptResult result = harness.runOne();
+
+        assertThat(server.requests()).isEmpty();
+        assertThat(result.phases().getFirst().outcome()).isEqualTo(Outcome.ERROR);
+        assertThat(result.phases().getFirst().messages().getFirst())
+                .contains("No Example Instance found for fixture 'one' referencing 'file-of-one'. Tried: ",
+                        "No Example Instance found for fixture 'two'", "sourceId 'typo' is neither a fixture")
+                .doesNotContain("fixture 'there'");
+        assertThat(result.phases().getLast().outcome()).as("the test is there, as with every Load error")
+                .isEqualTo(Outcome.SKIP);
+        assertThat(harness.check().testScripts().getFirst().phases()).singleElement()
+                .satisfies(load -> assertThat(load.messages().getFirst()).contains("fixture 'one'", "fixture 'two'"));
+    }
+
     @Test
     void unknownSourceIds() {
         harness.resource("patient", PATIENT);

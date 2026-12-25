@@ -6,6 +6,7 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.model.FixtureDefinition;
 import at.hl7.testing.runner.core.model.TestScript;
 import at.hl7.testing.runner.core.source.ExampleInstanceResolver;
+import at.hl7.testing.runner.core.source.FixtureResolver;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.core.spi.FhirVersionSupport;
 import at.hl7.testing.runner.core.spi.TestScriptFormatException;
@@ -13,7 +14,6 @@ import at.hl7.testing.runner.core.spi.TestScriptRead;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
-import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -26,11 +26,9 @@ import java.util.stream.Collectors;
  * Says what a run would say about a TestScript before it sends anything – without a suite, a server or a run folder, so
  * that a text that is being written can be checked, and **all** of what is wrong at once (ADR-0038). It is the runner's own
  * path, not a copy: the file is read by the FHIR version module and its fixtures are found by
- * {@link ExampleInstanceResolver}, as {@code TestScriptLoader} does; what is then wrong with the TestScript is decided by
+ * {@link FixtureResolver}, as for a run; what is then wrong with the TestScript is decided by
  * the checks a run applies before sending ({@code TestScriptChecks}: the problems that are a {@code Load} error, the warnings
- * for assertions the runner cannot evaluate and for fixtures that reach the server in the wrong order). Where the loader stops
- * at the first fixture that is missing, this goes on, with the fixture present but empty, so that one missing file does not
- * cause a dozen follow-up messages.
+ * for assertions the runner cannot evaluate and for fixtures that reach the server in the wrong order).
  *
  * <p>Validation against the specification or a profile is not done here – it needs a validator, see
  * {@code ProfileValidator}. Thread-safe.
@@ -67,12 +65,12 @@ public final class TestScriptInspector {
             return Inspection.unreadable(support.version(), e.getMessage());
         }
         TestScript testScript = read.testScript();
-        ExampleInstanceResolver resolver = new ExampleInstanceResolver(exampleFolders);
+        FixtureResolver resolver = new FixtureResolver(text, new ExampleInstanceResolver(exampleFolders));
         List<String> problems = new ArrayList<>();
         List<Fixture> fixtures = new ArrayList<>();
         Map<String, Body> resources = new LinkedHashMap<>();
         for (FixtureDefinition fixture : testScript.fixtures()) {
-            fixtures.add(fixture(fixture, text, testScript, resolver, resources, problems));
+            fixtures.add(fixture(fixture, resolver, resources, problems));
         }
         problems.addAll(TestScriptChecks.problems(testScript, resources, ExecutionFactory.builtInNames()));
         List<String> warnings = new ArrayList<>(TestScriptChecks.unsupportedWarnings(testScript));
@@ -82,49 +80,21 @@ public final class TestScriptInspector {
         return new Inspection(support.version(), testScript, read.warnings(), problems, warnings, fixtures, uses);
     }
 
-    private Fixture fixture(FixtureDefinition definition, Body text, TestScript testScript,
-                            ExampleInstanceResolver resolver, Map<String, Body> resources, List<String> problems) {
+    private Fixture fixture(FixtureDefinition definition, FixtureResolver resolver, Map<String, Body> resources,
+                            List<String> problems) {
         String reference = definition.reference();
         if (reference == null) {
             return new Fixture(definition.id(), definition.autocreate(), definition.autodelete(), null, Origin.NONE,
                     null, List.of(), null, null, List.of(), List.of());
         }
-        Body body = null;
-        Origin origin;
-        Path file = null;
-        List<Path> tried = List.of();
-        if (reference.startsWith("#")) {
-            origin = Origin.CONTAINED;
-            String id = reference.substring(1);
-            Optional<Body> contained = ResourceContent.contained(text, id);
-            if (contained.isPresent()) {
-                body = contained.get();
-            } else {
-                problems.add("Fixture '" + definition.id() + "' references the contained resource '" + reference
-                        + "', but TestScript.contained has no resource with the id '" + id + "' (contained: "
-                        + ResourceContent.containedIds(text) + ")");
-                origin = Origin.MISSING;
-            }
-        } else {
-            Optional<Path> located = resolver.locate(reference);
-            if (located.isPresent()) {
-                origin = Origin.EXAMPLE_INSTANCE;
-                file = located.get();
-                try {
-                    body = Body.ofFile(file);
-                } catch (IOException e) {
-                    problems.add("Could not read " + file + ": " + e.getMessage());
-                    origin = Origin.MISSING;
-                }
-            } else {
-                origin = Origin.MISSING;
-                tried = resolver.files(reference);
-                problems.add("No Example Instance found for fixture '" + definition.id() + "' referencing '"
-                        + reference + "'. Tried: " + tried);
-            }
+        FixtureResolver.Resolved resolved = resolver.resolve(definition);
+        if (resolved.problem() != null) {
+            problems.add(resolved.problem());
         }
-        // a missing resource is present but empty for the checks, so that it is reported once, where it is missing
-        resources.put(definition.id(), body == null ? Body.json("{}") : body);
+        resources.put(definition.id(), resolved.forChecks());
+        Origin origin = resolved.problem() != null ? Origin.MISSING
+                : resolved.file() != null ? Origin.EXAMPLE_INSTANCE : Origin.CONTAINED;
+        Body body = resolved.body();
         String type = null;
         String id = null;
         List<String> placeholders = List.of();
@@ -139,8 +109,8 @@ public final class TestScriptInspector {
             }
             placeholders = TestScriptChecks.placeholdersOf(body).stream().distinct().toList();
         }
-        return new Fixture(definition.id(), definition.autocreate(), definition.autodelete(), reference, origin, file,
-                tried, type, id, placeholders, references);
+        return new Fixture(definition.id(), definition.autocreate(), definition.autodelete(), reference, origin,
+                resolved.file(), resolved.tried(), type, id, placeholders, references);
     }
 
     private FhirVersionSupport support(Body text, FhirVersion pinned) {

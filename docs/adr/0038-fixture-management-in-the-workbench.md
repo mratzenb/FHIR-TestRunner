@@ -35,8 +35,8 @@ the core ([ADR-0029](0029-workbench-modules-and-layering.md)).
   written, the **file it resolves to** (or `contained`), or the *Load* error before a run, with every file tried. This is the
   core's own resolution, not a copy: a new core API, **`TestScriptInspector`** (`core.engine`), reads a TestScript text with the version
   module, resolves the fixtures in a list of folders with `ExampleInstanceResolver`, applies the checks of `TestScriptChecks` (the
-  problems a run reports as *Load*, the unsupported-assertion and the fixture-order warnings) and returns **all** of them, where the
-  loader stops at the first missing file. It needs no suite folder, so a text that is being edited and a draft that is not in a suite
+  problems a run reports as *Load*, the unsupported-assertion and the fixture-order warnings) and returns **all** of them. (The
+  loader stopped at the first missing file then; both use `FixtureResolver` now, see the last update.) It needs no suite folder, so a text that is being edited and a draft that is not in a suite
   can be checked. The workbench's TestScript check, the fixture list and the draft gates are built on it.
 * **Who uses what.** For each fixture the list says which TestScripts use it and in which actions (`Test 'create', action 1: sourceId`),
   taken from the TestScripts of the suite read as the runner reads them. Three views fall out of it: a fixture **nobody uses** (shown, not
@@ -125,3 +125,7 @@ A failed `autocreate` is not an action of the result but a message of the Setup 
 exchange of the request the server rejected – status, `OperationOutcome` – is one click from the message, as text. The link to the *fixture* is still not made: a message names the fixture in prose, and parsing prose
 is the wrong way to find it; a structured failure in the engine's result would be the right one and is not part of P3.
 
+## Update 2026-12: one resolution for the run and the check
+The run and `TestScriptInspector` each resolved the fixtures of a TestScript, with the same messages written twice, and only the inspector reported every missing one. `core.source.FixtureResolver` is the one
+place now. What is missing is no exception but a problem of the loaded TestScript (`LoadedTestScript.problems()`), so a run and `--check` report every missing fixture in one *Load* error, together with what the
+other checks find.

@@ -52,7 +52,7 @@ rules), log format
 * `UrlEncodingTest`
 * `CommunicationLogTest`
 * `JdkHttpTransportTest` (the request timeout covers the body)
-* `ExampleInstanceResolverTest`
+* `ExampleInstanceResolverTest`, `FixtureResolverTest` (contained or a file; what is missing is a problem)
 * `PackageSuitesTest` (cache, download of a hand-built `.tgz` incl. pax long names, concurrent download, path traversal;
   against `FakePackageServer`: checksum match/mismatch/missing, wrong package in the archive, `2.1.x`, transitive
   dependencies, `#current` reuse/replace/offline, `#current$branch`, `dev` dependency → `current`, client closed)
