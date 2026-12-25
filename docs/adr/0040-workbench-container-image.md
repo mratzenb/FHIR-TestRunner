@@ -190,7 +190,7 @@ configuration changed; `SecurityStartupCheck`, `SecurityFilter` and the token ar
   `workbench`, as § 7: published images only, the port `127.0.0.1:${WORKBENCH_PORT:-8100}:8100`, `stop_grace_period: 40s`, named volumes), and the two drift tests in `testrunner-workbench`: `DemoWorkspaceSeedTest` (the two workspace files are
   equal apart from the server addresses, read through `WorkbenchStore`; the demo seed names the compose services; every suite of the seed is copied into the image) and `HapiImageTagTest` (one HAPI release in the three compose files).
 * `ci/smoke-test-workbench-image.sh <image> slim|validator` and `ci/smoke-test-workbench-demo.sh`; `image.yml` with the matrix `{runner, workbench} × {slim, validator}`, the jobs `demo` and `demo-publish`, the `jar` job handing on the web module's
-  jar, notices and SBOMs and comparing the validator pin of both Dockerfiles with `build.yml` (and the checksum of the two Dockerfiles with each other); a `docker` entry in `.github/dependabot.yml`.
+  jar, notices and SBOMs and comparing the validator pin of both Dockerfiles with `build.yml` (version and checksum); a `docker` entry in `.github/dependabot.yml`.
 * The wiki (*Quick start with Docker* before *Build it*, which is the former *Start it*; the workshop checklist and the troubleshooting table), `build-and-test` (*Workbench image*), the README, `workbench-demo/README.md`, the skill
   `testrunner-build-and-run`; update notes in ADR-0020 and ADR-0031. The CHANGELOG line, the skills `testrunner-workbench` and `testrunner-overview` and the note in ADR-0028 are made with the workbench's other changes.
 

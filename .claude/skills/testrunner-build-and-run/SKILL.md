@@ -106,7 +106,8 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   raise `HapiServerIT.IMAGE`.
 * Job `real-validator`: every pull request, push to `main`, nightly (`cron 17 3 * * *`) and `workflow_dispatch`
   (in parallel to `verify`; together they run every test before a merge into `main`) → downloads the pinned
-  `validator_cli.jar` (`env.VALIDATOR_VERSION`, 7.0.2 = the version `docs/validation.md` was verified with), caches it
+  `validator_cli.jar` (`env.VALIDATOR_VERSION`, 7.0.2 = the version `docs/validation.md` was verified with), checks it
+  against `env.VALIDATOR_SHA256`, caches it
   and `~/.fhir/packages` (`actions/cache`, key `validator-<version>`), fills the package cache with one serial
   validator run in a step of its own (so a network problem fails there, not inside the IT; the runner itself already
   keeps validators from racing on an empty cache, `PackageCacheGate`, see `testrunner-validation`), then runs only
@@ -114,7 +115,7 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   touching `~/.fhir`: `TESTRUNNER_VALIDATION_JVMARGUMENTS=-Duser.home=/tmp/fhir-home` in front of that command. Raising the version: run that command locally with the new jar
   first; the negative control must still FAIL.
 * `.github/workflows/image.yml` (ADR-0020, ADR-0040): jobs `jar` (`mvn verify`, `package` only on a pull request; fails if
-  `VALIDATOR_VERSION` of `build.yml` and of both Dockerfiles differ, or their `VALIDATOR_SHA256`; hands the runner's exec jar and the workbench's exec jar, notices and SBOMs on as two artefacts) and `image` (matrix
+  `VALIDATOR_VERSION` of `build.yml` and of both Dockerfiles differ, or `VALIDATOR_SHA256`; hands the runner's exec jar and the workbench's exec jar, notices and SBOMs on as two artefacts) and `image` (matrix
   `{runner, workbench}` × `{slim, validator}`): build for amd64, the smoke test of the product (`ci/smoke-test-image.sh`, `ci/smoke-test-workbench-image.sh`), for the runner the Action (`uses: ./`, validator leg against
   `docker compose run --rm hapi-ready`), and on a push to `main` or a tag `vX.Y.Z` a push of amd64+arm64 with
   provenance and SBOM to `ghcr.io/<owner>/fhir-testrunner` and `…/fhir-testrunner-workbench` (tags via `docker/metadata-action`: `X.Y.Z`, `X.Y`, `X` not for
@@ -165,8 +166,8 @@ docker compose down
   Entry point: `testrunner-app/docker/testrunner`, a launcher on the `PATH` (`exec /__cacert_entrypoint.sh java -jar
   /app/testrunner.jar "$@"`; `USE_SYSTEM_CA_CERTS=1` + `/certificates`), also what a pipeline with `entrypoint: [""]`
   calls. `.dockerignore` lets only `target/testrunner-app-*-exec.jar` and `docker/testrunner` into the context.
-* Raising the validator: `VALIDATOR_VERSION` in `build.yml` **and** the two `ARG`s of both Dockerfiles (`testrunner-app` and `testrunner-workbench-web`; `sha256sum` of the
-  jar); `image.yml` fails if the versions differ. Docker on macOS: bind mounts do not keep the owner of files a container
+* Raising the validator: `VALIDATOR_VERSION` and `VALIDATOR_SHA256` in `build.yml` **and** as `ARG`s of both Dockerfiles (`testrunner-app` and `testrunner-workbench-web`; `sha256sum` of the
+  jar); `image.yml` fails if they differ. Docker on macOS: bind mounts do not keep the owner of files a container
   user creates (a run as `--user 12345` on a mount failed with `NoSuchFileException` for the result folder), so the smoke
   test uses a Docker volume.
 * `docker-compose.yml` (root): `hapi` (settings as `HapiServerIT`, port 8080), `hapi-ready` (`curlimages/curl` retries

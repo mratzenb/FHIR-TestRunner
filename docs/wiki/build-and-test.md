@@ -266,7 +266,7 @@ otherwise the report leaves it out.
 
 | Job | When | What |
 |---|---|---|
-| `jar` | every push to `main`, every pull request, every tag `vX.Y.Z` | `mvn verify` (a pull request: only `package`, `build.yml` tests it), and a check that `VALIDATOR_VERSION` of both Dockerfiles and of `build.yml` agree (and `VALIDATOR_SHA256` of the two Dockerfiles). Hands the runner's exec jar and license files (`target/classes/META-INF`) to the next job, and the workbench's exec jar, license files and both SBOMs (`bom.json`, and `bom-npm.json` copied next to it from the front end's folder) as a second artifact. |
+| `jar` | every push to `main`, every pull request, every tag `vX.Y.Z` | `mvn verify` (a pull request: only `package`, `build.yml` tests it), and a check that `VALIDATOR_VERSION` of both Dockerfiles and of `build.yml` agree, and `VALIDATOR_SHA256` of the three too. Hands the runner's exec jar and license files (`target/classes/META-INF`) to the next job, and the workbench's exec jar, license files and both SBOMs (`bom.json`, and `bom-npm.json` copied next to it from the front end's folder) as a second artifact. |
 | `image` (runner or workbench, slim or validator) | the same | builds the image for amd64 and runs its smoke test: for the runner `ci/smoke-test-image.sh` and the GitHub Action ([`action.yml`](../../action.yml)) against it (the validator image against HAPI FHIR from `docker-compose.yml`; the negative control must fail); for the workbench `ci/smoke-test-workbench-image.sh` (token, 401 and 200, CSP nonce, `Host`, health check, seeding, SIGTERM; the validator image also runs AT Core through the REST API against HAPI, the negative control must fail). Pull requests stop here, and so does every other run as long as the repository variable `PUBLISH_IMAGES` is not `true` (*Settings › Secrets and variables › Actions › Variables*). With it set, a push to `main` or a tag then builds amd64 and arm64 again from the cache and pushes to GHCR: `edge`, or `X.Y.Z`, `X.Y`, `latest`, each also with `-validator`. |
 | `demo` | the same | builds the workbench's validator image and the demo image on top of it with the Docker of the runner (no registry needed), and runs `ci/smoke-test-workbench-demo.sh`: `docker compose up` of `workbench-demo/docker-compose.yml`, the AT Core R4 and R5 runs green, the negative control red. Pushes nothing. |
 | `demo-publish` | a push to `main` or a tag, `PUBLISH_IMAGES` is `true`, after `image` and `demo` | builds the demo image `FROM` the workbench's `sha-<commit>-validator` image in GHCR, amd64 and arm64, and pushes `ghcr.io/<owner>/fhir-testrunner-workbench-demo`: `edge`, or `X.Y.Z`, `X.Y`, `latest`. |
@@ -276,7 +276,7 @@ everything before it is merged into `main`. To enforce that, make the three jobs
 protection (or ruleset) of `main`: *Settings › Branches*.
 
 The real validator is pinned (`VALIDATOR_VERSION`, now 7.0.2, the version the docs were verified with). The job
-caches it and the FHIR packages, so only the first run downloads them. The cache is saved only after a successful
+checks the jar against `VALIDATOR_SHA256` and caches it and the FHIR packages, so only the first run downloads them. The cache is saved only after a successful
 job, so a failed run starts cold again. A pull request restores the cache that `main` saved; the first run on a
 repository without one downloads the validator and the packages from the internet.
 
@@ -292,9 +292,9 @@ To try the cold start locally without touching your own cache, give the validato
 
 ### Raising the validator version
 
-The version is in three places, which must agree (`image.yml` fails otherwise): `VALIDATOR_VERSION` in `build.yml`
-and `ARG VALIDATOR_VERSION` and `ARG VALIDATOR_SHA256` in **both** `testrunner-app/Dockerfile` and `testrunner-workbench-web/Dockerfile`, which the validator images check the
-download against (`sha256sum validator_cli.jar`; GitHub shows the digest of a release asset too). A new validator is a new
+`VALIDATOR_VERSION` and `VALIDATOR_SHA256` are in three places, which must agree (`image.yml` fails otherwise): in `build.yml`
+and as `ARG`s in **both** `testrunner-app/Dockerfile` and `testrunner-workbench-web/Dockerfile`. The job and the validator images
+check the download against the checksum (`sha256sum validator_cli.jar`; GitHub shows the digest of a release asset too). A new validator is a new
 runner release. Raise it deliberately, after checking the negative control locally:
 
 ```sh

@@ -21,10 +21,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # the validator version the docs were verified with (docs/validation.md); raise it deliberately, together with
-  # VALIDATOR_VERSION and VALIDATOR_SHA256 in testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile (the image
+  # the validator version the docs were verified with (docs/validation.md); raise both deliberately, together with
+  # the same two in testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile (the image
   # workflow checks that they agree)
   VALIDATOR_VERSION: 7.0.2
+  VALIDATOR_SHA256: e3e50f06b806437821b7aef8189a1b790415cb96c5036e0812ed62981452b377
 
 jobs:
   verify:
@@ -97,6 +98,8 @@ jobs:
           mkdir -p ~/validator
           test -f ~/validator/validator_cli.jar || curl -fsSL -o ~/validator/validator_cli.jar \
             "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/${VALIDATOR_VERSION}/validator_cli.jar"
+          # also the one from the cache, before it runs
+          echo "${VALIDATOR_SHA256}  $HOME/validator/validator_cli.jar" | sha256sum --check
       # RealValidatorIT runs three validator processes at once (parallelism 3). On an empty ~/.fhir/packages they would
       # all install the same FHIR packages at the same moment, and the validator's package cache locking does not hold
       # across processes: the losers die after a few seconds with "NoSuchFileException: ...#4.0.1.lock ->
