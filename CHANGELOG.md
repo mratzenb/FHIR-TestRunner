@@ -217,6 +217,10 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **An answer of the validator that says nothing was a pass.** An OperationOutcome without issues, a Bundle without entries
+  or an issue without a severity counted as valid. The validator writes "All OK" when it found nothing, so such an answer
+  does not show that anything was validated: it is an `error` now
+  ([validation.md](docs/validation.md#a-green-run-must-prove-that-validation-ran)).
 * **A server that stalled in the middle of a response held the run without end.** Neither `http.request-timeout` nor the
   run and TestScript timeouts (checked between actions) ended it. See `http.request-timeout` above.
 * **An unexpected exception no longer loses the results of a TestScript, nor leaves its data on the server.** It is an

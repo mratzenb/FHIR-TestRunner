@@ -28,6 +28,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class ValidatorCliProfileValidatorTest {
 
+    /** What the validator writes when it found nothing. */
+    private static final String ALL_OK = """
+            {"resourceType":"OperationOutcome","issue":[
+              {"severity":"information","code":"informational","details":{"text":"All OK"}}]}""";
+
     static final String PROFILE = "https://fhir.hl7.at/core/r4/StructureDefinition/at-core-patient";
 
     @TempDir
@@ -124,7 +129,7 @@ class ValidatorCliProfileValidatorTest {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            Files.writeString(Path.of(command.getLast()), "{\"resourceType\":\"OperationOutcome\",\"issue\":[]}");
+            Files.writeString(Path.of(command.getLast()), ALL_OK);
             running.decrementAndGet();
             events.add("end");
             return new ProcessRunner.Result(0, "Done", false);
@@ -156,7 +161,7 @@ class ValidatorCliProfileValidatorTest {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            Files.writeString(Path.of(command.getLast()), "{\"resourceType\":\"OperationOutcome\",\"issue\":[]}");
+            Files.writeString(Path.of(command.getLast()), ALL_OK);
             running.decrementAndGet();
             return new ProcessRunner.Result(0, "Done", false);
         };

@@ -13,6 +13,10 @@ import java.util.Locale;
 /**
  * Reads the OperationOutcome written by the validator. The issue elements used are the same in R4 and R5. With
  * several input files the validator writes a Bundle of OperationOutcomes; all their issues are collected.
+ *
+ * <p>Never a silent pass: the validator reports every validation with at least one issue – "All OK" if it found nothing –
+ * and every issue with a severity. An answer without them does not show that anything was validated, so it is no valid
+ * result but a {@link ValidatorUnavailableException}.
  */
 final class OperationOutcomeReader {
 
@@ -32,22 +36,37 @@ final class OperationOutcomeReader {
         }
         List<ValidationResult.Issue> issues = new ArrayList<>();
         switch (root.path("resourceType").asText()) {
-            case "OperationOutcome" -> collect(root, issues);
-            case "Bundle" -> root.path("entry").forEach(entry -> collect(entry.path("resource"), issues));
-            default -> throw new ValidatorUnavailableException("The FHIR validator wrote no OperationOutcome but a "
-                    + root.path("resourceType").asText("document without resourceType"));
+            case "Bundle" -> {
+                if (root.path("entry").isEmpty()) {
+                    throw noIssues("a Bundle without entries");
+                }
+                root.path("entry").forEach(entry -> collect(entry.path("resource"), issues));
+            }
+            default -> collect(root, issues);
         }
         return new ValidationResult(issues);
     }
 
+    private static ValidatorUnavailableException noIssues(String answer) {
+        return new ValidatorUnavailableException("The FHIR validator wrote " + answer + ": no issues, not even \"All OK\", so"
+                + " nothing shows that it validated the resource");
+    }
+
     private static void collect(JsonNode outcome, List<ValidationResult.Issue> issues) {
+        if (!outcome.path("resourceType").asText().equals("OperationOutcome")) {
+            throw new ValidatorUnavailableException("The FHIR validator wrote no OperationOutcome but a "
+                    + outcome.path("resourceType").asText("document without resourceType"));
+        }
+        if (outcome.path("issue").isEmpty()) {
+            throw noIssues("an empty OperationOutcome");
+        }
         for (JsonNode issue : outcome.path("issue")) {
             String text = issue.path("details").path("text").asText(issue.path("diagnostics").asText(""));
             if (isAllOk(issue, text)) {
                 continue;
             }
             String location = issue.path("expression").path(0).asText(issue.path("location").path(0).asText(null));
-            issues.add(new ValidationResult.Issue(severity(issue.path("severity").asText()), location, text,
+            issues.add(new ValidationResult.Issue(severity(issue.path("severity").asText(), text), location, text,
                     position(issue, LINE), position(issue, COLUMN)));
         }
     }
@@ -68,12 +87,14 @@ final class OperationOutcomeReader {
         return "information".equals(issue.path("severity").asText()) && "All OK".equalsIgnoreCase(text.trim());
     }
 
-    private static ValidationResult.Severity severity(String code) {
+    private static ValidationResult.Severity severity(String code, String text) {
         return switch (code.toLowerCase(Locale.ROOT)) {
             case "fatal" -> ValidationResult.Severity.FATAL;
             case "error" -> ValidationResult.Severity.ERROR;
             case "warning" -> ValidationResult.Severity.WARNING;
-            default -> ValidationResult.Severity.INFORMATION;
+            case "information", "success" -> ValidationResult.Severity.INFORMATION; // success: since FHIR R5
+            default -> throw new ValidatorUnavailableException("The FHIR validator wrote an issue without a known severity"
+                    + (code.isEmpty() ? "" : " ('" + code + "')") + ", which could be an error: " + text);
         };
     }
 }
