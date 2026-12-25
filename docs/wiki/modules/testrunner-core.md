@@ -40,7 +40,7 @@ flowchart BT
 | `config` | The configuration tree, all records with defaults | `RunConfiguration`, `SuiteConfig`, `ValidationConfig`, `ReportingConfig`, … |
 | `spi` | Ports to the FHIR version modules and the validator | `FhirVersionSupport`, `FhirVersionRegistry`, `FhirPathEvaluator`, `ProfileValidator`, `ValidationRequest`/`Result`, `TestReportContent` |
 | `content` | Version-independent work on JSON/XML resources | `ResourceContent` (type, id, references), `FhirElement` (`minimumId` comparison), `PathEvaluator` (JSONPath/XPath) |
-| `http` | The HTTP layer, OAuth2 tokens and the communication log | `FhirHttpClient`, `HttpTransport` (port), `JdkHttpTransport`, `AccessTokens`, `CommunicationLog`, `FhirRequest`/`FhirResponse`/`Exchange` |
+| `http` | The HTTP layer, OAuth2 tokens and the communication log | `FhirHttpClient`, `HttpTransport` (port), `JdkHttpTransport`, `TimeLimitedHttp` (a limit on the whole exchange), `AccessTokens`, `CommunicationLog`, `FhirRequest`/`FhirResponse`/`Exchange` |
 | `source` | Finding and loading TestScripts; suites read from FHIR packages | `TestScriptDiscovery`, `TestScriptLoader`, `ExampleInstanceResolver`, `PackageSuites` |
 | `ig` | Resolving FHIR packages the way a run does (cache, registry, CI builds, checksums) and describing an IG: version found, origin, checksum state, dependencies, FHIR versions, the profiles it defines | `ImplementationGuides`, `IgDescription`, `IgProfile`, `PackageResolver`, `ResolvedPackage`, `PackageDependency`, `Origin`, `ChecksumState` |
 | `evaluate` | What an expression or path makes of a body, as an assertion would evaluate it | `ExpressionEvaluator`, `Evaluation`, `EvaluatedValue`, `EvaluationKind` |
@@ -133,7 +133,7 @@ enforces it; everything else may change without notice.
 | `model`, `config`, `spi`, `report` | everything: the model the version modules fill, the configuration, the ports, the results, the events of a run (`TestScriptStarted`, `ActionFinished`) and the exchanges of a run folder (`RunExchanges`) |
 | `evaluate`, `ig` | everything: evaluating an expression or path, resolving and describing IGs ([ADR-0028](../../adr/0028-workbench-vision-and-scope.md) P0) |
 | `engine` | `TestRunner` (with `TestRunner.Listed`, the result of `list`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`, `ConfigurationException`, `AssertionPreview` (with its `Subject` and `Verdict`), `TestScriptInspector` (what a run would say about a TestScript, without a run: all problems at once, the fixtures with their files, where each is used) |
-| `http` | `HttpTransport`, `JdkHttpTransport`, `FhirRequest`, `FhirResponse`, `Exchange`, `HttpHeaders` – for a transport of your own, and the exchange an assertion is previewed on |
+| `http` | `HttpTransport`, `JdkHttpTransport`, `TimeLimitedHttp`, `FhirRequest`, `FhirResponse`, `Exchange`, `HttpHeaders` – for a transport of your own, and the exchange an assertion is previewed on |
 | `content`, `source` | nothing |
 
 `RunContext` – the run's request counter and OAuth2 tokens – is package-private. Listeners get a `RunInfo` with values

@@ -253,7 +253,8 @@ reuse ⇒ `IllegalStateException`): `cancel(reason)` (public, first reason wins)
 `begin` (run deadline = start + timeout), `stopStarting` (fail-fast), `abortReason()` (cancel or run timeout),
 `startReason()` (abort or fail-fast), `applied`/`stopReason()` (logged "The run ended early: …"). `Deadline` (per
 execution, in `ExecutionEnvironment`) = `RunControl.abortReason()` or the TestScript's own deadline. Checked
-**between actions only**, nothing is interrupted; `TestScriptExecution.runActions(…, stoppable)` – teardown is
+**between actions only**, nothing is interrupted – so every request needs an end of its own: `http.TimeLimitedHttp.send` limits
+the whole exchange (the JDK's `HttpRequest.timeout` ends with the headers; never use it alone); `TestScriptExecution.runActions(…, stoppable)` – teardown is
 `stoppable = false`. Messages: "Stopped before the next action: the TestScript timeout of 2m has passed",
 "Skipped: …", "Not started: fail-fast: TestScript 02_b ended with FAIL".
 

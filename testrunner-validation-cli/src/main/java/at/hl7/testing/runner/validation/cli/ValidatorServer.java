@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.validation.cli;
 
 import at.hl7.testing.runner.core.config.ValidationConfig;
+import at.hl7.testing.runner.core.http.TimeLimitedHttp;
 import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.spi.ValidationRequest;
 import at.hl7.testing.runner.core.spi.ValidationResult;
@@ -66,11 +67,11 @@ final class ValidatorServer {
      * @throws ValidatorUnavailableException if the server is running but could not validate this resource
      */
     ValidationResult validate(ValidationRequest request) {
-        HttpRequest httpRequest = ValidatorHttp.request(start(), request, config.timeout());
+        URI url = start();
         long started = System.nanoTime();
         HttpResponse<String> response;
         try {
-            response = http.send(httpRequest, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = ValidatorHttp.send(http, url, request, config.timeout());
         } catch (HttpTimeoutException e) {
             // the server works one request at a time: a hanging validation would let every later one time out too
             throw hanging("The validator server " + this + " did not answer within " + config.timeout()
@@ -134,8 +135,9 @@ final class ValidatorServer {
             return;
         }
         try {
-            http.send(HttpRequest.newBuilder(base.resolve("/stop")).timeout(Duration.ofSeconds(5))
-                    .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding());
+            TimeLimitedHttp.send(http, HttpRequest.newBuilder(base.resolve("/stop"))
+                    .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.discarding(),
+                    Duration.ofSeconds(5));
             if (process.waitFor(10, TimeUnit.SECONDS)) {
                 log.info("Validator server {} stopped", this);
                 return;

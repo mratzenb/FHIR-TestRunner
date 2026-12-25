@@ -19,7 +19,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -126,8 +125,7 @@ public final class ValidatorAttachedProfileValidator implements ProfileValidator
         long started = System.nanoTime();
         HttpResponse<String> response;
         try {
-            response = http.send(ValidatorHttp.request(attach.url(), request, config.timeout()),
-                    HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            response = ValidatorHttp.send(http, attach.url(), request, config.timeout());
         } catch (HttpTimeoutException e) {
             throw new ValidatorUnavailableException("The validator at " + attach.url() + " did not answer within "
                     + config.timeout() + " (testrunner.validation.timeout); it is not stopped, it is not the runner's");

@@ -27,6 +27,10 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   `error` naming the expression and its source, and the phase stops. Before, it depended on operator and type: a `fail`, a
   `pass` (`notEquals`), or an unexpected error that ended the whole TestScript.
 
+* **`http.request-timeout` covers the whole exchange**, up to the last byte of the response, no longer only the wait for its
+  headers. A response that takes longer in total is an `error` now; raise the timeout if a server sends large responses
+  slowly. The same holds for `validation.timeout` with a validator server and for `workbench.http.request-timeout`.
+
 * `TestScript.id` of the model is the logical id (`testscript-patient-create`), not `TestScript/testscript-patient-create`
   as read from a file before. It only names a TestScript in reports that have no name and no title.
 
@@ -213,6 +217,8 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **A server that stalled in the middle of a response held the run without end.** Neither `http.request-timeout` nor the
+  run and TestScript timeouts (checked between actions) ended it. See `http.request-timeout` above.
 * **An unexpected exception no longer loses the results of a TestScript, nor leaves its data on the server.** It is an
   `error` of the action in which it happened; the other results stay, and teardown and autodelete run. Before, one
   "Unexpected error" replaced all phases, and the created fixtures were not deleted. Typical cause: a response that claims
