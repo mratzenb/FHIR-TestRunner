@@ -137,7 +137,7 @@ page's `<meta name="csp-nonce">`). Every rule has a test in `SecurityTest`/`Star
   `Workspace.root()` is the real path – on macOS `/var` vs `/private/var`, compare against `fixture.workbench.workspace().root()`; `NoParticularIgTest` scans `src/main` for AT Core names (also in the web module).
 * Web: `AuthoringApiTest` (P2, real HTTP: add → check → validate → fixtures → generate → draft → save, SSE events), `WebTestSupport` (`@SpringBootTest` on a random port, one shared context; `LocalServerPort` is `org.springframework.boot.test.web.server`),
   real HTTP with the cookie, and **`raw(...)` on a socket** for `Host`/`Origin` (the JDK client refuses `Host`). A raw request with `Content-Length`
-  must send its body, else the server waits for it (minutes). `ApplicationBuilder.properties(...)` are *default* properties – use arguments to
+  must send its body, else the server waits for it (minutes). `SpringApplicationBuilder.properties(...)` are *default* properties – use arguments to
   override `application.yml`. A test-scoped dependency in the web POM **overrides** a compile dependency that arrives transitively (it once
   dropped `jackson-dataformat-yaml` from the exec jar while all tests passed): smoke-test the exec jar after changing dependencies.
 * Front end P2: routes `#/validators` and `#/author/<suite>/<testscripts|fixtures|drafts|generate>/<draftId>`; the generator form is drawn from the declared options (`lib/options`), a
