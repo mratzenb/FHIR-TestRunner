@@ -106,7 +106,7 @@ at work. What the workbench writes while it runs – `runs/`, `.workbench/explor
 
 ## 1. Servers
 
-![The page Servers: two HAPI servers, both answered; the check of the R5 server below](images/workbench/01-servers.png)
+![The page Servers: two HAPI servers, both answered; the check of the R4 server below](images/workbench/01-servers.png)
 
 A **server profile** is a name, a base URL, headers and an optional OAuth2 client, and the FHIR version. **Check** sends `GET [base]/metadata` and
 shows the FHIR version, the software, the resource types and **the profiles the server declares** – set against the IGs of the suites that use
@@ -264,7 +264,7 @@ The result: TestScripts → phases → actions, each with its outcome (*pass*, *
 
 Every action that sent a request has a **request id**. Click it, and the **exchange** opens – the bytes the communication log wrote, as text:
 
-![The exchange REQ-0002: the POST of the patient and HAPI's 201 Created](images/workbench/18-run-exchange.png)
+![An exchange: the POST of the patient and HAPI's 201 Created](images/workbench/18-run-exchange.png)
 
 If a fixture could not be created or deleted, the message of the *setup* or *teardown* has the same button, and **open fixture** leads to its file in
 *Author*: read what the server said, correct the fixture, run again.
