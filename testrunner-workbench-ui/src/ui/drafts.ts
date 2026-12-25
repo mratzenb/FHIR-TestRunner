@@ -79,6 +79,14 @@ export class WbDrafts extends LitElement {
   }
 
   private renderRow(draft: DraftSummary) {
+    if (draft.problem) {
+      return html`<tr class="unreadable">
+        <td>${draft.id}</td>
+        <td colspan="3">${draft.problem}</td>
+        <td class="muted">${draft.createdAt}</td>
+        <td><span class="pill warn">cannot be read</span> <button class="danger" @click=${() => void this.discard(draft.id)}>Delete the draft</button></td>
+      </tr>`;
+    }
     const counts = [draft.testScripts > 0 ? `${draft.testScripts} TestScript${draft.testScripts === 1 ? '' : 's'}` : undefined, draft.fixtures > 0 ? `${draft.fixtures} fixture${draft.fixtures === 1 ? '' : 's'}` : undefined]
       .filter(Boolean)
       .join(', ');
@@ -90,6 +98,17 @@ export class WbDrafts extends LitElement {
       <td class="muted">${draft.createdAt}</td>
       <td>${draft.savedAt ? html`<span class="pill ok">saved ${draft.savedAt}</span>` : html`<span class="pill neutral">not saved</span>`}</td>
     </tr>`;
+  }
+
+  /** A draft that cannot be read cannot be opened either, where the others are deleted. */
+  private async discard(id: string): Promise<void> {
+    if (!window.confirm(`Throw the draft ${id} away? It cannot be read; its files are deleted.`)) return;
+    try {
+      await this.api.deleteDraft(id);
+      await this.load();
+    } catch (e) {
+      this.failure = describeError(e);
+    }
   }
 
   private onDeleted(): void {

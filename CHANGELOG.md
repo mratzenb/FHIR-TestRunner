@@ -217,6 +217,9 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Workbench: one draft that cannot be read hid all drafts.** `GET /api/v1/drafts` answered 500 if a single `draft.json` was
+  broken. That draft is in the list now with the reason (`DraftSummary.problem`), in every suite because its own is not known, and
+  can be deleted. The files of a draft are written atomically, and a change writes the new text before it deletes the old.
 * **Workbench: a page on another port of this machine counted as the workbench's own.** The `Origin` of a request was compared
   without its port, so with the workbench open in the same browser, `http://localhost:3000` could send requests without a body,
   e.g. cancel a run. It must be the host and port the request is addressed to now. A name of `workbench.allowed-hosts` is

@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.workbench.author;
 
+import at.hl7.testing.runner.workbench.common.AtomicFiles;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.generator.ArtifactNames;
 import at.hl7.testing.runner.workbench.suite.SuiteFolders;
@@ -11,7 +12,6 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
@@ -149,14 +149,7 @@ public final class SuiteFiles {
                     + "' already; it is replaced only by a request that names it");
         }
         try {
-            Files.createDirectories(folder);
-            Path temporary = Files.createTempFile(folder, ".workbench-", ".tmp");
-            try {
-                Files.writeString(temporary, text, StandardCharsets.UTF_8);
-                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } finally {
-                Files.deleteIfExists(temporary);
-            }
+            AtomicFiles.write(target, text);
         } catch (IOException e) {
             throw WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The file " + name
                     + " cannot be written: " + e.getMessage(), e);

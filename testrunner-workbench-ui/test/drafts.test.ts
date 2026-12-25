@@ -297,6 +297,30 @@ describe('wb-drafts', () => {
     expect(find(element, 'wb-draft')).toBeUndefined();
   });
 
+  it('says why a draft cannot be read, next to the others, and offers to delete it instead of opening it', async () => {
+    const unreadable: DraftSummary = { id: 'DRAFT-0003', suite: '', generator: '', label: '', version: '', createdAt: '2026-12-23T10:00:00Z', testScripts: 0, fixtures: 0, problem: 'The draft DRAFT-0003 cannot be read: Unexpected end-of-input' };
+    const listDrafts = vi.fn().mockResolvedValueOnce([unreadable, ...summaries]).mockResolvedValue(summaries);
+    const deleteDraft = vi.fn().mockResolvedValue(undefined);
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const element = mount<WbDrafts>('wb-drafts', { api: fakeApi({ listDrafts, deleteDraft }), suite: 'AT' });
+    await flush(element);
+
+    const row = find(element, 'tr.unreadable') as HTMLElement;
+    expect(findAll(element, 'tbody tr')).toHaveLength(3);
+    expect(textOf(row)).toContain('Unexpected end-of-input');
+    expect(find(row, 'a')).toBeUndefined();
+
+    (find(row, 'button.danger') as HTMLButtonElement).click();
+    await flush(element);
+    expect(deleteDraft).not.toHaveBeenCalled();
+
+    (find(row, 'button.danger') as HTMLButtonElement).click();
+    await flush(element);
+    expect(deleteDraft).toHaveBeenCalledExactlyOnceWith('DRAFT-0003');
+    expect(findAll(element, 'tbody tr')).toHaveLength(2);
+    confirm.mockRestore();
+  });
+
   it('asks again for the drafts of another suite', async () => {
     const listDrafts = vi.fn().mockResolvedValue([]);
     const element = mount<WbDrafts>('wb-drafts', { api: fakeApi({ listDrafts }), suite: 'AT' });

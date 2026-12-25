@@ -1,5 +1,6 @@
 package at.hl7.testing.runner.workbench.workspace;
 
+import at.hl7.testing.runner.workbench.common.AtomicFiles;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -17,7 +18,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.ReentrantLock;
@@ -161,14 +161,7 @@ public final class WorkbenchStore {
         });
         Path file = workspace.file();
         try {
-            Files.createDirectories(file.getParent());
-            Path temporary = Files.createTempFile(file.getParent(), "workbench", ".yml.tmp");
-            try {
-                Files.writeString(temporary, YAML.writeValueAsString(ordered), StandardCharsets.UTF_8);
-                Files.move(temporary, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } finally {
-                Files.deleteIfExists(temporary);
-            }
+            AtomicFiles.write(file, YAML.writeValueAsString(ordered));
         } catch (IOException e) {
             throw WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The workspace file "
                     + file + " cannot be written: " + e.getMessage(), e);

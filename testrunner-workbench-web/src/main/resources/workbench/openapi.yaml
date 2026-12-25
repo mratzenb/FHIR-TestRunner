@@ -2545,6 +2545,11 @@ components:
         testScripts: {type: integer}
         fixtures: {type: integer}
         savedAt: {type: string}
+        problem:
+          type: string
+          description: >-
+            Why the draft cannot be read, absent if it can. Then only `id` and `createdAt` are known, it is in the list of every
+            suite, and it can be deleted.
 
     DraftView:
       type: object

@@ -43,7 +43,7 @@ the web module.
 * **The gates of authoring** ([ADR-0034](../../adr/0034-authoring-testscripts-add-edit-generate.md), [ADR-0038](../../adr/0038-fixture-management-in-the-workbench.md)):
   whatever enters a suite – added, edited, imported, generated – is read by the version's reader, checked by `TestScriptInspector` (the runner's own checks,
   all problems at once), validated and compared with the suite's IGs. A TestScript that does not read, does not pass the checks or that the validator calls
-  *invalid* is **not written**; one that could not be validated is written and says so. `SuiteFiles` is the only writer: a name is never a path, a write is atomic,
+  *invalid* is **not written**; one that could not be validated is written and says so. `SuiteFiles` is the only writer: a name is never a path, a write is atomic (`AtomicFiles`, also for `workbench.yml` and drafts),
   a link is not followed, a suite outside the workspace is read-only.
 * **Validation never uses fewer definitions than the suite has.** The request is a run's (`ValidationRequest` with the suite's IGs as `name#version`
   and its `Profiles/` folder); an IG that cannot be resolved, or a profile that no IG defines, is *not validated* with the reason – never a silent pass.
