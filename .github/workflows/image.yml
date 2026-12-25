@@ -37,12 +37,14 @@ jobs:
             image=$(sed -n 's/^ARG VALIDATOR_VERSION=//p' "$dockerfile")
             echo "$dockerfile: '$image', build.yml: '$ci'"
             test -n "$image" && test "$image" = "$ci" \
-              || { echo "::error::VALIDATOR_VERSION differs: raise it in testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile (with VALIDATOR_SHA256) and .github/workflows/build.yml together"; exit 1; }
+              || { echo "::error::VALIDATOR_VERSION differs: raise it in testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile and .github/workflows/build.yml together, each with VALIDATOR_SHA256"; exit 1; }
           done
-          runner=$(sed -n 's/^ARG VALIDATOR_SHA256=//p' testrunner-app/Dockerfile)
-          workbench=$(sed -n 's/^ARG VALIDATOR_SHA256=//p' testrunner-workbench-web/Dockerfile)
-          test -n "$runner" && test "$runner" = "$workbench" \
-            || { echo "::error::VALIDATOR_SHA256 differs between testrunner-app/Dockerfile and testrunner-workbench-web/Dockerfile"; exit 1; }
+          ci=$(sed -n 's/^  VALIDATOR_SHA256: *//p' .github/workflows/build.yml)
+          for dockerfile in testrunner-app/Dockerfile testrunner-workbench-web/Dockerfile; do
+            image=$(sed -n 's/^ARG VALIDATOR_SHA256=//p' "$dockerfile")
+            test -n "$image" && test "$image" = "$ci" \
+              || { echo "::error::VALIDATOR_SHA256 differs between $dockerfile and .github/workflows/build.yml"; exit 1; }
+          done
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
