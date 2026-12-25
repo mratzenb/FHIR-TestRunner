@@ -64,8 +64,8 @@ of the image; a pipeline that wants profile validation would have to download 20
   someone needs one.
 
 ## Consequences
-* The validator version is in two places: `VALIDATOR_VERSION` in `build.yml` (the nightly `RealValidatorIT`, now also
-  in every pull request) and the `ARG`s of the Dockerfile (version and checksum). Raise both, see
+* The validator's version and checksum are in two places: `build.yml` (the nightly `RealValidatorIT`, now also
+  in every pull request) and the `ARG`s of the Dockerfile. Raise both, see
   [Build and test](../wiki/build-and-test.md#raising-the-validator-version).
 * A new validator is a new runner release. The image cannot say "latest validator", on purpose.
 * The validator image is 200 MB larger than the slim one (635 MB against 431 MB).
