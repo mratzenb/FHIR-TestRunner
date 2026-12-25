@@ -114,6 +114,7 @@ ci/                                     GitLab CI template, smoke tests of the i
 LICENSE                                 Mozilla Public License 2.0
 testdata/                               TestScripts, Example Instances, profiles from the PoC (r4, r5, samples)
 docs/                                   architecture, decisions, configuration, logging, validation, FHIR versions
+CLAUDE.md                               the rules for every change, for coding agents and people
 .claude/skills/                         condensed project knowledge for coding agents (Claude Code skills)
 ```
 
