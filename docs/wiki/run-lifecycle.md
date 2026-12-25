@@ -226,7 +226,7 @@ How outcomes affect the phase:
 | Assertion fails | `fail` | goes on |
 | … with `stopTestOnFail` | `fail` | stops |
 | … with `warningOnly` | `pass` with warning | goes on |
-| Action cannot be executed | `error` | stops |
+| Action cannot be executed, or throws an unexpected exception | `error` | stops; teardown still runs |
 | A limit has passed (run or TestScript timeout, run cancelled) – checked before each action | `error` "Stopped before the next action: …" | stops; later tests `skip`; teardown still runs |
 
 The full table is in [architecture.md](../architecture.md#execution-semantics).

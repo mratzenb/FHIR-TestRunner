@@ -22,6 +22,11 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
   passes now where it failed before. Compare the text with `path` instead, or with
   `expression: "Observation.value.value.toString()"`.
 
+* **An assertion whose comparison value is missing is an `error`.** If `compareToSourceExpression` or
+  `compareToSourcePath` finds nothing and the operator compares with a value, the assertion cannot be evaluated: it is an
+  `error` naming the expression and its source, and the phase stops. Before, it depended on operator and type: a `fail`, a
+  `pass` (`notEquals`), or an unexpected error that ended the whole TestScript.
+
 * `TestScript.id` of the model is the logical id (`testscript-patient-create`), not `TestScript/testscript-patient-create`
   as read from a file before. It only names a TestScript in reports that have no name and no title.
 
@@ -208,6 +213,10 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **An unexpected exception no longer loses the results of a TestScript, nor leaves its data on the server.** It is an
+  `error` of the action in which it happened; the other results stay, and teardown and autodelete run. Before, one
+  "Unexpected error" replaced all phases, and the created fixtures were not deleted. Typical cause: a response that claims
+  to be JSON and is not, read by a `path`, a variable, a `targetId` or a `sourceId`; the message now says so.
 * **Validators that started together on an empty package cache failed each other.** With
   `testrunner.execution.parallelism` above 1, several validator processes installed the same FHIR packages into
   `~/.fhir/packages` at once, and the validator's cache locking does not hold across processes: all but one died with

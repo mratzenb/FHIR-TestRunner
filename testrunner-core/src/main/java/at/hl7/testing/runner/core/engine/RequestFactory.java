@@ -17,6 +17,7 @@ import java.net.URISyntaxException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Builds the HTTP request of an operation whose variables have been resolved. What an operation needs to be built at
@@ -57,9 +58,10 @@ final class RequestFactory {
         if (operation.type() == OperationType.UPDATE && body != null && body.format() != ContentFormat.OTHER) {
             // an update carries the id of the URL ([base]/[type]/[id]), otherwise the server rejects it; a conditional
             // update ([base]/[type]?[search]) names no id, its body is sent as it is
-            String id = instanceId(url, ResourceContent.resourceType(body));
+            Body sent = body;
+            String id = instanceId(url, read(() -> ResourceContent.resourceType(sent), content(operation)));
             if (id != null) {
-                body = ResourceContent.withId(body, id);
+                body = read(() -> ResourceContent.withId(sent, id), content(operation));
             }
         }
         return new FhirRequest(method, uri(url), headers(operation, body), body);
@@ -93,7 +95,7 @@ final class RequestFactory {
         }
         String resource = operation.resource();
         if (resource == null && body != null && body.format() != ContentFormat.OTHER) {
-            resource = ResourceContent.resourceType(body);
+            resource = read(() -> ResourceContent.resourceType(body), content(operation));
         }
         if (resource == null) {
             throw new TestScriptException("The URL cannot be determined for operation '"
@@ -126,9 +128,12 @@ final class RequestFactory {
                         .map(ResourceContent::parseLocation).orElse(Map.of());
                 Body body = response.body();
                 boolean hasResource = !body.isEmpty() && body.format() != ContentFormat.OTHER;
-                type = location.getOrDefault("type", hasResource ? ResourceContent.resourceType(body) : null);
-                id = location.getOrDefault("id", hasResource ? ResourceContent.id(body) : null);
-                version = location.getOrDefault("version", hasResource ? ResourceContent.versionId(body) : null);
+                String what = "the response of targetId '" + operation.targetId() + "'";
+                type = location.getOrDefault("type",
+                        hasResource ? read(() -> ResourceContent.resourceType(body), what) : null);
+                id = location.getOrDefault("id", hasResource ? read(() -> ResourceContent.id(body), what) : null);
+                version = location.getOrDefault("version",
+                        hasResource ? read(() -> ResourceContent.versionId(body), what) : null);
                 if (version == null) {
                     version = response.headers().first("ETag").map(RequestFactory::versionOfETag).orElse(null);
                 }
@@ -155,6 +160,19 @@ final class RequestFactory {
             case HISTORY -> url + "/_history";
             case null, default -> url;
         };
+    }
+
+    private static String content(Operation operation) {
+        return "the content of sourceId '" + operation.sourceId() + "'";
+    }
+
+    /** Reads something from a body; content that is not what it claims to be is an error naming {@code what}. */
+    private static <T> T read(Supplier<T> value, String what) {
+        try {
+            return value.get();
+        } catch (IllegalArgumentException e) {
+            throw new TestScriptException(what + " cannot be read: " + e.getMessage(), e);
+        }
     }
 
     private HttpHeaders headers(Operation operation, Body body) {

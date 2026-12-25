@@ -31,7 +31,8 @@ import java.util.Objects;
  * <ul>
  *   <li>A failed assertion is recorded as {@code fail} and the phase goes on, unless the assertion has
  *       {@code stopTestOnFail}, which ends the current phase. {@code warningOnly} turns a failure into a warning.</li>
- *   <li>An action that cannot be executed is recorded as {@code error} and ends the current phase.</li>
+ *   <li>An action that cannot be executed is recorded as {@code error} and ends the current phase. So is one that
+ *       throws an unexpected exception: it must neither lose the other results nor keep the teardown from running.</li>
  *   <li>A setup that does not pass skips every test, since the tests depend on it.</li>
  *   <li>The teardown and the autodelete of fixtures always run once the setup has started.</li>
  *   <li>A server that lacks a required capability ({@code metadata.capability}) skips the whole TestScript before
@@ -168,6 +169,10 @@ final class TestScriptExecution {
             phase.problem(Outcome.ERROR, "Fixture initialization failed: " + e.getMessage());
             log.error("Fixture initialization failed: {}", e.getMessage());
             return finish(phase);
+        } catch (RuntimeException e) {
+            phase.problem(Outcome.ERROR, "Fixture initialization failed: Unexpected error: " + e);
+            log.error("Fixture initialization failed unexpectedly", e);
+            return finish(phase);
         }
         runActions(testScript.setup(), phase, true);
         return finish(phase);
@@ -250,11 +255,19 @@ final class TestScriptExecution {
             if (e instanceof FhirHttpClient.ExchangeFailedException failed) {
                 requestId = failed.requestId();
             }
-            String message = "Operation " + described + " could not be executed: " + e.getMessage();
-            log.error("{}", message);
-            record(phase, new ActionResult(ActionResult.OPERATION, described, Outcome.ERROR, message, requestId, false));
+            operationError(phase, described, e.getMessage(), requestId);
+            return false;
+        } catch (RuntimeException e) {
+            log.error("Unexpected error in operation {}", described, e);
+            operationError(phase, described, "Unexpected error: " + e, requestId);
             return false;
         }
+    }
+
+    private void operationError(PhaseRecorder phase, String described, String reason, String requestId) {
+        String message = "Operation " + described + " could not be executed: " + reason;
+        log.error("{}", message);
+        record(phase, new ActionResult(ActionResult.OPERATION, described, Outcome.ERROR, message, requestId, false));
     }
 
     /** @return whether the phase goes on */
