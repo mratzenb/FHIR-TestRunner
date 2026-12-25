@@ -54,16 +54,25 @@ export const tallEditor = css`
   }
 `;
 
+/** The colours, each for a light and for a dark page (the page follows the system's scheme); `colours.test.ts` checks that they can be read on it. */
+export const colours = css`
+  :host {
+    --accent: light-dark(#2563eb, #7ab0ff);
+    --ok: light-dark(#15803d, #4ade80);
+    --warn: light-dark(#b45309, #fbbf24);
+    --bad: light-dark(#b91c1c, #f87171);
+    /* behind white text, so it is the same on both */
+    --primary: #2563eb;
+  }
+`;
+
 /** The styles every view shares; a view adds its own. Constructable stylesheets: no inline style, as the CSP wants. */
 export const base = css`
+  ${colours}
   :host {
     display: block;
     --line: color-mix(in srgb, currentColor 22%, transparent);
     --soft: color-mix(in srgb, currentColor 7%, transparent);
-    --accent: #2563eb;
-    --ok: #15803d;
-    --warn: #b45309;
-    --bad: #b91c1c;
     /* between two cards, and between two blocks in a card */
     --gap-cards: 1.25rem;
     --gap: 0.8rem;
@@ -101,8 +110,8 @@ export const base = css`
     padding: 0.3rem 0.75rem;
   }
   button.primary {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--primary);
+    border-color: var(--primary);
     color: white;
   }
   button.danger {
