@@ -134,10 +134,12 @@ export class WbServers extends LitElement {
       <td>
         ${last ? html`<span class=${last.reachable ? 'ok' : 'bad'}>${last.reachable ? 'answered' : 'no answer'}</span><div class="muted">${last.message}</div>` : html`<span class="muted">never</span>`}
       </td>
-      <td class="row">
-        <button ?disabled=${this.checking === s.id} @click=${() => this.check(s.id)}>${this.checking === s.id ? 'Checking…' : 'Check'}</button>
-        <button @click=${() => (this.form = toForm(s))}>Edit</button>
-        <button class="danger" @click=${() => this.deleteEntry(s)}>Delete</button>
+      <td>
+        <div class="row">
+          <button ?disabled=${this.checking === s.id} @click=${() => this.check(s.id)}>${this.checking === s.id ? 'Checking…' : 'Check'}</button>
+          <button @click=${() => (this.form = toForm(s))}>Edit</button>
+          <button class="danger" @click=${() => this.deleteEntry(s)}>Delete</button>
+        </div>
       </td>
     </tr>`;
   }

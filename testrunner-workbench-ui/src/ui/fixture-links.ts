@@ -25,8 +25,10 @@ export class WbFixtureLinks extends LitElement {
       <td class="mono">${fixture.id}${fixture.resourceType ? html`<div class="muted">${fixture.resourceType}${fixture.resourceId ? `/${fixture.resourceId}` : ''}</div>` : nothing}</td>
       <td class="mono wrap">${fixture.reference ?? html`<span class="muted">none</span>`}</td>
       <td>${this.renderOrigin(fixture)}</td>
-      <td class="row">
-        ${fixture.autocreate ? html`<span class="pill">autocreate</span>` : nothing}${fixture.autodelete ? html`<span class="pill">autodelete</span>` : nothing}
+      <td>
+        <div class="row">
+          ${fixture.autocreate ? html`<span class="pill">autocreate</span>` : nothing}${fixture.autodelete ? html`<span class="pill">autodelete</span>` : nothing}
+        </div>
       </td>
       <td>${fixture.usedBy.length === 0 ? html`<span class="muted">not used</span>` : messageList(fixture.usedBy)}</td>
     </tr>
