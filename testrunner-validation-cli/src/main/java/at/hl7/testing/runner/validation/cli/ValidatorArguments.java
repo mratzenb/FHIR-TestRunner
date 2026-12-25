@@ -1,7 +1,6 @@
 package at.hl7.testing.runner.validation.cli;
 
 import at.hl7.testing.runner.core.config.ValidationConfig;
-import at.hl7.testing.runner.core.model.FhirVersion;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,19 +24,15 @@ final class ValidatorArguments {
     }
 
     /**
-     * The engine settings: version, terminology, locale, the suite's IGs (its profiles folder, then its {@code igs})
-     * and extra arguments.
+     * The engine settings: version, terminology, locale, the definitions of the suite (its profiles folder, then its
+     * {@code igs}) and extra arguments.
      */
-    static List<String> engine(ValidationConfig config, FhirVersion version, Path profilesDir, List<String> igs) {
+    static List<String> engine(ValidationConfig config, EngineKey key) {
         List<String> arguments = new ArrayList<>(List.of(
-                "-version", version.majorMinor(),
+                "-version", key.version().majorMinor(),
                 "-tx", config.terminologyServer(),
                 "-locale", config.locale()));
-        if (profilesDir != null && Files.isDirectory(profilesDir)) {
-            arguments.add("-ig");
-            arguments.add(profilesDir.toAbsolutePath().toString());
-        }
-        for (String ig : igs) {
+        for (String ig : key.definitions()) {
             arguments.add("-ig");
             arguments.add(ig);
         }

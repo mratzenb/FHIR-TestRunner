@@ -105,7 +105,7 @@ public final class ValidatorServerProfileValidator implements ProfileValidator, 
         }
         EngineKey key = EngineKey.of(request);
         ValidatorServer server = servers.computeIfAbsent(key,
-                k -> new ValidatorServer(config, k.version(), k.profilesDir(), k.igs(), http));
+                k -> new ValidatorServer(config, k, http));
         try {
             return gate.run(key, () -> server.validate(request));
         } catch (ValidatorServer.ServerFailedException e) {

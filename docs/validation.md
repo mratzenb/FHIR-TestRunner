@@ -76,8 +76,8 @@ passes them with the version it found ([ADR-0018](adr/0018-package-resolution.md
 the cache. `package-id: hl7.at.fhir.core.r4#current` tests the CI build of an IG before it is published.
 
 **Server mode:** a server is bound to the `-ig` arguments it was started with, so there is one server per FHIR
-version, profiles folder and IGs – in practice one per suite and FHIR version. Suites with the same folder and IGs
-share a server.
+version, profiles folder and IGs – in practice one per suite and FHIR version. Suites with the same definitions share a
+server, also if the folder is the `Profiles/` of one suite and an IG of the other.
 
 ## Process mode, server mode and attach mode
 

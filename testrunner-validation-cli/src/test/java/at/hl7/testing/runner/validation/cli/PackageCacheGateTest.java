@@ -5,7 +5,10 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.spi.ValidationRequest;
 import at.hl7.testing.runner.core.spi.ValidatorUnavailableException;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -21,8 +24,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PackageCacheGateTest {
 
-    static final EngineKey R4 = new EngineKey(FhirVersion.R4, Path.of("r4/Profiles"), List.of());
-    static final EngineKey R5 = new EngineKey(FhirVersion.R5, Path.of("r5/Profiles"), List.of());
+    static final EngineKey R4 = new EngineKey(FhirVersion.R4, List.of("r4/Profiles"));
+    static final EngineKey R5 = new EngineKey(FhirVersion.R5, List.of("r5/Profiles"));
     static final long SETTLE_MILLIS = 300;
 
     final PackageCacheGate gate = new PackageCacheGate();
@@ -144,13 +147,21 @@ class PackageCacheGateTest {
     }
 
     @Test
-    void engineKeyNormalizesTheProfilesFolder() {
-        ValidationRequest one = new ValidationRequest(Body.json("{}"), FhirVersion.R4, null,
-                Path.of("a/../r4/Profiles"), List.of());
-        ValidationRequest other = new ValidationRequest(Body.json("{}"), FhirVersion.R4, null,
-                Path.of("r4/Profiles").toAbsolutePath(), List.of());
+    void theSameDefinitionsAreTheSameEngine(@TempDir Path folder) throws IOException {
+        Path profiles = Files.createDirectories(folder.resolve("r4/Profiles")).toAbsolutePath();
+        EngineKey key = key(profiles, List.of());
 
-        assertThat(EngineKey.of(one)).isEqualTo(EngineKey.of(other));
+        assertThat(key.definitions()).containsExactly(profiles.toString());
+        assertThat(key(folder.resolve("a/../r4/Profiles"), List.of())).as("another spelling").isEqualTo(key);
+        assertThat(key(null, List.of(profiles.toString()))).as("the folder as an IG of another suite").isEqualTo(key);
+        assertThat(key(folder.resolve("none"), List.of(profiles.toString()))).as("a suite without a profiles folder")
+                .isEqualTo(key);
+        assertThat(key(profiles, List.of("example.ig#1.0.0"))).as("one IG more").isNotEqualTo(key);
+        assertThat(key(null, List.of())).as("no definitions").isNotEqualTo(key);
+    }
+
+    private static EngineKey key(Path profiles, List<String> igs) {
+        return EngineKey.of(new ValidationRequest(Body.json("{}"), FhirVersion.R4, null, profiles, igs));
     }
 
     private static void await(CountDownLatch latch) {

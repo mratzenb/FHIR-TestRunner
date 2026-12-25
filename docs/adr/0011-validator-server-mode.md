@@ -94,3 +94,8 @@ on the mode: results, reports and log lines per validation are the same in both 
 The protocol of the managed server (`POST /validateResource[?profile=…]`) is now also spoken to a validator server that somebody else
 started (`validation.mode=attach`, [ADR-0035](0035-validating-testscripts-with-a-local-validator.md)); it is `ValidatorHttp` in
 `validation-cli`, used by `ValidatorServer` and `ValidatorAttachedProfileValidator`. The managed server is unchanged.
+
+## Update 2026-12: the same definitions, the same server
+A server is one per FHIR version and **list of definitions** (`EngineKey`): the profiles folder, if there is one, then the IGs – what
+the validator gets as `-ig`. A suite whose IG is the profiles folder of another suite shares the server of that suite. Before, the two
+had a server each, started with the same arguments, at about 1 GB.

@@ -231,6 +231,8 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Fixed
 
+* **One validator server for the same definitions.** A suite whose IG is the `Profiles/` folder of another suite started a second
+  validator with the same arguments, about 1 GB. Now they share one ([validation.md](docs/validation.md)).
 * **Workbench: the page *Runs* showed every failure twice**, above the phase and with its action. It is with the action only now.
 * **A package registry that stalled in the middle of a download held the start of a run without end.** If nothing arrives for
   `http.request-timeout`, the package is reported as a configuration problem now (exit code 2). A download that is only slow goes

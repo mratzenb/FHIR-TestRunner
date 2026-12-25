@@ -311,7 +311,8 @@ class ValidatorServerProfileValidatorTest {
 
     @Test
     void serverCommandUsesTheSameEngineArgumentsAsTheProcess() {
-        ValidatorServer server = new ValidatorServer(config(true, jar), FhirVersion.R5, profilesR4, IGS, null);
+        ValidatorServer server = new ValidatorServer(config(true, jar),
+                EngineKey.of(request(VALID, FhirVersion.R5, profilesR4)), null);
 
         assertThat(String.join(" ", server.command(4711))).contains("-DFAKE_VALIDATOR_LOG=", "-jar " + jar.toAbsolutePath(),
                 "server 4711 -version 5.0 -tx n/a -locale en -ig " + profilesR4.toAbsolutePath(),
