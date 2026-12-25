@@ -3,6 +3,8 @@ package at.hl7.testing.runner.workbench.workspace;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Locale;
+
 /**
  * What the author means a fixture to be (ADR-0038): a fixture for a negative test is meant to be <em>invalid</em> against the
  * profile it claims, and the validator's verdict then reads the other way round. It is workspace state – the runner needs none,
@@ -22,7 +24,7 @@ public record FixtureMark(@Nonnull String suite, @Nonnull String file, @Nonnull 
         this.suite = suite;
         this.file = file;
         this.expectation = expectation == null || expectation.isBlank() ? INVALID : expectation.trim()
-                .toLowerCase(java.util.Locale.ROOT);
+                .toLowerCase(Locale.ROOT);
         this.reason = reason == null || reason.isBlank() ? null : reason.trim();
     }
 }

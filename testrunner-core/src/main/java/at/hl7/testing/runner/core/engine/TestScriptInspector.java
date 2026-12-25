@@ -13,6 +13,7 @@ import at.hl7.testing.runner.core.spi.TestScriptRead;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -111,7 +112,7 @@ public final class TestScriptInspector {
                 file = located.get();
                 try {
                     body = Body.ofFile(file);
-                } catch (java.io.IOException e) {
+                } catch (IOException e) {
                     problems.add("Could not read " + file + ": " + e.getMessage());
                     origin = Origin.MISSING;
                 }

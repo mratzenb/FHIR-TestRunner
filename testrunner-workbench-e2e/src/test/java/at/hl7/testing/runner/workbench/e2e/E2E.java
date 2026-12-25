@@ -1,5 +1,8 @@
 package at.hl7.testing.runner.workbench.e2e;
 
+import java.nio.file.Path;
+import java.util.Locale;
+
 /**
  * Whether the browser tests run, and how (ADR-0039). The module is part of every build and every IDE project, but the tests
  * run only when asked – the Maven profile {@code e2e}, {@code -Dworkbench.e2e=true} or the environment variable
@@ -28,11 +31,11 @@ public final class E2E {
 
     static String browser() {
         String browser = System.getProperty("workbench.e2e.browser", System.getenv("WORKBENCH_E2E_BROWSER"));
-        return browser == null || browser.isBlank() ? "chromium" : browser.trim().toLowerCase(java.util.Locale.ROOT);
+        return browser == null || browser.isBlank() ? "chromium" : browser.trim().toLowerCase(Locale.ROOT);
     }
 
-    static java.nio.file.Path output() {
-        return java.nio.file.Path.of(System.getProperty("workbench.e2e.output", "target/e2e"));
+    static Path output() {
+        return Path.of(System.getProperty("workbench.e2e.output", "target/e2e"));
     }
 
     private static boolean flag(String property, String variable) {

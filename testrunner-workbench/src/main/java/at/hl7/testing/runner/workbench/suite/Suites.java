@@ -13,7 +13,6 @@ import at.hl7.testing.runner.workbench.workspace.Suite;
 import at.hl7.testing.runner.workbench.workspace.WorkbenchStore;
 import at.hl7.testing.runner.workbench.workspace.Workspace;
 import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -286,9 +285,7 @@ public final class Suites {
 
     private Suite normalize(Suite suite, List<IgEntry> igEntries, List<ServerProfile> servers) {
         List<String> problems = new ArrayList<>();
-        if (!Identifiers.isValid(suite.name())) {
-            problems.add("The name must be letters, digits, '.', '_' and '-' (at most 64 characters)");
-        }
+        Identifiers.problem("name", suite.name()).ifPresent(problems::add);
         String stored = suite.path();
         if (stored == null || stored.isBlank()) {
             problems.add("The path of the suite's folder is required");

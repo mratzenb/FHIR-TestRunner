@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.core.engine;
 
 import at.hl7.testing.runner.core.config.SelectConfig;
+import at.hl7.testing.runner.core.model.VariableDefinition;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
 import at.hl7.testing.runner.core.report.PhaseResult;
@@ -87,7 +88,7 @@ class SelectionTest extends EngineTestBase {
     @Test
     void selectedTestNeedingAResponseOfALeftOutTestIsALoadErrorNamingIt() {
         harness.add("ts", script()
-                .variable(new at.hl7.testing.runner.core.model.VariableDefinition("id", null, "Patient.id", null, null,
+                .variable(new VariableDefinition("id", null, "Patient.id", null, null,
                         "created", null))
                 .test(test("create", op("capabilities", null, null, null, null, "created")))
                 .test(test("read", op("read", null, null, "created", null, null),

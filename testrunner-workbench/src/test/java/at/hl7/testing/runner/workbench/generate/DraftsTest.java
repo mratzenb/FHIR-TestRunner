@@ -5,6 +5,7 @@ import at.hl7.testing.runner.core.model.FhirVersion;
 import at.hl7.testing.runner.core.spi.ValidationResult;
 import at.hl7.testing.runner.workbench.Samples;
 import at.hl7.testing.runner.workbench.WorkbenchFixture;
+import at.hl7.testing.runner.workbench.author.CheckTestScript;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.generator.Artifact;
 import at.hl7.testing.runner.workbench.generator.FakeGenerator;
@@ -259,7 +260,7 @@ class DraftsTest {
         assertThat(saved.draft().savedAt()).isNotNull();
         assertThat(saved.draft().savedFiles()).hasSize(3);
         assertThat(drafts.list().getFirst().savedAt()).isNotNull();
-        assertThat(fixture.workbench.testScripts().check("s1", new at.hl7.testing.runner.workbench.author.CheckTestScript(
+        assertThat(fixture.workbench.testScripts().check("s1", new CheckTestScript(
                 artifact(draft, "testscript").name(), null)).state()).as("the saved TestScript passes the check in the suite")
                 .isEqualTo("ok");
     }

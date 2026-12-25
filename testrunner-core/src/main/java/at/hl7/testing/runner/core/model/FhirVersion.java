@@ -36,6 +36,15 @@ public enum FhirVersion {
         return release.substring(0, release.lastIndexOf('.'));
     }
 
+    /** Whether {@code text} names this version, in any form {@link #parse} reads; an unknown version is none. */
+    public boolean isNamedBy(@Nonnull String text) {
+        try {
+            return parse(text) == this;
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     /**
      * Reads a version as it is written in configurations: {@code R4}, {@code r4}, {@code 4.0} or {@code 4.0.1}.
      *

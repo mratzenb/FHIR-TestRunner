@@ -112,6 +112,7 @@ other pipelines: [CI integration](../ci-integration.md).
 | `RealValidatorIT` | failsafe, opt-in | AT Core R4 suite incl. the negative control with the **real** validator, both modes. Runs only with `VALIDATOR_JAR` set. |
 | `HapiServerIT` | failsafe, needs Docker | AT Core R4 and R5, every sample and a TestScript for two servers against **real** HAPI FHIR servers (Testcontainers, `hapiproject/hapi:v8.12.0-1`). Skipped without Docker. |
 | `ArchitectureTest` | unit (ArchUnit) | the module boundaries |
+| `SourceStyleTest` | unit | the sources of all modules: classes are imported instead of written with their full name, and every import is used |
 
 `ArchitectureTest` lives here because only this module has every other module on its classpath.
 

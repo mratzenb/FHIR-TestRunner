@@ -1,6 +1,7 @@
 package at.hl7.testing.runner.workbench.author;
 
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
+import at.hl7.testing.runner.workbench.generator.ArtifactNames;
 import at.hl7.testing.runner.workbench.suite.SuiteFolders;
 import at.hl7.testing.runner.workbench.workspace.Workspace;
 import jakarta.annotation.Nonnull;
@@ -42,6 +43,18 @@ public final class SuiteFiles {
      * @param modified when it was last written
      */
     public record Info(@Nonnull String name, long size, @Nonnull Instant modified) {
+    }
+
+    /**
+     * Holds a name a request gives for an existing file to the rules, before it is used.
+     *
+     * @throws WorkbenchException {@code validation} if it is no file name of a suite
+     */
+    static void requireFileName(String file) {
+        if (!ArtifactNames.isFile(file)) {
+            throw WorkbenchException.invalid("'" + file + "' is no file name of the suite: no folder, letters, digits,"
+                    + " '.', '_' and '-', ending in .json or .xml");
+        }
     }
 
     /** The {@code .json} and {@code .xml} files directly in the folder, by name; none if the folder does not exist. */

@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -246,7 +247,7 @@ public final class Explorer implements AutoCloseable {
      * @throws WorkbenchException {@code evaluation-timeout}, {@code evaluation-busy}
      */
     @Nonnull
-    public <T> T bounded(@Nonnull java.util.function.Supplier<T> task) {
+    public <T> T bounded(@Nonnull Supplier<T> task) {
         return evaluator.run(task);
     }
 

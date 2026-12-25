@@ -5,7 +5,9 @@ import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.ig.IgEntries;
 import at.hl7.testing.runner.workbench.workspace.IgEntry;
 import at.hl7.testing.runner.workbench.workspace.IgSource;
+import at.hl7.testing.runner.workbench.workspace.ServerProfile;
 import at.hl7.testing.runner.workbench.workspace.Suite;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,7 +74,7 @@ class SuitesTest {
         assertThat(inside.writable()).isTrue();
         assertThat(external.writable()).as("ADR-0031: a suite outside the workspace is read, never written").isFalse();
         assertThat(suites.list()).extracting(SuiteView::name, SuiteView::writable).containsExactlyInAnyOrder(
-                org.assertj.core.groups.Tuple.tuple("in", true), org.assertj.core.groups.Tuple.tuple("out", false));
+                Tuple.tuple("in", true), Tuple.tuple("out", false));
     }
 
     @Test
@@ -136,8 +138,8 @@ class SuitesTest {
                 e -> assertThat(e.getMessage()).contains("used by the suite multi"));
     }
 
-    private static at.hl7.testing.runner.workbench.workspace.ServerProfile server(String id) {
-        return new at.hl7.testing.runner.workbench.workspace.ServerProfile(id, id, "http://localhost:1/" + id, Map.of(),
+    private static ServerProfile server(String id) {
+        return new ServerProfile(id, id, "http://localhost:1/" + id, Map.of(),
                 null, "R4", null, null);
     }
 

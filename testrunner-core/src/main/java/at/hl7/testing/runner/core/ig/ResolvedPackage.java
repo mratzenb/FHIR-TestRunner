@@ -1,7 +1,6 @@
 package at.hl7.testing.runner.core.ig;
 
 import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.nio.file.Path;
 import java.util.Collections;
@@ -68,11 +67,5 @@ public record ResolvedPackage(@Nonnull String name, @Nonnull String requestedVer
     ResolvedPackage from(@Nonnull Origin newOrigin, @Nonnull ChecksumState newChecksum) {
         return new ResolvedPackage(name, requestedVersion, version, directory, newOrigin, newChecksum, fhirVersions,
                 dependencies, exampleDirectory, date, canonical, title);
-    }
-
-    /** The manifest of the package, {@code package.json}. */
-    @Nullable
-    Path manifestFile() {
-        return directory.resolve("package.json");
     }
 }

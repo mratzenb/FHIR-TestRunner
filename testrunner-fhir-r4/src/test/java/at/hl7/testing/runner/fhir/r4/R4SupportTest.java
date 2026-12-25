@@ -28,6 +28,7 @@ import at.hl7.testing.runner.core.spi.TestScriptFormatException;
 import at.hl7.testing.runner.testsupport.SampleData;
 import ca.uhn.fhir.context.FhirContext;
 import org.hl7.fhir.r4.model.Enumerations;
+import org.hl7.fhir.r4.model.TestReport;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -37,6 +38,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
@@ -186,7 +188,7 @@ class R4SupportTest {
 
     /** A TestScript with every check, operation, fixture, variable, capability and destination the model has. */
     static TestScript everything(FhirVersion version, boolean stopTestOnFail) {
-        List<Action> actions = new java.util.ArrayList<>();
+        List<Action> actions = new ArrayList<>();
         actions.add(Operation.builder().type("create").resource("Patient").label("L").description("D").accept("json")
                 .contentType("xml").encodeRequestUrl(false).method(HttpMethod.POST).params("?x=1")
                 .requestHeaders(List.of(new RequestHeader("Prefer", "return=minimal"))).requestId("rq")
@@ -302,8 +304,8 @@ class R4SupportTest {
     }
 
     static TestReportContent report(String testScript) {
-        return new TestReportContent("run-01", "run/01", "TS", testScript, "fail", new java.math.BigDecimal("50"),
-                "tester", java.time.Instant.parse("2026-10-26T10:00:00Z"),
+        return new TestReportContent("run-01", "run/01", "TS", testScript, "fail", new BigDecimal("50"),
+                "tester", Instant.parse("2026-10-26T10:00:00Z"),
                 List.of("http://localhost:8080/fhir", "http://localhost:8081/fhir"),
                 List.of(new TestReportContent.Action(false, "pass", "create Patient (POST)", "communication/01_ts/REQ-0001_POST_Patient")),
                 List.of(new TestReportContent.Test("t1", List.of(
@@ -317,12 +319,12 @@ class R4SupportTest {
     void writesAValidR4TestReportWithTheTestScriptAsReference() {
         Body json = support.testReport(report("http://example.org/TestScript/ts"));
 
-        org.hl7.fhir.r4.model.TestReport report = ca.uhn.fhir.context.FhirContext.forR4Cached().newJsonParser()
-                .parseResource(org.hl7.fhir.r4.model.TestReport.class, json.text());
+        TestReport report = FhirContext.forR4Cached().newJsonParser()
+                .parseResource(TestReport.class, json.text());
         assertThat(report.getIdPart()).isEqualTo("run-01");
-        assertThat(report.getStatus()).isEqualTo(org.hl7.fhir.r4.model.TestReport.TestReportStatus.COMPLETED);
+        assertThat(report.getStatus()).isEqualTo(TestReport.TestReportStatus.COMPLETED);
         assertThat(report.getTestScript().getReference()).isEqualTo("http://example.org/TestScript/ts");
-        assertThat(report.getResult()).isEqualTo(org.hl7.fhir.r4.model.TestReport.TestReportResult.FAIL);
+        assertThat(report.getResult()).isEqualTo(TestReport.TestReportResult.FAIL);
         assertThat(report.getScore().intValue()).isEqualTo(50);
         assertThat(report.getParticipant()).as("one participant per server").extracting(p -> p.getType().toCode() + " "
                 + p.getUri()).containsExactly("server http://localhost:8080/fhir", "server http://localhost:8081/fhir");

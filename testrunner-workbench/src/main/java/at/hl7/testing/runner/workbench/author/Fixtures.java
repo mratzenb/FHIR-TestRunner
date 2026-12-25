@@ -85,7 +85,7 @@ public final class Fixtures {
     @Nonnull
     public FixtureDetail read(@Nonnull String suite, @Nonnull String file) {
         SuiteUse use = suites.use(suite);
-        existing(file);
+        SuiteFiles.requireFileName(file);
         SuiteFiles.Info info = files.info(use.folders().examples(), file)
                 .orElseThrow(() -> WorkbenchException.notFound("fixture in the suite '" + suite + "', file", file));
         Map<String, List<FixtureUse>> uses = new LinkedHashMap<>();
@@ -111,7 +111,7 @@ public final class Fixtures {
             if (file == null) {
                 throw WorkbenchException.invalid("Give the text of a fixture, or the name of one of the suite's files");
             }
-            existing(file);
+            SuiteFiles.requireFileName(file);
             text = files.read(use.folders().examples(), file).orElseThrow(() -> WorkbenchException.notFound(
                     "fixture in the suite '" + suite + "', file", file));
         }
@@ -168,7 +168,7 @@ public final class Fixtures {
     @Nonnull
     public SavedFixture replace(@Nonnull String suite, @Nonnull String file, @Nonnull SaveFixture request) {
         SuiteFolders folders = suites.folders(suite);
-        existing(file);
+        SuiteFiles.requireFileName(file);
         if (files.info(folders.examples(), file).isEmpty()) {
             throw WorkbenchException.notFound("fixture in the suite '" + suite + "', file", file);
         }
@@ -179,7 +179,7 @@ public final class Fixtures {
     @Nonnull
     public FixtureEntry expect(@Nonnull String suite, @Nonnull String file, @Nonnull FixtureExpectation expectation) {
         SuiteFolders folders = suites.folders(suite);
-        existing(file);
+        SuiteFiles.requireFileName(file);
         if (files.info(folders.examples(), file).isEmpty()) {
             throw WorkbenchException.notFound("fixture in the suite '" + suite + "', file", file);
         }
@@ -200,7 +200,7 @@ public final class Fixtures {
      */
     public void delete(@Nonnull String suite, @Nonnull String file, boolean force) {
         SuiteUse use = suites.use(suite);
-        existing(file);
+        SuiteFiles.requireFileName(file);
         if (files.info(use.folders().examples(), file).isEmpty()) {
             throw WorkbenchException.notFound("fixture in the suite '" + suite + "', file", file);
         }
@@ -415,12 +415,5 @@ public final class Fixtures {
         }
         return versions.versions().stream().max(Comparator.naturalOrder())
                 .orElseThrow(() -> WorkbenchException.invalid("No FHIR version module is available"));
-    }
-
-    private static void existing(String file) {
-        if (!ArtifactNames.isFile(file)) {
-            throw WorkbenchException.invalid("'" + file + "' is no file name of the suite: no folder, letters, digits,"
-                    + " '.', '_' and '-', ending in .json or .xml");
-        }
     }
 }

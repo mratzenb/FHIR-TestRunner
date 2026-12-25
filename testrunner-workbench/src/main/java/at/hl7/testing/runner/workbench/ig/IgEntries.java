@@ -265,14 +265,14 @@ public final class IgEntries {
                         + " cannot be read as a package and version; the validator takes it as written"));
         FhirVersion declared = entry.fhirVersion() == null ? null : pin(entry.fhirVersion());
         if (declared != null && !description.fhirVersions().isEmpty()
-                && description.fhirVersions().stream().noneMatch(v -> is(v, declared))) {
+                && description.fhirVersions().stream().noneMatch(declared::isNamedBy)) {
             warnings.add("The entry says FHIR " + declared + ", the IG is for " + String.join(", ",
                     description.fhirVersions()));
         }
         for (Suite suite : suites) {
             FhirVersion pin = pin(suite.fhirVersion());
             if (suite.igs().contains(entry.id()) && pin != null && !description.fhirVersions().isEmpty()
-                    && description.fhirVersions().stream().noneMatch(v -> is(v, pin))) {
+                    && description.fhirVersions().stream().noneMatch(pin::isNamedBy)) {
                 warnings.add("The suite " + suite.name() + " is FHIR " + pin + ", the IG is for "
                         + String.join(", ", description.fhirVersions()));
             }
@@ -293,9 +293,7 @@ public final class IgEntries {
 
     private IgEntry normalize(IgEntry entry) {
         List<String> problems = new ArrayList<>();
-        if (entry.id() == null || !Identifiers.isValid(entry.id())) {
-            problems.add("The id must be letters, digits, '.', '_' and '-' (at most 64 characters)");
-        }
+        Identifiers.problem("id", entry.id()).ifPresent(problems::add);
         if (entry.name() == null || entry.name().isBlank()) {
             problems.add("The name is required");
         }
@@ -353,14 +351,6 @@ public final class IgEntries {
             return FhirVersion.parse(text);
         } catch (IllegalArgumentException e) {
             return null;
-        }
-    }
-
-    private static boolean is(String versionText, FhirVersion version) {
-        try {
-            return FhirVersion.parse(versionText) == version;
-        } catch (IllegalArgumentException e) {
-            return false;
         }
     }
 

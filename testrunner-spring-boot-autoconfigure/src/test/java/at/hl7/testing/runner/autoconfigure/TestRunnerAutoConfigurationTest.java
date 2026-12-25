@@ -21,6 +21,7 @@ import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
 import java.io.IOException;
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -92,7 +93,7 @@ class TestRunnerAutoConfigurationTest {
                     assertThat(config.suites().get(1).parallel()).isFalse();
                     assertThat(config.fhirServerOf(config.suites().get(1)).base()).contains("http://r5/fhir");
                     assertThat(config.fhirServerOf(config.suites().get(1)).oauth2()).isEqualTo(new OAuth2Config(
-                            java.net.URI.create("https://auth.example/token"), "runner", "secret", null,
+                            URI.create("https://auth.example/token"), "runner", "secret", null,
                             OAuth2Config.ClientAuthentication.POST));
                     assertThat(config.fhirServer().oauth2()).isNull();
                     assertThat(config.execution().parallelism()).isEqualTo(4);
@@ -174,8 +175,8 @@ class TestRunnerAutoConfigurationTest {
                     AttachConfig attach = context.getBean(RunConfiguration.class).validation().attach();
                     assertThat(context.getBean(RunConfiguration.class).validation().mode())
                             .isEqualTo(ValidatorMode.ATTACH);
-                    assertThat(attach.url()).isEqualTo(java.net.URI.create("http://localhost:8082"));
-                    assertThat(attach.version()).contains(at.hl7.testing.runner.core.model.FhirVersion.R4);
+                    assertThat(attach.url()).isEqualTo(URI.create("http://localhost:8082"));
+                    assertThat(attach.version()).contains(FhirVersion.R4);
                     assertThat(attach.igs()).containsExactly("hl7.at.fhir.core.r4#2.1.0", "/ig/Profiles");
                     assertThat(attach.allowRemote()).isFalse();
                     assertThat(context.getBean(ProfileValidator.class).getClass().getSimpleName())

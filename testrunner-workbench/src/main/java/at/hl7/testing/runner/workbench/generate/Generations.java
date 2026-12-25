@@ -22,7 +22,6 @@ import at.hl7.testing.runner.workbench.ig.UsedIg;
 import at.hl7.testing.runner.workbench.suite.SuiteUse;
 import at.hl7.testing.runner.workbench.suite.Suites;
 import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.time.Clock;
 import java.util.ArrayList;

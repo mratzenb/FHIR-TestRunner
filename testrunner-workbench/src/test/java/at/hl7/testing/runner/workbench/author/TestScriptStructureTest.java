@@ -17,6 +17,7 @@ import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.workspace.Suite;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -109,16 +110,16 @@ class TestScriptStructureTest {
         assertThat(operation.kind()).isEqualTo("operation");
         assertThat(operation.summary()).isEqualTo("create Patient with patient");
         assertThat(operation.fields()).extracting(StructureField::name, StructureField::value).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("type", "create"), org.assertj.core.groups.Tuple.tuple("resource", "Patient"),
-                org.assertj.core.groups.Tuple.tuple("responseId", "created"),
-                org.assertj.core.groups.Tuple.tuple("sourceId", "patient"));
+                Tuple.tuple("type", "create"), Tuple.tuple("resource", "Patient"),
+                Tuple.tuple("responseId", "created"),
+                Tuple.tuple("sourceId", "patient"));
         assertThat(operation.others()).as("what the form does not edit stays, and is said").containsExactly("requestHeader");
 
         StructureAction assertion = described.sections().get(1).actions().get(1);
         assertThat(assertion.kind()).isEqualTo("assert");
         assertThat(assertion.fields()).extracting(StructureField::name, StructureField::value).containsExactly(
-                org.assertj.core.groups.Tuple.tuple("responseCode", "201"), org.assertj.core.groups.Tuple.tuple("direction", "response"),
-                org.assertj.core.groups.Tuple.tuple("warningOnly", "false"));
+                Tuple.tuple("responseCode", "201"), Tuple.tuple("direction", "response"),
+                Tuple.tuple("warningOnly", "false"));
         assertThat(assertion.summary()).isEqualTo("The status code is 201");
         assertThat(described.sections().get(2).actions().get(0).summary()).isEqualTo("delete Patient of created");
     }

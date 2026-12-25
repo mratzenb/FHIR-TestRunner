@@ -5,6 +5,8 @@ import at.hl7.testing.runner.testsupport.InMemoryFhirServer.Answer;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The P1 API (ADR-0030) end to end on real HTTP: servers, IG entries bound to suites, exploring a server. */
@@ -13,7 +15,7 @@ class ApiTest extends ApiTestBase {
     // ---- workbench
 
     @Test
-    void theWorkbenchSaysWhichVersionsItHasAModuleForAndWhichHeadersAreSecret() throws java.io.IOException {
+    void theWorkbenchSaysWhichVersionsItHasAModuleForAndWhichHeadersAreSecret() throws IOException {
         JsonNode info = get("/api/v1/workbench").json();
 
         assertThat(info.get("apiVersion").asText()).isEqualTo("v1");

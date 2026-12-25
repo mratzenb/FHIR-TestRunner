@@ -4,6 +4,8 @@ import at.hl7.testing.runner.core.model.Body;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Locale;
+
 /**
  * A body as the API shows it: text as a JSON string – never markup, the front end puts it into the page as text
  * (ADR-0031) – and a body that is no text by its size only.
@@ -21,7 +23,7 @@ public record BodyView(@Nonnull String format, int length, boolean text, @Nullab
         if (body == null || body.length() == 0) {
             return new BodyView("none", 0, true, "", false);
         }
-        String format = body.format().name().toLowerCase(java.util.Locale.ROOT);
+        String format = body.format().name().toLowerCase(Locale.ROOT);
         if (!body.isText()) {
             return new BodyView(format, body.length(), false, null, false);
         }

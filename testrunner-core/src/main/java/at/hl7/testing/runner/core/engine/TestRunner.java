@@ -40,7 +40,9 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
@@ -343,7 +345,7 @@ public final class TestRunner {
     }
 
     /** Tells every listener; a listener that throws is logged and does not stop the run or the other listeners. */
-    private void notify(java.util.function.Consumer<RunListener> event) {
+    private void notify(Consumer<RunListener> event) {
         for (RunListener listener : listeners) {
             try {
                 event.accept(listener);
@@ -618,7 +620,7 @@ public final class TestRunner {
         log.info("  FHIR versions:      {}", versions.versions());
         log.info("  Results:            {}", run.runDirectory().toAbsolutePath());
         log.info("  Parallelism:        {}", c.execution().parallelism());
-        log.info("  Rewrite references: {}", c.execution().rewriteReferences().name().toLowerCase(java.util.Locale.ROOT));
+        log.info("  Rewrite references: {}", c.execution().rewriteReferences().name().toLowerCase(Locale.ROOT));
         log.info("  Profile validation: {}", validator.description());
         if (mode == Mode.RUN) {
             log.info("  Communication logs: {}", c.reporting().communicationLog() ? run.communicationDirectory()

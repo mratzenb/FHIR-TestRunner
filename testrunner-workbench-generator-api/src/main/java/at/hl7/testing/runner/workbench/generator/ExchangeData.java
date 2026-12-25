@@ -3,8 +3,11 @@ package at.hl7.testing.runner.workbench.generator;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * An exchange the author chose, as data: what was sent and what came back. It names **no server and no credential**: the
@@ -31,24 +34,24 @@ public record ExchangeData(@Nonnull String requestId, @Nonnull String method, @N
 
     /** The first value of a response header, any case. */
     @Nonnull
-    public java.util.Optional<String> responseHeader(@Nonnull String name) {
+    public Optional<String> responseHeader(@Nonnull String name) {
         return first(responseHeaders, name);
     }
 
     /** The first value of a request header, any case. */
     @Nonnull
-    public java.util.Optional<String> requestHeader(@Nonnull String name) {
+    public Optional<String> requestHeader(@Nonnull String name) {
         return first(requestHeaders, name);
     }
 
-    private static java.util.Optional<String> first(Map<String, List<String>> headers, String name) {
+    private static Optional<String> first(Map<String, List<String>> headers, String name) {
         return headers.entrySet().stream().filter(h -> h.getKey().equalsIgnoreCase(name) && !h.getValue().isEmpty())
                 .map(h -> h.getValue().getFirst()).findFirst();
     }
 
     private static Map<String, List<String>> copy(Map<String, List<String>> headers) {
-        Map<String, List<String>> copy = new java.util.LinkedHashMap<>();
+        Map<String, List<String>> copy = new LinkedHashMap<>();
         headers.forEach((name, values) -> copy.put(name, List.copyOf(values)));
-        return java.util.Collections.unmodifiableMap(copy);
+        return Collections.unmodifiableMap(copy);
     }
 }

@@ -6,6 +6,7 @@ import at.hl7.testing.runner.workbench.WorkbenchFixture;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.workspace.OAuth2Profile;
 import at.hl7.testing.runner.workbench.workspace.ServerProfile;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,7 +76,7 @@ class ExplorerTest {
         assertThat(exchange.response().body().format()).isEqualTo("json");
         assertThat(exchange.response().body().content()).contains("Muster");
         assertThat(exchange.request().headers()).extracting(HeaderView::name, HeaderView::value)
-                .contains(org.assertj.core.groups.Tuple.tuple("Accept", "application/fhir+json"));
+                .contains(Tuple.tuple("Accept", "application/fhir+json"));
         assertThat(explorer.exchange("REQ-0001")).isEqualTo(exchange);
     }
 
@@ -111,7 +112,7 @@ class ExplorerTest {
                 "<Patient xmlns=\"http://hl7.org/fhir\"/>", null));
 
         assertThat(json.request().headers()).extracting(HeaderView::name, HeaderView::value)
-                .contains(org.assertj.core.groups.Tuple.tuple("Content-Type", "application/fhir+json"));
+                .contains(Tuple.tuple("Content-Type", "application/fhir+json"));
         assertThat(xml.request().headers()).extracting(HeaderView::value).contains("application/fhir+xml");
         assertThat(json.request().body().content()).isEqualTo("{\"resourceType\":\"Patient\"}");
         assertThatThrownBy(() -> explorer.send(new ExploreRequest("local", "GET", "Patient", null, "{}", null)))
@@ -170,7 +171,7 @@ class ExplorerTest {
 
         assertThat(exchange.response().status()).isEqualTo(302);
         assertThat(exchange.response().headers()).extracting(HeaderView::name, HeaderView::value)
-                .contains(org.assertj.core.groups.Tuple.tuple("location", "http://127.0.0.1:1/elsewhere"));
+                .contains(Tuple.tuple("location", "http://127.0.0.1:1/elsewhere"));
         assertThat(server.requestLines()).containsExactly("GET /Patient/old");
     }
 
@@ -201,7 +202,7 @@ class ExplorerTest {
         assertThat(server.requests().getFirst().header("Authorization")).as("sent for real")
                 .isEqualTo("Bearer s3cr3t-token-value");
         assertThat(exchange.request().headers()).extracting(HeaderView::name, HeaderView::value)
-                .contains(org.assertj.core.groups.Tuple.tuple("Authorization", "Bearer ***"));
+                .contains(Tuple.tuple("Authorization", "Bearer ***"));
         assertThat(explorer.raw(exchange.id()).request()).contains("Authorization: Bearer ***")
                 .doesNotContain("s3cr3t-token-value");
         try (Stream<Path> files = Files.walk(workspace)) {
@@ -266,15 +267,15 @@ class ExplorerTest {
 
         assertThat(names.version()).as("the version of the exchange's server").isEqualTo("R4");
         assertThat(names.values()).extracting(ValueView::type, ValueView::text)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("string", "Andreas"),
-                        org.assertj.core.groups.Tuple.tuple("string", "Max"));
+                .containsExactly(Tuple.tuple("string", "Andreas"),
+                        Tuple.tuple("string", "Max"));
         assertThat(names.totalCount()).isEqualTo(2);
         assertThat(names.notes()).extracting(NoteView::id).as("several values: an equals assertion would fail")
                 .containsExactly("several-values");
         assertThat(birth.values()).extracting(ValueView::type, ValueView::text)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("date", "1990-12-24"));
+                .containsExactly(Tuple.tuple("date", "1990-12-24"));
         assertThat(deceased.values()).extracting(ValueView::type, ValueView::text)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("boolean", "false"));
+                .containsExactly(Tuple.tuple("boolean", "false"));
     }
 
     @Test
@@ -305,7 +306,7 @@ class ExplorerTest {
                 "$.name.length()", null));
 
         assertThat(jsonPath.values()).extracting(ValueView::type, ValueView::text)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("text", "Muster"));
+                .containsExactly(Tuple.tuple("text", "Muster"));
         assertThat(xPath.values()).extracting(ValueView::text).containsExactly("Muster");
         assertThat(wrong.error()).contains("can only be evaluated on JSON");
         assertThat(function.values()).isEmpty();

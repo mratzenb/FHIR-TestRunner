@@ -14,6 +14,7 @@ import org.slf4j.LoggerFactory;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -174,7 +175,7 @@ final class CapabilityCheck {
 
     /** {@code json} or {@code application/fhir+json; fhirVersion=4.0} as {@code application/fhir+json}. */
     private static String mimeType(String format) {
-        String type = format.split(";", 2)[0].trim().toLowerCase(java.util.Locale.ROOT);
+        String type = format.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
         return FORMATS.getOrDefault(type, type.equals("application/json") ? FORMATS.get("json")
                 : type.equals("application/xml") ? FORMATS.get("xml") : type);
     }

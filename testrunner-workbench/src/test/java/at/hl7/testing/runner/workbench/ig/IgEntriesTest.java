@@ -5,14 +5,15 @@ import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.workspace.IgEntry;
 import at.hl7.testing.runner.workbench.workspace.IgSource;
 import at.hl7.testing.runner.workbench.workspace.Suite;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -85,9 +86,9 @@ class IgEntriesTest {
         assertThat(igs.profiles("example")).extracting(IgProfileView::url, IgProfileView::type, IgProfileView::kind,
                         IgProfileView::derivation)
                 .containsExactlyInAnyOrder(
-                        org.assertj.core.groups.Tuple.tuple(WorkbenchFixture.EXAMPLE_PATIENT, "Patient", "resource",
+                        Tuple.tuple(WorkbenchFixture.EXAMPLE_PATIENT, "Patient", "resource",
                                 "constraint"),
-                        org.assertj.core.groups.Tuple.tuple(WorkbenchFixture.EXAMPLE_ADDRESS, "Address", "complex-type",
+                        Tuple.tuple(WorkbenchFixture.EXAMPLE_ADDRESS, "Address", "complex-type",
                                 "constraint"));
     }
 
@@ -187,7 +188,7 @@ class IgEntriesTest {
     @Test
     void anEntryThatASuiteUsesCannotBeDeleted() {
         igs.create(entry("example", IgSource.ofPackage("example.ig#1.0.0")));
-        fixture.workbench.suites().create(new Suite("s", "suites/s", null, java.util.List.of("example"), null, null));
+        fixture.workbench.suites().create(new Suite("s", "suites/s", null, List.of("example"), null, null));
 
         assertThatThrownBy(() -> igs.delete("example")).isInstanceOfSatisfying(WorkbenchException.class,
                 e -> assertThat(e.getMessage()).contains("used by the suite s"));
@@ -200,7 +201,7 @@ class IgEntriesTest {
     @Test
     void aFhirVersionThatDoesNotFitIsAWarningOfTheEntryAndOfTheSuite() {
         igs.create(new IgEntry("example", "Example", IgSource.ofPackage("example.ig#2.0.0"), "R4", null));
-        fixture.workbench.suites().create(new Suite("r4-suite", "suites/r4", "R4", java.util.List.of("example"), null,
+        fixture.workbench.suites().create(new Suite("r4-suite", "suites/r4", "R4", List.of("example"), null,
                 null));
 
         IgCheck check = igs.check("example");

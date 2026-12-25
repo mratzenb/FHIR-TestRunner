@@ -1,5 +1,25 @@
 package at.hl7.testing.runner.app;
 
+import at.hl7.testing.runner.core.content.FhirElement;
+import at.hl7.testing.runner.core.engine.ActionVocabulary;
+import at.hl7.testing.runner.core.engine.AssertionPreview;
+import at.hl7.testing.runner.core.engine.ConfigurationException;
+import at.hl7.testing.runner.core.engine.RunControl;
+import at.hl7.testing.runner.core.engine.RunInfo;
+import at.hl7.testing.runner.core.engine.RunListener;
+import at.hl7.testing.runner.core.engine.TestRunner;
+import at.hl7.testing.runner.core.engine.TestRunners;
+import at.hl7.testing.runner.core.engine.TestScriptInspector;
+import at.hl7.testing.runner.core.http.AccessTokens;
+import at.hl7.testing.runner.core.http.CommunicationLog;
+import at.hl7.testing.runner.core.http.Exchange;
+import at.hl7.testing.runner.core.http.FhirHttpClient;
+import at.hl7.testing.runner.core.http.FhirRequest;
+import at.hl7.testing.runner.core.http.FhirResponse;
+import at.hl7.testing.runner.core.http.HttpHeaders;
+import at.hl7.testing.runner.core.http.HttpTransport;
+import at.hl7.testing.runner.core.http.JdkHttpTransport;
+import at.hl7.testing.runner.core.http.TimeLimitedHttp;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -80,31 +100,31 @@ class ArchitectureTest {
             "at.hl7.testing.runner.core.ig..");      // resolving and describing IGs and packages (ADR-0036, P0)
 
     static final List<Class<?>> CORE_API_TYPES = List.of(
-            at.hl7.testing.runner.core.engine.TestRunner.class,
-            at.hl7.testing.runner.core.engine.TestRunners.class,
-            at.hl7.testing.runner.core.engine.RunControl.class,
-            at.hl7.testing.runner.core.engine.RunListener.class,
-            at.hl7.testing.runner.core.engine.RunInfo.class,
-            at.hl7.testing.runner.core.engine.AssertionPreview.class,
+            TestRunner.class,
+            TestRunners.class,
+            RunControl.class,
+            RunListener.class,
+            RunInfo.class,
+            AssertionPreview.class,
             // what the workbench's authoring checks a TestScript with, without a run (ADR-0038)
-            at.hl7.testing.runner.core.engine.TestScriptInspector.class,
+            TestScriptInspector.class,
             // what the runner understands of an operation and an assertion, as data: the workbench's structured editor offers it (P4)
-            at.hl7.testing.runner.core.engine.ActionVocabulary.class,
+            ActionVocabulary.class,
             // a resource read from JSON or XML into one shape: what the workbench's generator of a CapabilityStatement reads it with
-            at.hl7.testing.runner.core.content.FhirElement.class,
-            at.hl7.testing.runner.core.engine.ConfigurationException.class,
-            at.hl7.testing.runner.core.http.HttpTransport.class,
-            at.hl7.testing.runner.core.http.JdkHttpTransport.class,
+            FhirElement.class,
+            ConfigurationException.class,
+            HttpTransport.class,
+            JdkHttpTransport.class,
             // the time limit on a whole exchange, for an adapter with an HTTP client of its own: the validator servers
-            at.hl7.testing.runner.core.http.TimeLimitedHttp.class,
-            at.hl7.testing.runner.core.http.Exchange.class,
-            at.hl7.testing.runner.core.http.FhirRequest.class,
-            at.hl7.testing.runner.core.http.FhirResponse.class,
-            at.hl7.testing.runner.core.http.HttpHeaders.class,
+            TimeLimitedHttp.class,
+            Exchange.class,
+            FhirRequest.class,
+            FhirResponse.class,
+            HttpHeaders.class,
             // what the workbench's explorer needs to send as a run does: the client, its communication log, its tokens
-            at.hl7.testing.runner.core.http.FhirHttpClient.class,
-            at.hl7.testing.runner.core.http.CommunicationLog.class,
-            at.hl7.testing.runner.core.http.AccessTokens.class);
+            FhirHttpClient.class,
+            CommunicationLog.class,
+            AccessTokens.class);
 
     @Test
     void otherModulesUseOnlyThePublicApiOfTheCore() {

@@ -14,11 +14,13 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +55,7 @@ class PackageSuitesTest {
     private List<SuiteConfig> resolveOverHttp(boolean dependencies, String... packageIds) {
         PackagesConfig config = new PackagesConfig(cache, packages.registry(), packages.ciBuild());
         try (PackageSuites resolver = new PackageSuites(config, HttpConfig.defaults())) {
-            return resolver.resolve(java.util.Arrays.stream(packageIds).map(PackageSuitesTest::suite).toList(),
+            return resolver.resolve(Arrays.stream(packageIds).map(PackageSuitesTest::suite).toList(),
                     dependencies);
         }
     }
@@ -405,7 +407,7 @@ class PackageSuitesTest {
         List<String> events = new ArrayList<>();
         PackageResolver.PackageDownloader downloader = new PackageResolver.PackageDownloader() {
             @Override
-            public java.io.InputStream download(URI url) {
+            public InputStream download(URI url) {
                 throw new AssertionError("not called");
             }
 

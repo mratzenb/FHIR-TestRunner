@@ -306,9 +306,7 @@ public final class ServerProfiles {
 
     private ServerProfile normalize(ServerProfile profile) {
         List<String> problems = new ArrayList<>();
-        if (profile.id() == null || !Identifiers.isValid(profile.id())) {
-            problems.add("The id must be letters, digits, '.', '_' and '-' (at most 64 characters)");
-        }
+        Identifiers.problem("id", profile.id()).ifPresent(problems::add);
         if (profile.name() == null || profile.name().isBlank()) {
             problems.add("The name is required");
         }

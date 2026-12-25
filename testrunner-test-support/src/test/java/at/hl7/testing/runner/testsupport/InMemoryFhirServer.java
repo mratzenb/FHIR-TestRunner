@@ -13,6 +13,7 @@ import org.eclipse.jetty.server.ServerConnector;
 import org.eclipse.jetty.util.Callback;
 
 import java.io.IOException;
+import java.net.URLDecoder;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -363,7 +364,7 @@ public final class InMemoryFhirServer implements AutoCloseable {
             for (String parameter : query.split("&")) {
                 int eq = parameter.indexOf('=');
                 if (eq > 0 && !parameter.startsWith("_")) {
-                    String value = java.net.URLDecoder.decode(parameter.substring(eq + 1), StandardCharsets.UTF_8);
+                    String value = URLDecoder.decode(parameter.substring(eq + 1), StandardCharsets.UTF_8);
                     for (String part : value.split("\\|")) {
                         if (!part.isEmpty()) {
                             values.add(part);

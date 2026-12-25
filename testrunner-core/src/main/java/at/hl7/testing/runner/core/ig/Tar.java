@@ -2,6 +2,7 @@ package at.hl7.testing.runner.core.ig;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -124,7 +125,7 @@ final class Tar {
         return new String(header, offset, end - offset, StandardCharsets.UTF_8);
     }
 
-    private static void copy(InputStream in, java.io.OutputStream out, long size) throws IOException {
+    private static void copy(InputStream in, OutputStream out, long size) throws IOException {
         byte[] buffer = new byte[8192];
         long left = size;
         while (left > 0) {

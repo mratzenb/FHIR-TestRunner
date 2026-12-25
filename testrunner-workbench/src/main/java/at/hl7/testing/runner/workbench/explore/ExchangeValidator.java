@@ -8,6 +8,8 @@ import at.hl7.testing.runner.workbench.validate.ValidationView;
 import at.hl7.testing.runner.workbench.validate.Validators;
 import jakarta.annotation.Nonnull;
 
+import java.util.Locale;
+
 /**
  * Validates the body of an exchange of the explorer: a response against the base specification, or against a profile of an IG
  * of a suite – the one the author is testing the server against (ADR-0035, ADR-0036). The same port and the same request a run
@@ -31,13 +33,13 @@ public final class ExchangeValidator {
     public ValidationView validate(@Nonnull String exchangeId, @Nonnull ValidateExchange request) {
         ExchangeData data = explorer.exchangeData(exchangeId);
         String target = request.target() == null || request.target().isBlank() ? "response" : request.target().trim();
-        String text = switch (target.toLowerCase(java.util.Locale.ROOT)) {
+        String text = switch (target.toLowerCase(Locale.ROOT)) {
             case "response" -> data.responseBody();
             case "request" -> data.requestBody();
             default -> throw WorkbenchException.invalid("The target is 'response' or 'request', not '" + target + "'");
         };
         if (text == null || text.isBlank()) {
-            throw WorkbenchException.invalid("The exchange " + exchangeId + " has no " + target.toLowerCase(java.util.Locale.ROOT)
+            throw WorkbenchException.invalid("The exchange " + exchangeId + " has no " + target.toLowerCase(Locale.ROOT)
                     + " body to validate");
         }
         FhirVersion version = explorer.versionOf(exchangeId, request.version());

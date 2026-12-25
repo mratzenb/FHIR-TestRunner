@@ -27,6 +27,7 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -152,7 +153,7 @@ final class RunFolders {
             testScripts.add(testScript(node, started));
         }
         return new RunResult(root.path("runId").asText(folder.getFileName().toString()), folder, started,
-                Duration.ofMillis(root.path("durationMs").asLong()), testScripts, java.util.Map.of());
+                Duration.ofMillis(root.path("durationMs").asLong()), testScripts, Map.of());
     }
 
     private static TestScriptResult testScript(JsonNode node, Instant started) {

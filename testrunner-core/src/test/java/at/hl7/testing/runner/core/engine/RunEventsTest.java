@@ -7,6 +7,7 @@ import at.hl7.testing.runner.core.report.PhaseKind;
 import at.hl7.testing.runner.core.report.RunResult;
 import at.hl7.testing.runner.core.report.TestScriptResult;
 import at.hl7.testing.runner.core.report.TestScriptStarted;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -65,11 +66,11 @@ class RunEventsTest extends EngineTestBase {
             assertThat(started.source().getFileName().toString()).isEqualTo("ts.json");
         });
         assertThat(recorder.actions).extracting(ActionFinished::phase, ActionFinished::phaseName)
-                .containsOnly(org.assertj.core.groups.Tuple.tuple(PhaseKind.TEST, "read"));
+                .containsOnly(Tuple.tuple(PhaseKind.TEST, "read"));
         assertThat(recorder.actions).extracting(a -> a.action().kind(), a -> a.action().outcome())
-                .containsExactly(org.assertj.core.groups.Tuple.tuple(ActionResult.OPERATION, Outcome.PASS),
-                        org.assertj.core.groups.Tuple.tuple(ActionResult.ASSERT, Outcome.PASS),
-                        org.assertj.core.groups.Tuple.tuple(ActionResult.ASSERT, Outcome.FAIL));
+                .containsExactly(Tuple.tuple(ActionResult.OPERATION, Outcome.PASS),
+                        Tuple.tuple(ActionResult.ASSERT, Outcome.PASS),
+                        Tuple.tuple(ActionResult.ASSERT, Outcome.FAIL));
         assertThat(recorder.actions).as("the request id leads to the exchange")
                 .allSatisfy(a -> assertThat(a.action().requestId()).isEqualTo("REQ-0001"));
         assertThat(run.testScripts().getFirst().phases().stream().flatMap(p -> p.actions().stream()).toList())

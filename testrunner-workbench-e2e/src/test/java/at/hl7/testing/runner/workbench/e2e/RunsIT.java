@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
@@ -76,7 +77,7 @@ class RunsIT extends BrowserTest {
         assertThat(detail().locator(".testscript .outcome").first()).hasText("pass");
         String id = detail().locator(".run-id").innerText().trim();
         assertThat(id).startsWith("run_");
-        assertThat(page).hasURL(java.util.regex.Pattern.compile(".*#/runs/" + id + "$"));
+        assertThat(page).hasURL(Pattern.compile(".*#/runs/" + id + "$"));
 
         // down to the bytes of the first request
         detail().locator(".testscript").first().locator("details.phases summary").first().click();
