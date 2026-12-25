@@ -5,6 +5,7 @@ import at.hl7.testing.runner.core.content.ResourceContent;
 import at.hl7.testing.runner.core.content.UrlEncoding;
 import at.hl7.testing.runner.core.http.FhirRequest;
 import at.hl7.testing.runner.core.http.HttpHeaders;
+import at.hl7.testing.runner.core.http.JdkHttpTransport;
 import at.hl7.testing.runner.core.model.Body;
 import at.hl7.testing.runner.core.model.ContentFormat;
 import at.hl7.testing.runner.core.model.HttpMethod;
@@ -14,6 +15,7 @@ import at.hl7.testing.runner.core.model.RequestHeader;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -175,23 +177,34 @@ final class RequestFactory {
         }
     }
 
+    /**
+     * {@code Accept} and {@code Content-Type} of the operation, unless a {@code requestHeader} sets them, then every
+     * {@code requestHeader} – one that is repeated with each of its values. Those the HTTP client sets itself are left
+     * out, so that the communication log does not show them; {@link TestScriptChecks#unsupportedWarnings} names them.
+     */
     private HttpHeaders headers(Operation operation, Body body) {
+        List<RequestHeader> own = operation.requestHeaders().stream()
+                .filter(header -> !JdkHttpTransport.isSetByClient(header.field())).toList();
         Map<String, List<String>> headers = new LinkedHashMap<>();
         String accept = MediaTypes.expand(operation.accept());
-        if (accept != null) {
+        if (accept != null && !names(own, "Accept")) {
             headers.put("Accept", List.of(accept));
         }
         String contentType = MediaTypes.expand(operation.contentType());
         if (contentType == null && body != null && body.format() != ContentFormat.OTHER) {
             contentType = body.format().fhirMimeType();
         }
-        if (contentType != null && body != null) {
+        if (contentType != null && body != null && !names(own, "Content-Type")) {
             headers.put("Content-Type", List.of(contentType));
         }
-        for (RequestHeader header : operation.requestHeaders()) {
-            headers.put(header.field(), List.of(header.value()));
+        for (RequestHeader header : own) {
+            headers.computeIfAbsent(header.field(), field -> new ArrayList<>()).add(header.value());
         }
         return HttpHeaders.of(headers);
+    }
+
+    private static boolean names(List<RequestHeader> headers, String name) {
+        return headers.stream().anyMatch(header -> header.field().equalsIgnoreCase(name));
     }
 
     private static URI uri(String url) {
