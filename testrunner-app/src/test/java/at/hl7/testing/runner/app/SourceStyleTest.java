@@ -23,8 +23,10 @@ class SourceStyleTest {
     private static final Pattern IMPORT = Pattern.compile("^import (?:static )?([\\w.]+)\\.(\\w+);$", Pattern.MULTILINE);
     private static final Pattern HEADER = Pattern.compile("^(?:import|package) .*$", Pattern.MULTILINE);
     private static final Pattern FULL_NAME = Pattern.compile("(?<![\\w.])((?:[a-z]\\w*\\.){2,})([A-Z]\\w*)");
+    /** The repeated groups are possessive ({@code *+}): otherwise the engine calls itself for every character of a text. */
     private static final Pattern COMMENT_OR_TEXT = Pattern.compile(
-            "\"\"\"(?:\\\\.|[^\\\\])*?\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])+'|/\\*.*?\\*/|//[^\\n]*",
+            "\"\"\"(?:\\\\.|\"(?!\"\")|[^\"\\\\])*+\"\"\"|\"(?:\\\\.|[^\"\\\\\\n])*+\"|'(?:\\\\.|[^'\\\\\\n])++'"
+                    + "|/\\*.*?\\*/|//[^\\n]*",
             Pattern.DOTALL);
 
     @Test
@@ -56,6 +58,16 @@ class SourceStyleTest {
 
         assertThat(fullNames(source)).containsExactly("java.util.Locale");
         assertThat(unusedImports(source)).as("Map is used in the documentation").containsExactly("java.util.List");
+    }
+
+    /** The stack of a thread is smaller on some machines (1 MB on Linux x64, 2 MB on ARM): the length must not matter. */
+    @Test
+    void aLongTextOrCommentDoesNotOverflowTheStack() {
+        String filler = "java.util.Set \\n \"quoted\" ".repeat(20_000);
+        Source source = new Source(Path.of("A.java"), "class A {\n    /* " + filler + " */\n    String a = \"\"\"\n" + filler
+                + "\"\"\";\n    String b = \"" + "java.util.Set \\\" ".repeat(20_000) + "\";\n    java.util.Locale c;\n}\n");
+
+        assertThat(fullNames(source)).containsExactly("java.util.Locale");
     }
 
     private record Source(Path file, String text) {
