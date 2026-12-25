@@ -17,7 +17,8 @@ import java.util.Locale;
 
 /**
  * Writes {@code junit.xml}: one {@code testsuite} per TestScript, one {@code testcase} per phase. A failed
- * assertion is a {@code failure}, an action that could not be executed an {@code error}.
+ * assertion is a {@code failure}, an action that could not be executed an {@code error}. Characters XML does not
+ * allow, e.g. a control character a server sent, become U+FFFD ({@link ReportText}).
  */
 public final class JUnitXmlReportWriter implements ReportWriter {
 
@@ -55,7 +56,7 @@ public final class JUnitXmlReportWriter implements ReportWriter {
         List<PhaseResult> phases = testScript.phases();
         newline(xml, 1);
         xml.writeStartElement("testsuite");
-        xml.writeAttribute("name", testScript.name());
+        attribute(xml, "name", testScript.name());
         xml.writeAttribute("tests", String.valueOf(phases.size()));
         xml.writeAttribute("failures", String.valueOf(count(phases, Outcome.FAIL)));
         xml.writeAttribute("errors", String.valueOf(count(phases, Outcome.ERROR)));
@@ -80,7 +81,7 @@ public final class JUnitXmlReportWriter implements ReportWriter {
     private static void writeCase(XMLStreamWriter xml, PhaseResult phase) throws XMLStreamException {
         newline(xml, 2);
         xml.writeStartElement("testcase");
-        xml.writeAttribute("name", phase.name());
+        attribute(xml, "name", phase.name());
         xml.writeAttribute("classname", phase.kind().label());
         xml.writeAttribute("assertions", String.valueOf(phase.assertionCount()));
         xml.writeAttribute("time", seconds(phase.duration()));
@@ -94,7 +95,7 @@ public final class JUnitXmlReportWriter implements ReportWriter {
             case PASS -> {
                 newline(xml, 3);
                 xml.writeStartElement("system-out");
-                xml.writeCharacters(messages.isEmpty() ? phase.kind().label() + " passed" : String.join("\n", messages));
+                text(xml, messages.isEmpty() ? phase.kind().label() + " passed" : String.join("\n", messages));
                 xml.writeEndElement();
             }
         }
@@ -106,12 +107,12 @@ public final class JUnitXmlReportWriter implements ReportWriter {
             throws XMLStreamException {
         newline(xml, 3);
         xml.writeStartElement(name);
-        xml.writeAttribute("message", message);
+        attribute(xml, "message", message);
         if (type != null) {
             xml.writeAttribute("type", type);
         }
         if (!text.isEmpty()) {
-            xml.writeCharacters(text);
+            text(xml, text);
         }
         xml.writeEndElement();
     }
@@ -120,7 +121,17 @@ public final class JUnitXmlReportWriter implements ReportWriter {
         newline(xml, 3);
         xml.writeEmptyElement("property");
         xml.writeAttribute("name", name);
-        xml.writeAttribute("value", value == null ? "" : value);
+        attribute(xml, "value", value == null ? "" : value);
+    }
+
+    /** An attribute whose value comes from a TestScript or a response. */
+    private static void attribute(XMLStreamWriter xml, String name, String value) throws XMLStreamException {
+        xml.writeAttribute(name, ReportText.printable(value));
+    }
+
+    /** Text that comes from a TestScript or a response. */
+    private static void text(XMLStreamWriter xml, String text) throws XMLStreamException {
+        xml.writeCharacters(ReportText.printable(text));
     }
 
     private static long count(List<PhaseResult> phases, Outcome outcome) {
