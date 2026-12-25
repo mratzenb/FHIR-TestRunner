@@ -121,7 +121,8 @@ Testcontainers' version comes from the Spring Boot BOM (`testcontainers-junit-ju
   provenance and SBOM to `ghcr.io/<owner>/fhir-testrunner` and `…/fhir-testrunner-workbench` (tags via `docker/metadata-action`: `X.Y.Z`, `X.Y`, `X` not for
   0.x, `latest`, `edge`, `sha-…`, the validator image with the suffix `-validator`, also on `latest`); plus `demo` (the demo image on the workbench's validator image, `ci/smoke-test-workbench-demo.sh`) and `demo-publish`. Pull requests push
   nothing. The tag, not the POM version, names the images; the first push creates the package private.
-* Actions are pinned to major versions (`checkout@v7`, `setup-java@v6`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v8`, `docker/*` v4 to v7);
+* Actions: `build.yml` pins major versions; `image.yml`, whose jobs may push images, pins commits with the version as comment (Dependabot
+  raises both);
   `permissions: contents: read`.
 
 ## Running the application

@@ -7,6 +7,8 @@
 # A pull request builds and tests all of them for amd64 and publishes nothing.
 # Nothing is published either, as long as the repository variable PUBLISH_IMAGES is not 'true'
 # (Settings > Secrets and variables > Actions > Variables).
+# The actions are pinned to a commit, because these jobs may push images: a tag can be moved. Dependabot raises them, with the
+# version in the comment.
 name: image
 
 on:
@@ -29,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: The validator pin of the Dockerfiles is the one of build.yml
         run: |
           ci=$(sed -n 's/^  VALIDATOR_VERSION: *//p' .github/workflows/build.yml)
@@ -45,7 +47,7 @@ jobs:
             test -n "$image" && test "$image" = "$ci" \
               || { echo "::error::VALIDATOR_SHA256 differs between $dockerfile and .github/workflows/build.yml"; exit 1; }
           done
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
@@ -77,7 +79,7 @@ jobs:
       # the Dockerfile copies the license files from target/classes/META-INF too; the common root of the paths is
       # testrunner-app/target, which is where the image job downloads the artifact to
       - name: Keep the executable jar and the license files for the image builds
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: exec-jar
           path: |
@@ -89,7 +91,7 @@ jobs:
           retention-days: 1
       # the same for the workbench; the common root is testrunner-workbench-web/target
       - name: Keep the workbench's executable jar, license files and SBOMs for the image builds
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: workbench-jar
           path: |
@@ -164,17 +166,17 @@ jobs:
       # publishing is off until the repository variable PUBLISH_IMAGES is 'true'; the images are built and tested either way
       PUSH: ${{ github.event_name != 'pull_request' && vars.PUBLISH_IMAGES == 'true' }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ matrix.artifact }}
           path: ${{ matrix.context }}/target
-      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         if: env.PUSH == 'true'
-      - uses: docker/setup-buildx-action@v4
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Tags and labels
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
           # latest comes with a semver tag; the suffix goes on every tag, also on latest
@@ -193,7 +195,7 @@ jobs:
             org.opencontainers.image.licenses=${{ matrix.licenses }}
       # amd64 into the local Docker, to test exactly what would be pushed
       - name: Build for testing
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.variant }}
@@ -258,7 +260,7 @@ jobs:
         run: test "${{ steps.failing.outcome }}" = failure
       - name: Log in to the registry
         if: env.PUSH == 'true'
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -266,7 +268,7 @@ jobs:
       # the layers of the build above come from the cache; arm64 is the only new work
       - name: Build and push, amd64 and arm64
         if: env.PUSH == 'true'
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: ${{ matrix.context }}
           target: ${{ matrix.variant }}
@@ -297,8 +299,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: workbench-jar
           path: testrunner-workbench-web/target
@@ -323,12 +325,12 @@ jobs:
       IMAGE: ghcr.io/${{ github.repository_owner }}/fhir-testrunner-workbench-demo
       WORKBENCH_IMAGE: ghcr.io/${{ github.repository_owner }}/fhir-testrunner-workbench
     steps:
-      - uses: actions/checkout@v7
-      - uses: docker/setup-qemu-action@v4
-      - uses: docker/setup-buildx-action@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
       - name: Tags and labels
         id: meta
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGE }}
           tags: |
@@ -342,7 +344,7 @@ jobs:
             org.opencontainers.image.description=The workbench with the HL7 validator and the HL7 Austria AT Core TestScripts; for docker compose with HAPI FHIR R4 and R5
             org.opencontainers.image.licenses=MPL-2.0 AND Apache-2.0
       - name: Log in to the registry
-        uses: docker/login-action@v4
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -351,7 +353,7 @@ jobs:
         id: base
         run: echo "image=$WORKBENCH_IMAGE:sha-$(echo "$GITHUB_SHA" | cut -c1-7)-validator" >> "$GITHUB_OUTPUT"
       - name: Build and push, amd64 and arm64
-        uses: docker/build-push-action@v7
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: workbench-demo/Dockerfile
