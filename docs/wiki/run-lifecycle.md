@@ -10,7 +10,7 @@ This page follows one run from the command line to the reports. Class names link
 sequenceDiagram
     autonumber
     participant App as RunCommand (app)
-    participant TR as TestRunner
+    participant TR as TestRunner,<br/>TestScriptRunner
     participant Src as source.*
     participant Ex as TestScriptExecution
     participant Http as FhirHttpClient
