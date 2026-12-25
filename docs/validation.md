@@ -197,6 +197,7 @@ The design answers each silent path explicitly:
 | Warnings lost on green runs (only parsed after `*FAILURE*`) | All issues are read from the OperationOutcome; warnings are logged at DEBUG |
 | Validator crashed half-way / timed out | Timeout (`testrunner.validation.timeout`) ⇒ `error` |
 | Validator server down or crashed (server mode) | Fallback to a process per validation (with warning), or `error` if `server.fallback-to-process=false` – never a pass |
+| Validator answers without saying anything: an OperationOutcome without issues, a Bundle without entries, an issue without a severity | `error`: a validator that found nothing says "All OK", so such an answer does not show that anything was validated |
 | Missing profile id | `error` naming the declared ids, not `fail` |
 
 ### The negative control
