@@ -109,14 +109,7 @@ class WorkbenchDocsIT {
         page.screenshot(new Page.ScreenshotOptions().setPath(out.resolve(name + ".png")).setFullPage(true));
     }
 
-    /** The top of the page, {@code height} pixels of it: a page that goes on with a long list stops where the list begins. */
-    void shotTop(String name, int height) {
-        page.evaluate("() => window.scrollTo(0, 0)");
-        page.screenshot(new Page.ScreenshotOptions().setPath(out.resolve(name + ".png"))
-                .setClip(0, 0, page.viewportSize().width, height).setFullPage(true));
-    }
-
-    /** The page from its top down to the bottom of {@code end}: what a long page shows above the part that matters. */
+    /** The page from its top down to the bottom of {@code end}: a long page stops after the part that matters. */
     void shotUpTo(String name, Locator end) {
         page.evaluate("() => window.scrollTo(0, 0)");
         BoundingBox box = end.boundingBox();
@@ -124,12 +117,13 @@ class WorkbenchDocsIT {
                 .setClip(0, 0, page.viewportSize().width, box.y + box.height + 14));
     }
 
-    /** The first {@code height} pixels of a part of the page: a long list shows how it begins. */
-    void shotStart(String name, Locator part, int height) {
+    /** One part of the page from its top down to the bottom of {@code end}, which is in it: a long list shows how it begins. */
+    void shotUpTo(String name, Locator part, Locator end) {
         page.evaluate("() => window.scrollTo(0, 0)");
         BoundingBox box = part.boundingBox();
+        BoundingBox last = end.boundingBox();
         page.screenshot(new Page.ScreenshotOptions().setPath(out.resolve(name + ".png")).setFullPage(true)
-                .setClip(box.x, box.y, box.width, Math.min(box.height, height)));
+                .setClip(box.x, box.y, box.width, last.y + last.height - box.y));
     }
 
     /** One part of the page. */
@@ -183,7 +177,9 @@ class WorkbenchDocsIT {
         assertThat(page.locator("wb-servers section").last()).containsText("FHIR R5");
         assertThat(rows.first()).containsText("answered");
         assertThat(rows.last()).containsText("answered");
-        shotTop("01-servers", 436);
+        // the check goes on with everything the server declares: its first line is enough
+        Locator check = page.locator("wb-servers section").filter(new Locator.FilterOptions().setHasText("Check of hapi-r4"));
+        shotUpTo("01-servers", check.locator("p").first());
     }
 
     @Test
@@ -236,7 +232,7 @@ class WorkbenchDocsIT {
         row.locator("button:text-is('Resolve IGs')").click();
         assertThat(page.locator("wb-suites section").last()).containsText("IGs of workshop-r4");
         assertThat(page.locator("wb-suites section").last()).containsText("managed validator for FHIR R4");
-        shotTop("06-suites", 560);
+        shotUpTo("06-suites", page.locator("wb-suites section").last());
     }
 
     @Test
@@ -246,7 +242,7 @@ class WorkbenchDocsIT {
         Locator managed = page.locator("wb-validators tbody tr").filter(new Locator.FilterOptions().setHasText("managed"));
         managed.locator("button:text-is('Check')").click();
         assertThat(page.locator("wb-validators .readiness")).hasText("READY");
-        shotTop("07-validators", 520);
+        shotUpTo("07-validators", page.locator("wb-validators section.control"));
     }
 
     @Test
@@ -256,7 +252,7 @@ class WorkbenchDocsIT {
         Locator rows = page.locator("wb-testscripts section").first().locator("tbody tr");
         assertThat(rows).hasCount(3);
         assertThat(rows.first().locator(".pill").first()).hasText("ok");
-        shotTop("08-testscripts", 545);
+        shotUpTo("08-testscripts", page.locator("wb-testscripts button.new"));
 
         rows.filter(new Locator.FilterOptions().setHasText("patient-create-at-core.json")).locator("button.open").click();
         Locator edit = page.locator("wb-testscript-edit");
@@ -291,13 +287,13 @@ class WorkbenchDocsIT {
         Locator suggestions = page.locator("wb-suggestions");
         assertThat(suggestions.locator("li.suggestion").first()).isVisible();
         suggestions.locator("select.suite").selectOption("workshop-r4");
-        shotStart("11-generate", suggestions, 312);
+        shotUpTo("11-generate", suggestions, suggestions.locator("li.suggestion").nth(4));
         suggestions.locator("button.start").click();
 
         suggestions.locator("a.draft-link").click();
         Locator draft = page.locator("wb-draft");
         assertThat(draft.locator("input.name").first()).isVisible();
-        shotTop("12-draft", 1112);
+        shotUpTo("12-draft", draft.locator("section.artifact").first());
         draft.locator("button.save-to-suite").click();
         page.locator("wb-draft-save button.confirm").click();
         assertThat(page.locator("wb-draft-save")).containsText("Saved to the suite workshop-r4");
@@ -305,7 +301,7 @@ class WorkbenchDocsIT {
 
         open("#/author/workshop-r4/testscripts");
         assertThat(page.locator("wb-testscripts section").first().locator("tbody tr")).hasCount(1);
-        shotTop("14-workshop-testscripts", 345);
+        shotUpTo("14-workshop-testscripts", page.locator("wb-testscripts button.new"));
     }
 
     // ---- running
