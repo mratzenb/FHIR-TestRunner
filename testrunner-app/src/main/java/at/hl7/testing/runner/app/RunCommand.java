@@ -36,6 +36,10 @@ import java.util.Locale;
  * ({@link TestRunner#list}). In check mode, exit code {@link #EXIT_FAILED} means that a TestScript has problems; a list
  * exits with {@link #EXIT_PASSED}, or {@link #EXIT_FAILED} if a TestScript cannot be read.
  *
+ * <p>A {@code testrunner.*} property nobody reads is most likely misspelled ({@link UnknownProperties}). On the command
+ * line it is refused, exit code {@link #EXIT_INVALID_CONFIGURATION}; from a file or the environment, which may carry more
+ * than the runner reads, it gives a warning.
+ *
  * <p>A skipped TestScript tested nothing. {@code testrunner.exit-on-skip} decides when skips give
  * {@link #EXIT_SKIPPED} instead of {@link #EXIT_PASSED}, so that a CI run that tested nothing does not look green.
  *
@@ -53,6 +57,10 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
     static final int EXIT_FAILED = 1;
     static final int EXIT_INVALID_CONFIGURATION = 2;
     static final int EXIT_SKIPPED = 3;
+
+    /** The properties this command reads; every other {@code testrunner.*} property belongs to {@link RunConfiguration}. */
+    static final List<String> PROPERTIES = List.of("testrunner.run-on-startup", "testrunner.mode",
+            "testrunner.exit-on-skip", "testrunner.shutdown-grace");
 
     /** How long a shutdown waits for the run by default. */
     static final Duration DEFAULT_SHUTDOWN_GRACE = Duration.ofSeconds(30);
@@ -81,6 +89,7 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
 
     private final TestRunner runner;
     private final RunConfiguration configuration;
+    private final Environment environment;
     private final Mode mode;
     private final ExitOnSkip exitOnSkip;
     private final Duration shutdownGrace;
@@ -99,6 +108,7 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
         this.out = out;
         this.runner = runner;
         this.configuration = configuration;
+        this.environment = environment;
         Binder binder = Binder.get(environment);
         this.mode = binder.bind("testrunner.mode", Mode.class).orElse(Mode.RUN);
         this.exitOnSkip = binder.bind("testrunner.exit-on-skip", ExitOnSkip.class).orElse(ExitOnSkip.ALL);
@@ -108,6 +118,7 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
     @Override
     public void run(@Nonnull ApplicationArguments args) {
         try {
+            refuseUnknownProperties();
             if (mode == Mode.LIST) {
                 List<TestRunner.Listed> listed = runner.list(configuration);
                 out.print(list(listed, configuration.select()));
@@ -126,6 +137,14 @@ public class RunCommand implements ApplicationRunner, ExitCodeGenerator, Applica
         } catch (ConfigurationException e) {
             log.error("{}", e.getMessage());
             exitCode = EXIT_INVALID_CONFIGURATION;
+        }
+    }
+
+    private void refuseUnknownProperties() {
+        UnknownProperties unknown = UnknownProperties.of(environment);
+        unknown.elsewhere().forEach(property -> log.warn("Ignored: {}", property));
+        if (!unknown.onCommandLine().isEmpty()) {
+            throw new ConfigurationException(unknown.onCommandLine());
         }
     }
 

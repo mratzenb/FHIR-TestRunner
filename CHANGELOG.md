@@ -217,6 +217,11 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **A misspelled option or property on the command line ran everything.** `--testscipt=…` and
+  `--testrunner.select.testscript=…` were ignored, so every TestScript was sent to the server. The runner refuses unknown
+  options, arguments that are no option, and unknown `testrunner.*` properties of the command line now (exit code 2, nothing is
+  sent). Unknown `testrunner.*` properties of files and of the environment give a warning
+  ([configuration](docs/configuration.md#misspelled-options-and-properties)).
 * **`junit.xml` could not be read if a message had a control character**, e.g. one a server sent in a value that an
   assertion quotes. Characters XML does not allow are written as U+FFFD (`�`) now, as in `report.html`.
 * **An answer of the validator that says nothing was a pass.** An OperationOutcome without issues, a Bundle without entries

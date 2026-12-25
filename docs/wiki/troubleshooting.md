@@ -81,6 +81,7 @@ configured, or the server lacks a required capability. `testrunner.exit-on-skip`
 | Capability requirement reported as warning | the required CapabilityStatement is not in Example Instances | add it, or accept that it is not checked |
 | No `testrunner.log` | logging backend is not Logback, or `reporting.log-file=false` | the console log and `communication/` still work |
 | A `check_<timestamp>` folder without `testreports/` and `communication/` | the run was started with `--check` | intended: a check sends nothing, and a TestReport would claim an execution |
+| "Unknown argument …" or "… unknown property", exit code 2 | a misspelled option or property on the command line | the message names the ones there are; from a file it is only a warning, see [Misspelled options and properties](../configuration.md#misspelled-options-and-properties) |
 | Fewer TestScripts or tests than expected, nothing `skip` | `testrunner.select` (`--testscript`, `--test`) leaves them out | the log says "Selected 2 of 9 TestScript(s) …; 7 left out"; `--list` shows what runs |
 | Exit code 1, "No TestScript is selected" in the log, an empty report | no TestScript matches the selection | check the patterns with `--list`; they match the whole text: `read` does not match `read-patient`, `read*` does |
 | `error` in phase `Load`: "… which is kept by Test 'x', action 1, a test that is not selected" | a selected test uses a response or request of a test left out | add that test: `--test=x,y` |
