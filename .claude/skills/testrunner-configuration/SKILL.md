@@ -43,7 +43,7 @@ testrunner:
       package-id:                            # instead of base-dir: name#version of a FHIR package (PackageSuites,
                                              # ADR-0018): 2.1.0 | 2.1.x | current | current$<branch> | dev;
                                              # a pinned fhir-version is checked by problems() as for folders
-  http: {connect-timeout: 10s, request-timeout: 60s, follow-redirects: true}
+  http: {connect-timeout: 10s, request-timeout: 60s, follow-redirects: true}   # request-timeout: whole exchange incl. body
   execution: {parallelism: 1, rewrite-references: autocreate}   # parallelism ≥ 1; rewrite-references none |
                                              # autocreate | all (ReferenceRewriting, runner-specific, ADR-0012)
     timeout:                                 # Duration, whole run; default null = none (ADR-0013, RunControl)

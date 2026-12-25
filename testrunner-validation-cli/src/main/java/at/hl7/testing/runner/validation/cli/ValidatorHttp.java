@@ -1,11 +1,14 @@
 package at.hl7.testing.runner.validation.cli;
 
+import at.hl7.testing.runner.core.http.TimeLimitedHttp;
 import at.hl7.testing.runner.core.spi.ValidationRequest;
 import at.hl7.testing.runner.core.spi.ValidationResult;
 import at.hl7.testing.runner.core.spi.ValidatorUnavailableException;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
+import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
@@ -21,14 +24,23 @@ final class ValidatorHttp {
     private ValidatorHttp() {
     }
 
-    /** The request that asks the server at {@code base} to validate {@code request}. */
-    static HttpRequest request(URI base, ValidationRequest request, Duration timeout) {
+    /**
+     * Asks the server at {@code base} to validate {@code request} and waits for its complete answer.
+     *
+     * @throws java.net.http.HttpTimeoutException if it is not complete within {@code timeout}
+     */
+    static HttpResponse<String> send(HttpClient http, URI base, ValidationRequest request, Duration timeout)
+            throws IOException, InterruptedException {
+        return TimeLimitedHttp.send(http, request(base, request),
+                HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8), timeout);
+    }
+
+    private static HttpRequest request(URI base, ValidationRequest request) {
         String path = "/validateResource";
         if (request.profile() != null) {
             path += "?profile=" + URLEncoder.encode(request.profile(), StandardCharsets.UTF_8);
         }
         return HttpRequest.newBuilder(base.resolve(path))
-                .timeout(timeout)
                 .header("Content-Type", request.resource().format().fhirMimeType())
                 .header("Accept", "application/fhir+json")
                 .POST(HttpRequest.BodyPublishers.ofString(request.resource().text(), StandardCharsets.UTF_8))

@@ -73,7 +73,7 @@ testrunner:
 
   http:
     connect-timeout: 10s
-    request-timeout: 60s
+    request-timeout: 60s                   # the whole exchange, from sending to the last byte of the response
     follow-redirects: true
 
   execution:
@@ -167,7 +167,7 @@ Three limits keep a run from taking longer than it is worth, for example in CI. 
 | `execution.fail-fast: true` | After the first TestScript with `fail` or `error`, no further TestScript starts; the running ones finish. |
 
 The limits are checked **between actions**: a request that is running is never interrupted, so a limit can be
-overrun by one `http.request-timeout`. A stopped TestScript is `error` ("Stopped before the next action: the
+overrun by one `http.request-timeout`, which covers the whole exchange including the body of the response. A stopped TestScript is `error` ("Stopped before the next action: the
 TestScript timeout of 2m has passed"); its remaining tests are `skip`, and its **teardown and autodelete still run**,
 so the server is left clean. A TestScript that did not start is `skip` with the reason ("Not started: fail-fast:
 TestScript 02_… ended with FAIL"). Why: [ADR-0013](adr/0013-run-control.md).

@@ -57,7 +57,7 @@ and `ProfileValidators.create(ValidationConfig)`.
   `fhir.r5` do not know each other; `fhir.hapi` uses no `org.hl7.fhir.r4..`/`r5..`; `fhir..` and `validation..` use
   no Spring; core packages are cycle-free; **other modules use only the core API** (`CORE_API_PACKAGES`: `model`,
   `config`, `spi`, `report`, `evaluate`, `ig`; `CORE_API_TYPES`: `TestRunner` (incl. nested `TestRunner.Listed`), `TestRunners`, `RunControl`, `RunListener`, `RunInfo`,
-  `AssertionPreview`, `TestScriptInspector`, `ActionVocabulary`, `FhirElement`, `ConfigurationException`, `HttpTransport`, `JdkHttpTransport`, `Exchange`, `FhirRequest`, `FhirResponse`, `HttpHeaders`,
+  `AssertionPreview`, `TestScriptInspector`, `ActionVocabulary`, `FhirElement`, `ConfigurationException`, `HttpTransport`, `JdkHttpTransport`, `TimeLimitedHttp`, `Exchange`, `FhirRequest`, `FhirResponse`, `HttpHeaders`,
   `FhirHttpClient` (incl. `ExchangeFailedException`), `CommunicationLog`, `AccessTokens` – the three the workbench's explorer needs) –
   using anything else from outside means adding it to that list on purpose; nobody outside `engine` uses `RunContext`. Spring is therefore only in `autoconfigure`, `app` and `workbench.web`. The workbench modules have their own `WorkbenchArchitectureTest` (in `testrunner-workbench-web`; the same core API list, repeated; the services may use only `ProfileValidators` and `ValidatorAttachedProfileValidator` of `validation..`; the generator API knows nothing of the services, Spring or web).
 * Nullness (ADR-0017): every reference-typed parameter, return value and record component of the public API (the
