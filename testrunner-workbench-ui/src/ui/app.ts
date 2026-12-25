@@ -24,10 +24,10 @@ export class WbApp extends LitElement {
       :host {
         max-width: 72rem;
         margin: 0 auto;
-        padding: 0.8rem 1rem 2rem;
+        padding: 1rem 1rem 2rem;
       }
       header {
-        margin-bottom: 1rem;
+        margin-bottom: 1.25rem;
         gap: 1rem;
       }
       nav a {

@@ -64,6 +64,9 @@ export const base = css`
     --ok: #15803d;
     --warn: #b45309;
     --bad: #b91c1c;
+    /* between two cards, and between two blocks in a card */
+    --gap-cards: 1.25rem;
+    --gap: 0.8rem;
   }
   * {
     box-sizing: border-box;
@@ -74,14 +77,14 @@ export const base = css`
   }
   h3 {
     font-size: 1rem;
-    margin: 0.9rem 0 0.4rem;
+    margin: 1.2rem 0 0.5rem;
   }
   section,
   form {
     border: 1px solid var(--line);
     border-radius: 6px;
-    padding: 0.8rem 1rem;
-    margin: 0 0 1rem;
+    padding: 1rem 1.2rem;
+    margin: 0 0 var(--gap-cards);
   }
   button,
   input,
@@ -126,13 +129,19 @@ export const base = css`
   label {
     display: block;
     font-size: 0.85rem;
-    margin: 0.5rem 0 0.15rem;
+    margin: 0.6rem 0 0.25rem;
   }
   .row {
     display: flex;
-    gap: 0.5rem;
+    gap: 0.6rem;
     align-items: center;
     flex-wrap: wrap;
+  }
+  .row > h2,
+  .row > h3,
+  .row > p,
+  .row > label {
+    margin: 0;
   }
   .grow {
     flex: 1 1 12rem;
@@ -152,7 +161,7 @@ export const base = css`
   th,
   td {
     text-align: left;
-    padding: 0.25rem 0.5rem;
+    padding: 0.4rem 0.6rem;
     border-bottom: 1px solid var(--line);
     vertical-align: top;
   }
@@ -197,7 +206,7 @@ export const base = css`
     margin: 0.2rem 0;
   }
   ul.plain li {
-    padding: 0.1rem 0;
+    padding: 0.15rem 0;
   }
   details > summary {
     cursor: pointer;
@@ -206,10 +215,24 @@ export const base = css`
   .box {
     border: 1px solid currentColor;
     border-radius: 5px;
-    padding: 0.4rem 0.7rem;
-    margin: 0.4rem 0;
+    padding: 0.7rem 0.9rem;
   }
   a {
     color: var(--accent);
+  }
+  /*
+   * The blocks of a card do not touch: each keeps its distance to what is above it, and so does what follows a block. Nothing has
+   * a distance below, so a view that shows nothing leaves no gap. :where() has no weight: the styles of a view win.
+   */
+  :where(:host, section, form, .box) > :where(.row, .fields, .box, table, fieldset, details, wb-editor),
+  :where(:host, section, form, .box) > :where(.row, .fields, .box, table, fieldset, details, wb-editor) + :where(p, div, ul, button) {
+    margin-top: var(--gap);
+  }
+  /* The padding of the card is the gap at its edges. */
+  :is(section, form, .box) > :first-child {
+    margin-top: 0;
+  }
+  :is(section, form, .box) > :last-child {
+    margin-bottom: 0;
   }
 `;

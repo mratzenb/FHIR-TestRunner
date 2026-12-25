@@ -27,10 +27,13 @@ export class WbRunStart extends LitElement {
         margin: 0;
         font-size: 0.9rem;
       }
+      .fields + label.check {
+        margin-top: var(--gap);
+      }
       .fields {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-        gap: 0.2rem 1rem;
+        gap: 0.4rem 1rem;
       }
       .fields input:not([type='checkbox']),
       .fields select {
@@ -38,8 +41,7 @@ export class WbRunStart extends LitElement {
       }
       div.preview {
         border-top: 1px solid var(--line);
-        margin-top: 0.8rem;
-        padding-top: 0.4rem;
+        margin-top: var(--gap);
       }
       pre {
         margin: 0.3rem 0;

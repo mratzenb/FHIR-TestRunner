@@ -49,13 +49,16 @@ export class WbRunDetail extends LitElement {
       }
       .testscript {
         border-top: 1px solid var(--line);
-        padding: 0.5rem 0;
+        padding: 0.8rem 0;
+      }
+      details.phases {
+        margin-top: 0.5rem;
       }
       .phase {
-        margin: 0.4rem 0 0.6rem 1rem;
+        margin: 0.8rem 0 1rem 1rem;
       }
       .action {
-        margin: 0.25rem 0 0.25rem 1rem;
+        margin: 0.5rem 0 0.5rem 1rem;
         padding-left: 0.5rem;
         border-left: 2px solid var(--line);
       }
@@ -63,14 +66,14 @@ export class WbRunDetail extends LitElement {
         border-left-color: var(--warn);
       }
       .exchange {
-        margin: 0.3rem 0 0.3rem 1rem;
+        margin: 0.6rem 0 0.6rem 1rem;
         border: 1px solid var(--line);
         border-radius: 5px;
-        padding: 0.3rem 0.6rem;
+        padding: 0.3rem 0.8rem;
       }
       pre {
-        margin: 0.3rem 0;
-        padding: 0.4rem 0.6rem;
+        margin: 0.6rem 0;
+        padding: 0.5rem 0.7rem;
         max-height: 24rem;
         overflow: auto;
         white-space: pre-wrap;
