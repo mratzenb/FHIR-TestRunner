@@ -158,7 +158,7 @@ class EndToEndIT {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().texts().getFirst()).contains(
+        assertThat(result.phases().getFirst().texts()).as("one line each, in the order of the actions").containsExactly(
                 "Test 'Mistakes', action 1: variable 'patientId' reads 'created', which is not there yet, it is kept"
                         + " by Test 'Mistakes', action 4",
                 "Test 'Mistakes', action 2: Operator greaterThan cannot be used with contentType (allowed: contains,"
@@ -388,7 +388,7 @@ class EndToEndIT {
         // an undeclared profile id fails every run, so it is reported before anything is sent
         TestScriptResult profile = script(run, "TestScript-testscript-validateProfile.json");
         assertThat(profile.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(profile.phases().getFirst().texts().getFirst())
+        assertThat(profile.phases().getFirst().texts())
                 .contains("Test 'CheckProfileSupportFalseWarningFalse', action 1: validateProfileId 'test1234' is not"
                         + " declared in TestScript.profile (declared: [at-core-patient-profile])");
 

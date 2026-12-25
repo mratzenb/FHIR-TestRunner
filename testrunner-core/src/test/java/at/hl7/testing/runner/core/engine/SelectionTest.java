@@ -99,8 +99,7 @@ class SelectionTest extends EngineTestBase {
         PhaseResult load = harness.select(null, List.of("read")).runOne().phases().getFirst();
 
         assertThat(load.kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(load.texts().getFirst()).as("named once, though read twice").isEqualTo("TestScript is not valid:"
-                + " Test 'read', action 1: targetId 'created', which is kept by Test 'create', action 1, a test that is"
+        assertThat(load.texts()).as("named once, though read twice").containsExactly("Test 'read', action 1: targetId 'created', which is kept by Test 'create', action 1, a test that is"
                 + " not selected (testrunner.select.tests); select that test too");
         assertThat(server.requests()).isEmpty();
     }
