@@ -1,6 +1,6 @@
 # ADR-0033: FHIR version in the workbench – chosen and shown, a TestScript encoder per version, no round trip through the model
 
-**Status: proposed** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+**Status: accepted**, implemented 2026-12 (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
 [ADR-0005](0005-fhir-version-mapping.md).
 
 ## Context

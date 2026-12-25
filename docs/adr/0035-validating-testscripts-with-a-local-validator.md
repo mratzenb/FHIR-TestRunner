@@ -1,6 +1,6 @@
 # ADR-0035: Validating TestScripts against a local validator – managed or attached, by version, never a silent pass
 
-**Status: proposed; attach mode (P0) and the validators of the workbench (P2) implemented 2026-12** (2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
+**Status: accepted**, implemented 2026-12 (written 2026-12-05, revised 2026-12-07). Part of the [workbench vision](0028-workbench-vision-and-scope.md). Extends
 [ADR-0006](0006-validator-cli.md) and [ADR-0011](0011-validator-server-mode.md); works with the IGs of
 [ADR-0036](0036-implementation-guides-and-profiles-in-the-workbench.md).
 
