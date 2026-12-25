@@ -6,6 +6,7 @@ import { Compartment, EditorState, StateEffect, StateField, type Extension, type
 import { Decoration, EditorView, keymap, lineNumbers, type DecorationSet } from '@codemirror/view';
 import { LitElement, css, html, type PropertyValues } from 'lit';
 import type { LineMarker } from '../lib/validation';
+import { colours } from './common';
 import { highlighting } from './highlight';
 
 /** A line to mark – where a validator placed an issue; `active` is the one the author asked to see. */
@@ -46,6 +47,7 @@ const markerField = StateField.define<DecorationSet>({
  */
 export class WbEditor extends LitElement {
   static styles = css`
+    ${colours}
     :host {
       display: block;
     }
@@ -59,8 +61,17 @@ export class WbEditor extends LitElement {
       background: Canvas;
       color: CanvasText;
     }
+    /* CodeMirror's own colours for these are for a light page only */
+    .host .cm-editor .cm-gutters {
+      background: light-dark(#f5f5f5, #1f1f1f);
+      color: light-dark(#6c6c6c, #a3a3a3);
+      border-right-color: light-dark(#dddddd, #3a3a3a);
+    }
+    .host .cm-editor .cm-content {
+      caret-color: CanvasText;
+    }
     .cm-editor.cm-focused {
-      outline: 2px solid color-mix(in srgb, #2563eb 60%, transparent);
+      outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
     }
     .cm-scroller {
       overflow: auto;
@@ -69,16 +80,16 @@ export class WbEditor extends LitElement {
     }
     .cm-line.wb-mark-fatal,
     .cm-line.wb-mark-error {
-      background: color-mix(in srgb, #b91c1c 18%, transparent);
+      background: color-mix(in srgb, var(--bad) 18%, transparent);
     }
     .cm-line.wb-mark-warning {
-      background: color-mix(in srgb, #b45309 18%, transparent);
+      background: color-mix(in srgb, var(--warn) 18%, transparent);
     }
     .cm-line.wb-mark-information {
-      background: color-mix(in srgb, #2563eb 12%, transparent);
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
     }
     .cm-line.wb-mark-active {
-      outline: 2px solid color-mix(in srgb, #b91c1c 70%, transparent);
+      outline: 2px solid color-mix(in srgb, var(--bad) 70%, transparent);
       outline-offset: -2px;
     }
   `;
