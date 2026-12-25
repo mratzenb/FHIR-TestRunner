@@ -44,17 +44,16 @@ folder prefix. From a failed assertion, `REQ-nnnn` leads to the exact bytes exch
 
 ## Communication log (`core.http.CommunicationLog`, one per TestScript execution)
 
-Writes every exchange as exchanged (all headers, repeated headers on separate lines, a text body decoded with its
-charset, a binary body into `<kind>.body.<ext>` – `CommunicationLog.binaryFile`, extension from the media subtype,
-`+json` etc. stripped, `octet-stream` ⇒ `bin`), except the
-values of `reporting.redact-headers` (`ReportingConfig.DEFAULT_REDACT_HEADERS`: Authorization, Proxy-Authorization,
-Cookie, Set-Cookie; case-insensitive; `[]` = none): `CommunicationLog.redacting(names)` masks them as `***`, keeping an
-auth scheme (`Bearer ***`, `CommunicationLog.mask`), in files and wire logger alike; `ExecutionFactory.create` applies it.
-Bodies/URLs are not masked. OAuth2 token requests (`http.AccessTokens`) bypass `FhirHttpClient`, so they are neither
-in `communication/` nor counted as `REQ-` ids (they carry the client secret). Write problems are logged as warnings and never fail a test. Also logged at DEBUG to
-`at.hl7.testing.runner.communication` (route anywhere via logging config). `reporting.communication-log=false`
-switches the files off; ids stay. Headers keep their order (never `Map.copyOf` for something that is written: its order is
-  random per JVM).
+Writes every exchange as exchanged (all headers, repeated headers on separate lines, a text body decoded with its charset, a
+binary body into `<kind>.body.<ext>` – `CommunicationLog.binaryFile`, extension from the media subtype, `+json` etc.
+stripped, `octet-stream` ⇒ `bin`), except the values of `reporting.redact-headers` (`ReportingConfig.DEFAULT_REDACT_HEADERS`:
+Authorization, Proxy-Authorization, Cookie, Set-Cookie; case-insensitive; `[]` = none): `CommunicationLog.redacting(names)`
+masks them as `***`, keeping an auth scheme (`Bearer ***`, `CommunicationLog.mask`), in files and wire logger alike;
+`ExecutionFactory.create` applies it. Bodies/URLs are not masked. OAuth2 token requests (`http.AccessTokens`) bypass
+`FhirHttpClient`, so they are neither in `communication/` nor counted as `REQ-` ids (they carry the client secret). Write
+problems are logged as warnings and never fail a test. Also logged at DEBUG to `at.hl7.testing.runner.communication` (route
+anywhere via logging config). `reporting.communication-log=false` switches the files off; ids stay. Headers keep their order
+(never `Map.copyOf` for something that is written: its order is random per JVM).
 
 ## Reports (`core.report`)
 
@@ -67,13 +66,14 @@ switches the files off; ids stay. Headers keep their order (never `Map.copyOf` f
   its request id), `TestReportWriter` `testreport` (a FHIR TestReport per TestScript in `testreports/`, in the
   TestScript's version; returns the folder), `HtmlReportWriter` `html` (`report.html`, see below). Defaults:
   `TestRunners.defaultReportWriters(FhirVersionRegistry)`; the app's `application.yml` selects all five.
-* **HTML report** (`HtmlReportWriter`, plain Java, `ReportingConfig.HTML`): run header + counts, overview table,
-  one `<section>` per TestScript (`<details open>` unless PASS; CSS-only checkbox "only what did not pass"), each phase
-  with its own messages (those of an action are shown next to the action) and an action table. Request ids link to
-  `communication/<NN>_…/<REQ-id>_…/` and its `request.http`/`response.http`/`error.txt` (`RunExchanges.of(run
-  folder).folders()`, also used by `TestReportWriter`; `RunExchanges.find("REQ-0007")` gives the exchange – `request()`, `response()`,
-  `error()`, `bodyFiles()` – for a tool, public API; relative, `href()` percent-encodes); no folder ⇒ plain text. Security:
-  `escape()` on every text (also `'`; `ReportText.printable`: characters XML/HTML do not allow ⇒ U+FFFD, used by the JUnit writer too), CSP `default-src 'none'; style-src 'unsafe-inline'`,
+* **HTML report** (`HtmlReportWriter`, plain Java, `ReportingConfig.HTML`): run header + counts, overview table, one
+  `<section>` per TestScript (`<details open>` unless PASS; CSS-only checkbox "only what did not pass"), each phase with its
+  own messages (those of an action are shown next to the action) and an action table. Request ids link to
+  `communication/<NN>_…/<REQ-id>_…/` and its `request.http`/`response.http`/`error.txt`
+  (`RunExchanges.of(run folder).folders()`, also used by `TestReportWriter`; `RunExchanges.find("REQ-0007")` gives the
+  exchange – `request()`, `response()`, `error()`, `bodyFiles()` – for a tool, public API; relative, `href()`
+  percent-encodes); no folder ⇒ plain text. Security: `escape()` on every text (also `'`; `ReportText.printable`: characters
+  XML/HTML do not allow ⇒ U+FFFD, used by the JUnit writer too), CSP `default-src 'none'; style-src 'unsafe-inline'`,
   `TestScript.url` never a link. Tests: `HtmlReportWriterTest` (hostile text, links exist), `RunFolderTest`.
 * **TestReport**: the core maps a `TestScriptResult` to `spi.TestReportContent` (result pass/pending/fail, score = %
   tests passed, action `warning` for passed-with-warning, `detail` = communication folder of the request, phase
@@ -86,11 +86,11 @@ switches the files off; ids stay. Headers keep their order (never `Map.copyOf` f
 * **New format**: implement `ReportWriter` (`format()` name, `write(RunResult, Path runDirectory)` returns the
   file); register it (Spring: a `@Bean`; library: pass it to the `TestRunner` constructor); select it in
   `reporting.formats`. Unknown formats are a configuration problem.
-* Listeners: implement `RunListener` – each method gets a `RunInfo` (values only) – (`runStarted`; `testScriptStarted(…, TestScriptStarted)`,
-  `actionFinished(…, ActionFinished(index, phase, phaseName, action))` and `testScriptFinished` – on the thread of the TestScript,
-  so possibly concurrent, in order for one; `testScriptFinished` also for a TestScript that was not started, `testScriptStarted`
-  not; `runFinished` – exactly once per started run, also after an exception or on Ctrl-C). A listener that throws is logged and
-  ignored. `RunEventsTest`.
+* Listeners: implement `RunListener` – each method gets a `RunInfo` (values only) – (`runStarted`;
+  `testScriptStarted(…, TestScriptStarted)`, `actionFinished(…, ActionFinished(index, phase, phaseName, action))` and
+  `testScriptFinished` – on the thread of the TestScript, so possibly concurrent, in order for one; `testScriptFinished` also
+  for a TestScript that was not started, `testScriptStarted` not; `runFinished` – exactly once per started run, also after an
+  exception or on Ctrl-C). A listener that throws is logged and ignored. `RunEventsTest`.
 * Reports are written once per started run, whatever ends it (`TestRunner.publish`, ADR-0013); unfinished TestScripts
   appear as `error` "Did not end: …" or `skip` "Not started: …".
 
@@ -100,5 +100,7 @@ Tests: `CommunicationLogTest`, `RunFolderTest` (`communicationLogHasOneFolderPer
 (content mapping), `R4SupportTest`/`R5SupportTest.writesAValid…TestReport…` (HAPI parses it back),
 `EndToEndIT.communicationLogsAndReportsAreWrittenPerRun`, `EndToEndIT.writesAFhirTestReportPerTestScriptInItsVersion`.
 
-The workbench's explorer writes the same communication log per session (`<workspace>/.workbench/explore/session_<time>/communication/explore/REQ-…`, through the
-same `FhirHttpClient` and `CommunicationLog`; `HttpHeaders.redacted` is the one place that masks, also for what the API returns) – skill `testrunner-workbench`.
+The workbench's explorer writes the same communication log per session
+(`<workspace>/.workbench/explore/session_<time>/communication/explore/REQ-…`, through the same `FhirHttpClient` and
+`CommunicationLog`; `HttpHeaders.redacted` is the one place that masks, also for what the API returns) – skill
+`testrunner-workbench`.

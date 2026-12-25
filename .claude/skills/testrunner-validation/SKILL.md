@@ -5,6 +5,10 @@ description: Profile validation in the FHIR TestScript Runner (TestRunnerOnJava)
 
 # Profile validation (ADR-0006, ADR-0011, `docs/validation.md`)
 
+Read when the task needs it:
+[where the IGs come from, the package cache and parallel validators](references/package-cache.md) ·
+[attach mode and the validators of the workbench](references/attach-mode.md).
+
 `assert.validateProfileId` and (if `validation.validate-test-scripts`, default true) the check of every TestScript
 against its FHIR version go through the port `core.spi.ProfileValidator` (`isEnabled`, `description`,
 `configurationProblems` – settings that block every run, added to the run's problems ⇒ exit 2; the adapters report
@@ -16,10 +20,10 @@ Implementations must be thread-safe.
 
 ## Rule zero: never a silent pass
 
-`validate` throws `ValidatorUnavailableException` when nothing was validated; the engine records `error`. Disabled
-validation turns `validateProfileId` into `pass` **with a warning** (`AssertionEvaluator.ValidationSkipped`, an
-internal exception). An undeclared profile id is an `error` even then – it is checked before `isEnabled()`. Every path either reads an OperationOutcome
-the validator really returned, or ends in an error. Keep it that way.
+`validate` throws `ValidatorUnavailableException` when nothing was validated; the engine records `error`. Disabled validation
+turns `validateProfileId` into `pass` **with a warning** (`AssertionEvaluator.ValidationSkipped`, an internal exception). An
+undeclared profile id is an `error` even then – it is checked before `isEnabled()`. Every path either reads an
+OperationOutcome the validator really returned, or ends in an error. Keep it that way.
 
 | PoC silent-pass path | Here |
 |---|---|
@@ -40,17 +44,6 @@ the validator really returned, or ends in an error. Keep it that way.
   URL, never by package/version, so the suite (≈ one IG) supplies the definitions. `igs` needs a pinned
   `fhir-version` (`RunConfiguration.problems()`); the former `testrunner.validation.igs` makes the start fail
   (`TestRunnerAutoConfiguration`) instead of being silently ignored.
-* What an `igs` entry needs locally: a package id with version is taken from `~/.fhir/packages` or downloaded once
-  from packages.fhir.org (with dependencies); `#dev` (local IG Publisher build), folders and files must exist
-  locally. The package must define **the canonical URL the TestScript uses** – the published
-  `hl7.at.fhir.core.r4#2.0.0` uses `http://hl7.at/fhir/HL7ATCoreProfiles/4.0.1/...`, the AT Core TestScripts
-  `https://fhir.hl7.at/core/r4/...` (2.1.0, so far only `Profiles/` or `#dev`); a mismatch is an `error`.
-* A suite with `package-id` (`source.PackageSuites`) gets `igs` = the package, its non-core dependencies, then the
-  configured `igs`, and the package's FHIR version; its profiles folder does not exist (skipped as `-ig`). With
-  validation on, the runner resolves the dependencies transitively into `~/.fhir/packages` first (verified against
-  the registry's SHA-1, ADR-0018) and passes them with the version found (`7.4.x` → `7.4.2`, a missing `dev` →
-  `current`), so the validator loads them from the cache; `#current` packages are the CI build the validator would
-  pick too.
 * `OperationOutcomeReader` parses the result; errors make it invalid, warnings are logged at DEBUG. No issue at all (the
   validator writes "All OK" when it found nothing) or an issue without a known severity ⇒ `ValidatorUnavailableException`.
 * `ValidatorArguments.problems` (jar missing, java not executable) – also reported at start-up by `ValidatorCheck`.
@@ -63,29 +56,13 @@ Nothing shared, so a validator problem only hits that validation. It is also the
 The error message keeps the last 15 output lines plus the exception lines before them
 (`ValidatorCliProfileValidator.tail`), because a stack trace pushes its own message out of a plain tail.
 
-## The package cache and parallel validators (`PackageCacheGate`, `EngineKey`)
+## The package cache, in short
 
-The one thing the validators share is `~/.fhir/packages`, and the validator's cache locking does not hold across
-processes: on an **empty** cache, validators that start together and install the same package fail each other
-(`NoSuchFileException: …lock -> …lock-deletion`, exit 1, `error` "produced no result" – the real cause sits above the
-last 15 lines, hence `tail`'s exception lines). So:
+Validators share `~/.fhir/packages`, and its locking does not hold across processes. So the first validation per `EngineKey`
+(FHIR version, profiles folder, IGs) runs alone (`PackageCacheGate`). Do not "fix" a red run by retrying validations or by a
+cache folder per validation: [why, and how to verify](references/package-cache.md).
 
-* The first validation per `EngineKey` (FHIR version × normalized profiles folder × igs) runs alone: process mode gates
-  the whole validation, server mode gates `ValidatorServer.validate` (start + first validation). Others of the key wait
-  for it, then run in parallel; a warm key never waits.
-* First validations of **different** keys are serialized too (they share core/terminology packages): one validator
-  start per additional key, once per run.
-* A key is warm once its first validation **returned** (valid or not); if it threw, the key stays cold and the next
-  one runs alone again. A failure therefore never lets the rest race on a half-filled cache (cost: a hanging validator
-  serializes the timeouts).
-* `ValidatorServerProfileValidator` creates one gate and gives it to its `ValidatorCliProfileValidator` fallback; every
-  validator instance has its own gate (tests: `new PackageCacheGate()`, `isWarm(EngineKey)`).
-* Does not cover separate runner/validator/IG Publisher processes: validate once first. Do not "fix" a red run by
-  retrying validations or by a cache folder per validation (rejected, ADR-0006 update 2026-11).
-* Verify with the real validator and an empty cache: `TESTRUNNER_VALIDATION_JVMARGUMENTS=-Duser.home=/tmp/fhir-home`
-  in front of the `RealValidatorIT` command (see `testrunner-build-and-run`).
-
-## Server mode (default since 2026-10, `ValidatorServerProfileValidator` + `ValidatorServer`)
+## Server mode (default, `ValidatorServerProfileValidator` + `ValidatorServer`)
 
 * `java -jar validator_cli.jar server <port> <engine args>`; `POST /validateResource[?profile=..]` per validation,
   `POST /stop` to end. One server per **(FHIR version, profiles folder, igs)** – in practice per suite and version –
@@ -110,25 +87,11 @@ last 15 lines, hence `tail`'s exception lines). So:
 * Switch off without rebuild: `--testrunner.validation.mode=process`; tests that need process mode set it
   (`EndToEndIT.negativeControlFailsBecauseValidationRuns`).
 
-## Attach mode (`mode: attach`, `ValidatorAttachedProfileValidator`, ADR-0035)
+## Attach mode (`mode: attach`, `ValidatorAttachedProfileValidator`), in short
 
-A validator server that **somebody else started** (`validator_cli.jar server <port> -version … -ig …`): same protocol as the
-managed server (`ValidatorHttp`: `POST /validateResource[?profile=]`), but it is **never started, stopped or restarted**, no jar,
-no process, no fallback. A running server cannot be asked what it has, so `testrunner.validation.attach` (`AttachConfig`)
-declares it: `url`, `fhir-version` (R4…), `igs` (as in `suites[n].igs`), `allow-remote` (default false: only a loopback host).
-
-* `validate` refuses by throwing `ValidatorUnavailableException` (⇒ `error`, "Not validated: …") **before** sending: a request of
-  another FHIR version (`… is for FHIR R4, there is no validator for FHIR R5`), or a suite IG the declaration lacks (`… does not
-  declare the IG x`; the suite's profiles folder counts, if it is a folder, by absolute path; IGs compare as package ids as written,
-  folders and files as absolute normalised paths; a superset is fine; for a package suite every resolved dependency has to be
-  declared). Never against fewer definitions than the suite has, never a pass.
-* A server that is gone / does not answer within `validation.timeout` / answers HTTP 500 (unknown profile) ⇒ `error` naming the URL;
-  the server is not touched; closing the validator only closes its HTTP client.
-* `configurationProblems()` (the run does not start, exit 2) and `ProfileValidators.problems` name `testrunner.validation.attach.url`
-  (missing, not http(s), another machine without `allow-remote`, nothing answers within 2 s) and `attach.fhir-version`.
-* Tests: `ValidatorAttachedProfileValidatorTest` against `FakeValidatorServer` (testrunner-test-support: the fake as a separate
-  process on a free port, `url()`, `validations()`, `isRunning()`); `EndToEndIT.negativeControlFailsWithAnAttachedValidator` (profiles
-  folder declared ⇒ FAIL as it must), `…IsNotValidatedNeverAPass` (not declared ⇒ ERROR), `…StopsTheRunBeforeItStarts`.
+A server somebody else started: never started, stopped or restarted here, no fallback. It cannot be asked what it has, so
+`AttachConfig` declares it, and `validate` refuses a request the declaration does not cover:
+[details](references/attach-mode.md).
 
 ## The negative control
 
@@ -137,14 +100,6 @@ declares it: `url`, `fhir-version` (R4…), `igs` (as in `suites[n].igs`), `allo
 security numbers (`Patient.identifier:socialSecurityNumber: max allowed = 1, but found 2` against AT Core Patient
 2.1.0). The PoC's original control (missing name/gender) passed silently because 2.1.0 dropped those cardinalities.
 `EndToEndIT.negativeControlFailsBecauseValidationRuns` and `RealValidatorIT` guard it.
-
-## In the workbench (ADR-0035, P2)
-`workbench.validate.Validators` routes a validation by FHIR version and the suite's IGs through the core's `ProfileValidator` (attached profiles of the workspace first, then the managed
-one from `workbench.validation.*`); the adapter's own refusal is the reason shown, so *not validated* never means "validated against fewer definitions". The request is a run's
-(`ValidationRequest` with the IGs as `name#resolvedVersion` and the suite's `Profiles/`); a profile no suite IG defines is *not validated* without calling the validator. `ValidationResult.Issue` has
-`line`/`col` (from `operationoutcome-issue-line/-col`, `OperationOutcomeReaderTest`). The **negative control** of a workbench validator is `POST /validators/{id}/check`: valid for a TestScript with
-`url`/`name`/`status`, invalid without `name`/`status` – a validator that is valid for both is *not ready*. Only `ProfileValidators` and `ValidatorAttachedProfileValidator` may be used by the services
-(`ValidatorBackends`; architecture rule). Skill `testrunner-workbench` › Authoring.
 
 ## Tests
 
