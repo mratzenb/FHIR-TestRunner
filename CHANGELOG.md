@@ -239,6 +239,8 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Fixed
 
+* **A package registry that cannot be reached was reported as `cannot be read: null`**, e.g. without a network. The message says now
+  `no connection to packages.fhir.org`.
 * **Workbench: red, green, orange and the links could hardly be read on a dark page.** They have a brighter colour there now,
   and the line numbers and the cursor of the editor follow the page too.
 * **Workbench: *Check* said twice by which IG a profile is defined.** It is said once now.

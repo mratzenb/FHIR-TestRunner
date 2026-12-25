@@ -13,6 +13,7 @@ import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.ConnectException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -577,6 +578,9 @@ public final class PackageResolver implements AutoCloseable {
                     throw new IOException("HTTP " + response.statusCode());
                 }
                 return new StallLimitedStream(response.body(), http.requestTimeout());
+            } catch (ConnectException e) {
+                // without a message, both for a host that is not known (no network) and for a port nobody listens on
+                throw new IOException("no connection to " + url.getHost(), e);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new IOException("Interrupted", e);
