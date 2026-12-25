@@ -236,8 +236,8 @@ final class FixtureManager {
                 log.info("Creating fixture '{}' ({}/{}){}", fixtureId, fixture.resourceType(), originalId, on);
                 Exchange exchange = server.http().send(new FhirRequest(HttpMethod.POST,
                         URI.create(server.base() + "/" + fixture.resourceType()),
-                        HttpHeaders.of(Map.of("Content-Type", List.of(body.format().fhirMimeType()),
-                                "Accept", List.of(body.format().fhirMimeType()))),
+                        HttpHeaders.empty().with("Accept", body.format().fhirMimeType())
+                                .with("Content-Type", body.format().fhirMimeType()),
                         body));
                 String serverId = createdId(exchange, "Fixture '" + fixtureId + "'" + on);
                 state.fixtureCreated(fixture.created(body, serverId, exchange.requestId()),

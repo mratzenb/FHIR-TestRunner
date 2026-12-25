@@ -5,8 +5,11 @@ import jakarta.annotation.Nullable;
 
 import java.net.URI;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 
 /**
@@ -22,7 +25,7 @@ public record FhirServerConfig(@Nullable URI baseUrl, @Nonnull Map<String, Strin
 
     public FhirServerConfig(@Nullable URI baseUrl, @Nullable Map<String, String> headers,
                             @Nullable OAuth2Config oauth2) {
-        headers = headers == null ? Map.of() : Map.copyOf(headers);
+        headers = headers == null ? Map.of() : inOrder(headers);
         this.baseUrl = baseUrl;
         this.headers = headers;
         this.oauth2 = oauth2;
@@ -61,5 +64,12 @@ public record FhirServerConfig(@Nullable URI baseUrl, @Nonnull Map<String, Strin
         }
         String value = baseUrl.toString();
         return Optional.of(value.endsWith("/") ? value.substring(0, value.length() - 1) : value);
+    }
+
+    /** Immutable and in the order given, unlike {@link Map#copyOf}, whose order changes with every start of the JVM. */
+    private static Map<String, String> inOrder(Map<String, String> headers) {
+        Map<String, String> copy = new LinkedHashMap<>();
+        headers.forEach((name, value) -> copy.put(Objects.requireNonNull(name), Objects.requireNonNull(value)));
+        return Collections.unmodifiableMap(copy);
     }
 }

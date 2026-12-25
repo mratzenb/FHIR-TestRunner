@@ -6,7 +6,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -28,7 +30,7 @@ public record RunResult(@Nonnull String runId, @Nonnull Path runDirectory, @Nonn
 
     public RunResult {
         testScripts = testScripts.stream().sorted(Comparator.comparingInt(TestScriptResult::index)).toList();
-        reportFiles = Map.copyOf(reportFiles);
+        reportFiles = Collections.unmodifiableMap(new LinkedHashMap<>(reportFiles)); // in the order they were written
     }
 
     @Nonnull

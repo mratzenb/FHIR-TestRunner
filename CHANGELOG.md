@@ -217,6 +217,9 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Headers were written in another order in every run.** `request.http`, `response.http`, `effective-config.yml` and the server
+  profiles in `workbench.yml` keep the order now, so that the files of two runs can be compared with `diff`. The same holds
+  for the list of reports at the end of the log.
 * **Request headers of a TestScript are sent as written.** `requestHeader` `accept: text/plain` replaces the `Accept` of the
   operation (both were sent, because the names were compared with their case), and a repeated `requestHeader` is sent with each
   of its values (only the last one was). A header the HTTP client sets itself, e.g. `Host` – of a TestScript or of

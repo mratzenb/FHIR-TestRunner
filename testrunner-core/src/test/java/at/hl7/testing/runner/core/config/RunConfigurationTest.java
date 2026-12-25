@@ -8,6 +8,7 @@ import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -89,6 +90,16 @@ class RunConfigurationTest {
                 .anyMatch(p -> p.contains("LOUD"))
                 .as("the validator reports its own configuration problems").noneMatch(p -> p.contains("validator-jar"));
         assertThat(config.unknownFormats(Set.of("junit", "json"))).singleElement().asString().contains("'pdf'");
+    }
+
+    /** The order of the configuration file is the order in request.http. */
+    @Test
+    void theHeadersOfAServerKeepTheirOrder() {
+        Map<String, String> headers = new LinkedHashMap<>();
+        List.of("X-Tenant", "Accept-Language", "X-Api-Key", "Authorization", "Cache-Control", "X-A", "Cookie", "B")
+                .forEach(name -> headers.put(name, "v"));
+
+        assertThat(new FhirServerConfig(null, headers, null).headers().keySet()).containsExactlyElementsOf(headers.keySet());
     }
 
     @Test

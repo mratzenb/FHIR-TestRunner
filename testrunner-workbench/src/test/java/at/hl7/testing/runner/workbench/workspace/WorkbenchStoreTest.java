@@ -49,6 +49,29 @@ class WorkbenchStoreTest {
                         "name: example-r4", "path: suites/r4");
     }
 
+    /** The file is meant to be committed: a change of something else must not move the headers. */
+    @Test
+    void theHeadersOfAServerKeepTheirOrder() throws IOException {
+        Workspace workspace = new Workspace(folder);
+        Files.createDirectories(workspace.folder());
+        Files.writeString(workspace.file(), """
+                servers:
+                  - id: one
+                    name: One
+                    baseUrl: http://localhost:8080/fhir
+                    headers: {X-Tenant: a, Accept-Language: b, X-Api-Key: c, Prefer: d, Cache-Control: e, X-A: f, B: g}
+                """);
+        WorkbenchStore store = new WorkbenchStore(workspace);
+
+        store.update(d -> {
+            d.set(Section.SERVERS, d.list(Section.SERVERS).stream().map(server -> server.withId("two")).toList());
+            return null;
+        });
+
+        assertThat(Files.readString(workspace.file())).containsSubsequence("id: two", "X-Tenant:", "Accept-Language:",
+                "X-Api-Key:", "Prefer:", "Cache-Control:", "X-A:", "B:");
+    }
+
     @Test
     void aSectionTheWorkbenchDoesNotKnowIsKept() throws IOException {
         Workspace workspace = new Workspace(folder);
