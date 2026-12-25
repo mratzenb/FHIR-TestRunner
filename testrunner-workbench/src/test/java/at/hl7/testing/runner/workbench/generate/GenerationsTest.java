@@ -32,6 +32,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -167,12 +169,9 @@ class GenerationsTest {
     @Test
     void theEventsAreTheProgressOfTheGenerationAndAClientThatReconnectsGetsWhatItMissed() throws Exception {
         GenerationView started = generations.start(fake(Map.of()));
-        await(started.id());
-        List<GenerationEvent> all = new CopyOnWriteArrayList<>();
-        List<GenerationEvent> missed = new CopyOnWriteArrayList<>();
 
-        generations.subscribe(started.id(), 0, all::add).close();
-        generations.subscribe(started.id(), 2, missed::add).close();
+        List<GenerationEvent> all = follow(started.id(), 0);
+        List<GenerationEvent> missed = follow(started.id(), 2);
 
         assertThat(all).extracting(GenerationEvent::type).startsWith("generation-started").endsWith("generation-finished");
         assertThat(all).extracting(GenerationEvent::sequence).isSorted().first().isEqualTo(1L);
@@ -183,16 +182,26 @@ class GenerationsTest {
     @Test
     void anEventIsDeliveredToASubscriberWhileTheGenerationRuns() throws Exception {
         GenerationView started = generations.start(fake(Map.of("delayMillis", "150")));
+
+        List<GenerationEvent> events = follow(started.id(), 0);
+
+        assertThat(events).extracting(GenerationEvent::type).contains("generation-progress").endsWith("generation-finished");
+    }
+
+    /** Follows a generation to its last event; the events after {@code afterSequence}, in order. */
+    @SuppressWarnings("try")
+    private List<GenerationEvent> follow(String id, long afterSequence) throws Exception {
         List<GenerationEvent> events = new CopyOnWriteArrayList<>();
-
-        AutoCloseable subscription = generations.subscribe(started.id(), 0, events::add);
-        try {
-            awaitUntil(() -> events.stream().anyMatch(e -> e.type().equals("generation-finished")));
-        } finally {
-            subscription.close();
+        CountDownLatch last = new CountDownLatch(1);
+        try (AutoCloseable subscription = generations.subscribe(id, afterSequence, event -> {
+            events.add(event);
+            if (event.endsStream()) {
+                last.countDown();
+            }
+        })) {
+            assertThat(last.await(30, TimeUnit.SECONDS)).as("the generation ends").isTrue();
         }
-
-        assertThat(events).extracting(GenerationEvent::type).contains("generation-progress");
+        return events;
     }
 
     // ---- the request

@@ -222,6 +222,8 @@ documents; [next steps](docs/wiki/next-steps.md) has the plan behind them.
 
 ### Fixed
 
+* **Workbench: a slow browser could hold a generation back.** Its events were sent on the thread of the generator; now they are
+  handed over, as for a run. The events of a run no longer have the field `last`, which the API description did not name.
 * **Workbench: one draft that cannot be read hid all drafts.** `GET /api/v1/drafts` answered 500 if a single `draft.json` was
   broken. That draft is in the list now with the reason (`DraftSummary.problem`), in every suite because its own is not known, and
   can be deleted. The files of a draft are written atomically, and a change writes the new text before it deletes the old.

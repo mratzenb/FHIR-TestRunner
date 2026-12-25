@@ -17,6 +17,7 @@ import at.hl7.testing.runner.core.report.TestScriptResult;
 import at.hl7.testing.runner.core.report.TestScriptStarted;
 import at.hl7.testing.runner.core.spi.FhirVersionRegistry;
 import at.hl7.testing.runner.workbench.WorkbenchConfig;
+import at.hl7.testing.runner.workbench.common.EventStream;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.explore.RawExchange;
 import at.hl7.testing.runner.workbench.ig.IgEntries;
@@ -47,7 +48,6 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
@@ -98,12 +98,7 @@ public final class Runs implements AutoCloseable {
         thread.setDaemon(true);
         return thread;
     });
-    // events are handed to the subscribers by one thread, in order, so that a slow client never holds a TestScript back
-    private final ExecutorService dispatcher = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "workbench-run-events");
-        thread.setDaemon(true);
-        return thread;
-    });
+    private final EventStream.Dispatcher dispatcher = new EventStream.Dispatcher("workbench-run-events");
 
     /**
      * @param listeners  told about every run besides the workbench's own, e.g. the one that writes {@code testrunner.log}
@@ -367,7 +362,7 @@ public final class Runs implements AutoCloseable {
             throw WorkbenchException.notFound("event stream of the run (only the runs of this session keep their events; the"
                     + " folder is the record)", id);
         }
-        return run.subscribe(afterSequence, listener);
+        return run.events.subscribe(afterSequence, listener);
     }
 
     private Active inMemory(String id) {
@@ -447,7 +442,7 @@ public final class Runs implements AutoCloseable {
             }
         }
         executor.shutdownNow();
-        dispatcher.shutdownNow();
+        dispatcher.close();
     }
 
     // ---- one run
@@ -462,8 +457,7 @@ public final class Runs implements AutoCloseable {
         final RunControl control = new RunControl();
         final CompletableFuture<String> started = new CompletableFuture<>();
         final RunListener listener = new EventListener();
-        final List<RunEvent> events = new ArrayList<>();
-        final List<Subscription> subscriptions = new ArrayList<>();
+        final EventStream<RunEvent> events = new EventStream<>(dispatcher);
         final List<TestScriptView> testScripts = new ArrayList<>();
         volatile String id;
         volatile Instant startedAt = Instant.EPOCH;
@@ -551,65 +545,14 @@ public final class Runs implements AutoCloseable {
 
         // ---- events
 
-        /** Adds an event and wakes the dispatcher; call with the lock held. */
+        /** Adds an event; call with the lock held, so that the counters are those of the event. */
         private void emit(String type, String message, @Nullable Integer index, @Nullable String suite,
                           @Nullable String testScript, @Nullable String phase, @Nullable String phaseName,
                           @Nullable String kind, @Nullable String description, @Nullable String outcome,
                           @Nullable String requestId, @Nullable Boolean warning) {
-            RunEvent event = new RunEvent(events.size() + 1L, type, id == null ? "" : id, clock.instant().toString(), message,
+            events.emit(sequence -> new RunEvent(sequence, type, id == null ? "" : id, clock.instant().toString(), message,
                     RunViews.counts(testScripts), index, suite, testScript, phase, phaseName, kind, description, outcome,
-                    requestId, warning);
-            events.add(event);
-            try {
-                dispatcher.execute(this::deliver);
-            } catch (RejectedExecutionException e) {
-                // the workbench is closing
-            }
-        }
-
-        @Nonnull
-        AutoCloseable subscribe(long afterSequence, Consumer<RunEvent> consumer) {
-            Subscription subscription;
-            synchronized (this) {
-                int next = (int) Math.min(events.size(), Math.max(0, afterSequence));
-                subscription = new Subscription(consumer, next);
-                subscriptions.add(subscription);
-            }
-            try {
-                dispatcher.execute(this::deliver);
-            } catch (RejectedExecutionException e) {
-                subscription.closed = true;
-            }
-            return () -> {
-                synchronized (this) {
-                    subscription.closed = true;
-                    subscriptions.remove(subscription);
-                }
-            };
-        }
-
-        /** Hands every subscriber what it has not had, in order; runs on the dispatcher's thread only. */
-        void deliver() {
-            List<Subscription> current;
-            synchronized (this) {
-                current = List.copyOf(subscriptions);
-            }
-            for (Subscription subscription : current) {
-                while (!subscription.closed) {
-                    RunEvent next;
-                    synchronized (this) {
-                        if (subscription.next >= events.size()) {
-                            break;
-                        }
-                        next = events.get(subscription.next++);
-                    }
-                    try {
-                        subscription.consumer.accept(next);
-                    } catch (RuntimeException e) {
-                        subscription.closed = true;
-                    }
-                }
-            }
+                    requestId, warning));
         }
 
         private final class EventListener implements RunListener {
@@ -686,18 +629,6 @@ public final class Runs implements AutoCloseable {
                     log.warn("The effective configuration of {} could not be written: {}", folder, e.toString());
                 }
             }
-        }
-    }
-
-    private static final class Subscription {
-
-        final Consumer<RunEvent> consumer;
-        int next;
-        volatile boolean closed;
-
-        Subscription(Consumer<RunEvent> consumer, int next) {
-            this.consumer = consumer;
-            this.next = next;
         }
     }
 

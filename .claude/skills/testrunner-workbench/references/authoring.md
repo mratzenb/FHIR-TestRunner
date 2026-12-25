@@ -28,7 +28,7 @@ TestScripts, fixtures, validators, generation, drafts and the structured editor 
   fixture is a `conflict` unless `force`. A JSON array (JSON Patch) is listed, not validated, no error.
 * **Generation** (`Generators`, `Generations`, `Drafts`, `ExchangeGenerator`, `Suggestions`): generators = own +
   `ServiceLoader` adapters; not-local ones are off until `workbench.generators.<id>.enabled=true`. `Generations`: one at a
-  time (`generation-active` 409), thread of its own, time limit, limits on artifacts, events with a sequence number (replay;
+  time (`generation-active` 409), thread of its own, time limit, limits on artifacts, events (`EventStream`, as for runs;
   SSE at `/generations/{id}/events`), `cancel`; a result that contains the value of a credential is thrown away. A draft is
   **text** in `<workspace>/.workbench/drafts/<id>/` (`Test_Scripts/`, `Example_Instances/`, `draft.json`); *save* re-checks
   every artifact, refuses the whole result on one failure or an unnamed overwrite, writes fixtures first. A draft

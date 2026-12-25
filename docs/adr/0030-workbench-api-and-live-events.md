@@ -168,3 +168,8 @@ Added to P2's: `POST /runs/preview`, `/runs`, `/runs/{id}`, `/runs/{id}/cancel`,
   `TestScriptEntry` and `CheckedTestScript` say which `destinations` a TestScript addresses. All required, as the contract test demands of every non-null component.
 * **The known mismatch of P2 is gone:** `TargetSpec.text` is the text of a CapabilityStatement – pasted, or the response body of one exchange – and `reference` is a reference again. The new generator `capability` is the first
   that takes the target kind `capability-statement`.
+
+## Update 2026-12: one event stream for runs and generations
+Runs and generations each had their own replay and subscriptions, and the two controllers the same code for server-sent events. A generation told its subscribers on the generator's thread, holding its lock, so a slow
+client held the generator back, and a cancel with it. `workbench.common.EventStream` is used by both now: the events are kept, and one thread per service hands them out in order without a lock. `ServerSentEvents` in the
+web module makes the response of either.

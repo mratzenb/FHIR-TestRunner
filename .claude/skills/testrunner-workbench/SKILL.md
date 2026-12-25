@@ -37,7 +37,7 @@ every public type and "nothing of the old modules knows the workbench". The core
 * **One gate for everything that enters a suite** (`TestScriptChecker`): read, check, validate; what does not pass is not
   written. `SuiteFiles` is the only writer, `Workspace.resolveInside` the one guard for a written path. Never join a name to
   a path elsewhere.
-* **A run is the runner's run**, one at a time, on a thread of its own; events go out on one dispatcher thread. A run's
+* **A run is the runner's run**, one at a time, on a thread of its own; events go out on one dispatcher thread (`EventStream`). A run's
   configuration is built twice from one path: with real values to run, with `${NAME}` to show.
 * **Not validated is never valid**: the adapter's own refusal is the reason shown.
 * The generator contract depends on the core only; a new generator extends `GeneratorContractTest`.

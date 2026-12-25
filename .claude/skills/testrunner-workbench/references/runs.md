@@ -25,8 +25,10 @@ ADR-0028 (updates), 0019, 0030, 0031, 0032, 0036.
   `RunsApiTest` (bound back with Spring's `Binder`, `problems()` empty).
 * **Events** (`RunEvent`, flat, `sequence` = SSE id, counters on every event): `run-started`, `testscript-started`,
   `action-finished`, `testscript-finished`, and one that ends the stream: `run-finished` / `run-stopped` (cancelled) /
-  `run-failed`. Kept in memory for the last ten runs, delivered by **one dispatcher thread** in order (a slow client never
-  holds a TestScript back); `subscribe(id, afterSequence, consumer)`. Cancel = state `stopping` until the run ends. A run of
+  `run-failed`. Kept in memory for the last ten runs. `common.EventStream` keeps and delivers them, for runs and generations:
+  **one `Dispatcher` thread** per service, in order, no lock held (a slow client never holds a TestScript or a generator back);
+  `subscribe(id, afterSequence, consumer)`. An event implements `StreamEvent`; the web module turns a stream into
+  server-sent events in `ServerSentEvents.follow`. Cancel = state `stopping` until the run ends. A run of
   an earlier start has no events: the folder is the record.
 * **History = the folders of `runs/`** (`RunFolders`): `result.json` is read back into the runner's `RunResult`, so a CLI run
   and a workbench run are shown by one mapping (`RunViews`); a folder without a result is `incomplete`. A run id must match
