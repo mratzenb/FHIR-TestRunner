@@ -4,7 +4,6 @@ import {
   FEED_LIMIT,
   applyRunEvent,
   buildStartRun,
-  describeCounts,
   followRun,
   formatSpan,
   formatStarted,
@@ -12,6 +11,7 @@ import {
   initialLive,
   isActive,
   liveFromView,
+  outcomeCounts,
   outcomePill,
   parseGlobs,
   runStatePill,
@@ -352,11 +352,11 @@ describe('followRun', () => {
 });
 
 describe('pills', () => {
-  it('shows an outcome: pass ok, fail and error bad, skip warn', () => {
+  it('shows an outcome: pass ok, fail and error bad, skip neutral', () => {
     expect(outcomePill('pass')).toEqual({ tone: 'ok', label: 'pass' });
     expect(outcomePill('fail')).toEqual({ tone: 'bad', label: 'fail' });
     expect(outcomePill('error')).toEqual({ tone: 'bad', label: 'error' });
-    expect(outcomePill('skip')).toEqual({ tone: 'warn', label: 'skip' });
+    expect(outcomePill('skip')).toEqual({ tone: 'neutral', label: 'skip' });
   });
 
   it('does not call an outcome it does not know ok', () => {
@@ -376,7 +376,7 @@ describe('pills', () => {
     expect(runStatePill('finished', 'pass')).toEqual({ tone: 'ok', label: 'finished' });
     expect(runStatePill('finished', 'fail')).toEqual({ tone: 'bad', label: 'finished' });
     expect(runStatePill('finished', 'error')).toEqual({ tone: 'bad', label: 'finished' });
-    expect(runStatePill('finished', 'skip')).toEqual({ tone: 'warn', label: 'finished' });
+    expect(runStatePill('finished', 'skip')).toEqual({ tone: 'neutral', label: 'finished' });
     expect(runStatePill('finished')).toEqual({ tone: 'ok', label: 'finished' });
   });
 
@@ -384,12 +384,12 @@ describe('pills', () => {
     expect(runStatePill('paused')).toEqual({ tone: 'warn', label: 'paused' });
   });
 
-  it('shows the state of a TestScript without colour: its outcome has the colour', () => {
-    expect(['waiting', 'running', 'finished'].map((s) => testScriptStatePill(s))).toEqual([
+  it('colours the state of a TestScript by its outcome, once it has one', () => {
+    expect(['waiting', 'running'].map((s) => testScriptStatePill(s))).toEqual([
       { tone: 'neutral', label: 'waiting' },
       { tone: 'neutral', label: 'running' },
-      { tone: 'neutral', label: 'finished' },
     ]);
+    expect(['pass', 'fail', 'error', 'skip'].map((outcome) => testScriptStatePill('finished', outcome).tone)).toEqual(['ok', 'bad', 'bad', 'neutral']);
   });
 });
 
@@ -439,10 +439,15 @@ describe('formatStarted', () => {
   });
 });
 
-describe('describeCounts and fractionDone', () => {
-  it('says how many TestScripts have ended and how', () => {
-    expect(describeCounts(counts({ total: 5, finished: 2, pass: 2 }))).toBe('2 of 5 TestScripts ended: 2 pass, 0 fail, 0 error, 0 skip');
-    expect(describeCounts(counts({ total: 4, finished: 4, pass: 1, fail: 1, error: 1, skip: 1 }))).toBe('4 of 4 TestScripts ended: 1 pass, 1 fail, 1 error, 1 skip');
+describe('outcomeCounts and fractionDone', () => {
+  it('says how many TestScripts ended with each outcome, in its colour, and leaves a zero without one', () => {
+    expect(outcomeCounts(counts({ total: 5, finished: 2, pass: 2 }))).toEqual([{ label: '2 pass', tone: 'ok' }, { label: '0 fail' }, { label: '0 error' }, { label: '0 skip' }]);
+    expect(outcomeCounts(counts({ total: 7, finished: 7, pass: 1, fail: 2, error: 1, skip: 3 }))).toEqual([
+      { label: '1 pass', tone: 'ok' },
+      { label: '2 fail', tone: 'bad' },
+      { label: '1 error', tone: 'bad' },
+      { label: '3 skip', tone: 'neutral' },
+    ]);
   });
 
   it('is the share that has ended, and 0 for a run without TestScripts', () => {

@@ -6,13 +6,13 @@ import { browserEventSource, type EventSourceFactory } from '../lib/follow';
 import { describeError, type Failure } from '../lib/problems';
 import { authorHash } from '../lib/route';
 import {
-  describeCounts,
   followRun,
   formatSpan,
   formatStarted,
   fractionDone,
   isActive,
   liveFromView,
+  outcomeCounts,
   outcomePill,
   runStatePill,
   testScriptStatePill,
@@ -38,6 +38,13 @@ export class WbRunDetail extends LitElement {
       progress {
         width: 100%;
         max-width: 28rem;
+      }
+      .counts span {
+        font-weight: 600;
+      }
+      .counts span.zero {
+        font-weight: normal;
+        opacity: 0.6;
       }
       ul.feed {
         max-height: 12rem;
@@ -213,13 +220,17 @@ export class WbRunDetail extends LitElement {
             · suites ${view.suites.join(', ') || 'none'}${view.servers.length > 0 ? ` · servers ${view.servers.join(', ')}` : ''}
           </p>`
         : nothing}
-      <p class="counts">${describeCounts(live.counts)}</p>
+      <p class="counts">${live.counts.finished} of ${live.counts.total} TestScripts ended: ${this.renderCounts(live)}</p>
       ${isActive(state) ? html`<progress class="run-progress" max="1" .value=${fractionDone(live.counts)}></progress>` : nothing}
       ${this.renderOutcome(live, state)}
       ${isActive(state) || live.feed.length > 0 ? this.renderFeed(live, isActive(state)) : nothing}
       ${view ? this.renderTestScripts(view.testScripts) : nothing}
       ${view ? this.renderFiles(live.id, view.report, view.effectiveConfig, view.log) : nothing}
     </section>`;
+  }
+
+  private renderCounts(live: LiveRun) {
+    return outcomeCounts(live.counts).map(({ label, tone }, i) => html`${i === 0 ? '' : ', '}<span class=${tone ?? 'zero'}>${label}</span>`);
   }
 
   private renderOutcome(live: LiveRun, state: RunState) {
@@ -254,7 +265,7 @@ export class WbRunDetail extends LitElement {
         <strong class="ts-name">${ts.name ?? ts.file}</strong>
         ${ts.name === undefined ? nothing : html`<span class="muted mono ts-file">${ts.file}</span>`}
         <span class="muted">${ts.suite}</span>
-        ${pill(testScriptStatePill(ts.state), 'state')}
+        ${pill(testScriptStatePill(ts.state, ts.outcome), 'state')}
         ${ts.outcome ? pill(outcomePill(ts.outcome), 'outcome') : nothing}
         <span class="muted duration">${formatSpan(ts.durationMs)}</span>
         <span class="muted mono servers">${ts.servers.join(', ')}</span>
