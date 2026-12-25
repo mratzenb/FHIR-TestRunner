@@ -56,6 +56,19 @@ describe('wb-fixtures', () => {
     expect(textOf(rows[2] as HTMLElement)).toContain('Not JSON');
   });
 
+  it('opens the file the address names, and says so if there is none', async () => {
+    const getFixture = vi.fn().mockResolvedValue({ entry: entry(), text: '{"resourceType":"Patient"}', writable: true });
+    const { element } = await open({ getFixture }, { selected: 'Patient-p1.json' });
+
+    expect(getFixture).toHaveBeenCalledExactlyOnceWith('AT', 'Patient-p1.json');
+    expect(find(element, 'wb-fixture-edit')).toBeDefined();
+
+    getFixture.mockRejectedValue(new Error('There is no fixture Patient-gone.json'));
+    element.selected = 'Patient-gone.json';
+    await flush(element);
+    expect((find(element, 'wb-problem') as HTMLElement & { failure?: { messages: string[] } }).failure?.messages).toEqual(['There is no fixture Patient-gone.json']);
+  });
+
   it('shows a fixture nobody uses as unused – information, not an error', async () => {
     const { element } = await open();
 

@@ -28,6 +28,7 @@ export class WbFixtures extends LitElement {
   static properties = {
     api: { attribute: false },
     suite: { type: String },
+    selected: { type: String },
     writable: { type: Boolean },
     cspNonce: { type: String },
     entries: { state: true },
@@ -38,6 +39,8 @@ export class WbFixtures extends LitElement {
   };
   api: ApiClient = api;
   suite = '';
+  /** The file to open, from the address; none for the list only. */
+  selected = '';
   /** Whether the suite is below the workspace; if not, every control that writes is off. */
   writable = true;
   cspNonce: string | undefined;
@@ -52,8 +55,8 @@ export class WbFixtures extends LitElement {
       this.doc = undefined;
       this.conflict = undefined;
       this.entries = [];
-      if (this.suite !== '') void this.load();
-    }
+      if (this.suite !== '') void this.load().then(() => this.openSelected());
+    } else if (changed.has('selected')) void this.openSelected();
   }
 
   private async load(): Promise<void> {
@@ -126,6 +129,10 @@ export class WbFixtures extends LitElement {
   private onImport(event: CustomEvent<Imported>): void {
     const { text, name } = event.detail;
     this.doc = { text, format: detectFormat(text), writable: true, importedName: name };
+  }
+
+  private async openSelected(): Promise<void> {
+    if (this.suite !== '' && this.selected !== '') await this.open(this.selected);
   }
 
   private async open(file: string): Promise<void> {

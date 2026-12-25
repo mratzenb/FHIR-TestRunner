@@ -129,3 +129,7 @@ is the wrong way to find it; a structured failure in the engine's result would b
 The run and `TestScriptInspector` each resolved the fixtures of a TestScript, with the same messages written twice, and only the inspector reported every missing one. `core.source.FixtureResolver` is the one
 place now. What is missing is no exception but a problem of the loaded TestScript (`LoadedTestScript.problems()`), so a run and `--check` report every missing fixture in one *Load* error, together with what the
 other checks find.
+
+## Update 2026-12: from a failed `autocreate` to the fixture
+A message of a phase names the fixture it is about (`PhaseMessage.fixture`), so nothing has to be found in a text. The page *Runs* offers to open it: the list of the suite's fixtures says which file is that
+fixture of that TestScript **now** (a run knows only its id), and `#/author/<suite>/fixtures/<file>` opens the file. A fixture that is contained in the TestScript has no file, and the page says so.

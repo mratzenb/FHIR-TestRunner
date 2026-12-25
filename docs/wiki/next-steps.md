@@ -21,8 +21,7 @@ What is open and worth doing. When something here is done, delete it: what chang
   [browser tests](modules/testrunner-workbench-e2e.md).
 * **Workbench, history**: paging (the newest 200 folders are listed), and the events of runs of an earlier start
   ([ADR-0030](../adr/0030-workbench-api-and-live-events.md)).
-* **Workbench, fixtures**: a link from a failed `autocreate` to its fixture, and renaming a fixture together with its
-  references ([ADR-0038](../adr/0038-fixture-management-in-the-workbench.md)).
+* **Workbench, fixtures**: renaming a fixture together with its references ([ADR-0038](../adr/0038-fixture-management-in-the-workbench.md)).
 * **Workbench, configuration**: import and export of a runner configuration
   ([ADR-0032](../adr/0032-workspace-and-server-configuration.md)).
 * **Workbench, generators**: an adapter for an external generator, once its API is known

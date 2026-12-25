@@ -33,6 +33,7 @@ beforeEach(() => {
   FakeEventSource.all = [];
 });
 afterEach(() => {
+  window.location.hash = '';
   vi.useRealTimers();
   document.body.innerHTML = '';
 });
@@ -570,6 +571,30 @@ describe('wb-run-detail: the messages of a phase', () => {
     click(element, 'ul.messages li button.request-id');
     await flush(element);
     expect(find(element, '.exchange')).toBeUndefined();
+  });
+
+  it('opens the file of the fixture a message is about, or says why there is none', async () => {
+    const use = { testScript: testScript(0).file, fixtureId: 'p', places: [] };
+    const listFixtures = vi.fn().mockResolvedValue([{ file: 'Patient-other.json', usedBy: [{ ...use, fixtureId: 'q' }] }, { file: 'Patient-p1.json', usedBy: [use] }]);
+    const { element } = await open(withMessages(failedAutocreate), { listFixtures });
+
+    click(element, 'ul.messages button.open-fixture');
+    await flush(element);
+
+    const suite = testScript(0).suite;
+    expect(listFixtures).toHaveBeenCalledExactlyOnceWith(suite);
+    expect(window.location.hash).toBe(`#/author/${suite}/fixtures/Patient-p1.json`);
+    expect(find(element, '.fixture-note')).toBeUndefined();
+
+    listFixtures.mockResolvedValue([]);
+    click(element, 'ul.messages button.open-fixture');
+    await flush(element);
+    expect(text(element, '.fixture-note')).toContain('it is contained in the TestScript, or the suite has changed');
+
+    listFixtures.mockRejectedValue(new Error('no such suite'));
+    click(element, 'ul.messages button.open-fixture');
+    await flush(element);
+    expect(text(element, '.fixture-note')).toContain('no such suite');
   });
 
   it('marks a warning, and has no button for a message that is about no request', async () => {

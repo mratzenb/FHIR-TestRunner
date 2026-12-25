@@ -81,6 +81,37 @@ class RunsApiTest extends ApiTestBase {
         return new Response(response.statusCode(), response.headers().map(), response.body());
     }
 
+    /** What the page Runs needs to lead from the message to the exchange and to the file, while it runs and read back. */
+    @Test
+    void aFixtureThatCouldNotBeCreatedNamesItsRequestAndItsFixture() throws Exception {
+        String serverId = unique("srv");
+        try (InMemoryFhirServer server = fhirServer(serverId)) {
+            server.on("POST", "/Patient", InMemoryFhirServer.Answer.json(422, "{\"resourceType\":\"OperationOutcome\"}"));
+            String suite = suite(serverId);
+            Path folder = WORKSPACE.resolve(suite);
+            Files.createDirectories(folder.resolve("Example_Instances"));
+            Files.writeString(folder.resolve("Example_Instances/Patient-p1.json"), "{\"resourceType\":\"Patient\",\"id\":\"p1\"}");
+            Files.writeString(folder.resolve("Test_Scripts/TestScript-rejected.json"), """
+                    {"resourceType":"TestScript","url":"http://example.org/TestScript/rejected","name":"Rejected","status":"draft",
+                     "fixture":[{"id":"patient","autocreate":true,"autodelete":true,"resource":{"reference":"Patient/p1"}}],
+                     "test":[{"action":[{"operation":{"resource":"Patient","type":{"code":"search"},"encodeRequestUrl":true}}]}]}""");
+
+            String id = post("/api/v1/runs", start(suite)).json().get("id").asText();
+            JsonNode testScript = await(id).get("testScripts").get(0);
+
+            JsonNode messages = testScript.get("phases").get(0).get("messages");
+            assertThat(messages).as(testScript.toString()).hasSize(1);
+            assertThat(messages.get(0).get("fixture").asText()).isEqualTo("patient");
+            assertThat(messages.get(0).get("warning").asBoolean()).isFalse();
+            String requestId = messages.get(0).get("requestId").asText();
+            assertThat(get("/api/v1/runs/" + id + "/exchanges/" + requestId).json().get("response").asText()).contains("422");
+            JsonNode fixture = get("/api/v1/suites/" + suite + "/fixtures").json().get(0);
+            assertThat(fixture.get("file").asText()).isEqualTo("Patient-p1.json");
+            assertThat(fixture.get("usedBy").get(0).get("fixtureId").asText()).isEqualTo("patient");
+            assertThat(fixture.get("usedBy").get(0).get("testScript").asText()).isEqualTo(testScript.get("file").asText());
+        }
+    }
+
     @Test
     void aRunIsPreviewedStartedFollowedAndReadBackThroughTheApi() throws Exception {
         String serverId = unique("srv");

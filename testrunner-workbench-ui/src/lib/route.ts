@@ -12,7 +12,7 @@ export type AuthorSection = 'testscripts' | 'fixtures' | 'drafts' | 'generate';
 
 export const AUTHOR_SECTIONS: readonly AuthorSection[] = ['testscripts', 'fixtures', 'drafts', 'generate'];
 
-/** Where the author page is: the suite, the section and – for a draft – which one is open. */
+/** Where the author page is: the suite, the section and – for a draft or a fixture – which one is open. */
 export interface AuthorRoute {
   suite: string | undefined;
   section: AuthorSection;
