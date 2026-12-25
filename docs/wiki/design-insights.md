@@ -174,7 +174,7 @@ Why platform threads, not virtual threads? A bound is needed anyway: in process 
 **Choice.** A real in-memory HTTP server and a fake validator that runs as a real process. Tests exercise the real
 HTTP client, process handling and log writing – not mocks.
 
-`mvn verify` runs offline in under a minute. The real validator is an opt-in IT.
+`mvn verify` runs in a few minutes and needs the network only to download dependencies. The real validator is an opt-in IT.
 
 → [ADR-0009](../adr/0009-testing.md), [test-support](modules/testrunner-test-support.md)
 

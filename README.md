@@ -49,7 +49,7 @@ a GitHub Action and a GitLab CI template, see [CI integration](docs/wiki/ci-inte
 
 Writing a TestScript of your own: start with the walk-through in [docs/wiki/samples.md](docs/wiki/samples.md).
 
-### The workbench (P1: explore, P2: author, P3: run)
+### The workbench
 
 A local web application, in modules of their own, to see what a server answers and what an expression or an assertion makes of
 it, to configure the servers and the IGs to test against, and to **author** – add, edit, check and validate TestScripts and their fixtures,
