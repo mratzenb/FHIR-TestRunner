@@ -22,6 +22,7 @@ flowchart LR
 
 | You want to … | Read |
 |---|---|
+| **learn what testing a FHIR server is** – one page, and a first exercise in the workbench | [Testing a FHIR server](fhir-testing.md) |
 | understand the whole thing in ten minutes | [The big picture](big-picture.md) |
 | write and run a TestScript, copy a configuration | [Samples](samples.md) |
 | know what a Maven module does | [Modules](modules/README.md) |

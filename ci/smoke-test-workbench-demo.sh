@@ -7,7 +7,7 @@
 #
 # The demo's whole promise: the port is on the loopback of the host only; the workspace is seeded with the AT Core suites and the
 # addresses of the compose network; the AT Core R4 and R5 create and update runs against HAPI FHIR with the AT Core profiles are
-# green, with profile validation, and the negative control is red. Needs the internet for the validator's packages and about
+# green, with profile validation, the negative control is red, and the exercise for newcomers starts with an error. Needs the internet for the validator's packages and about
 # 6 GB for Docker.
 set -eu
 
@@ -83,7 +83,7 @@ api() {
     curl -sS -m 60 -H "$auth" "$base/api/v1/$1"
 }
 
-for suite in at-core-r4 at-core-r5 workshop-r4; do
+for suite in first-failure at-core-r4 at-core-r5 workshop-r4; do
     api suites | grep -q "\"name\":\"$suite\"" || fail "the workspace has no suite $suite: $(api suites)"
 done
 api servers | grep -q '"baseUrl":"http://hapi:8080/fhir"' || fail "the seed has no server http://hapi:8080/fhir: $(api servers)"
@@ -121,3 +121,7 @@ ok "at-core-r5 (create and update, with profile validation) is green"
 run at-core-r4 '"*Negative*"'
 [ "$state" = finished ] && [ "$outcome" = fail ] || fail "the negative control: $state, $outcome; expected finished, fail (a pass means validation did not run): $view"
 ok "the negative control is red"
+run first-failure ''
+[ "$state" = finished ] && [ "$outcome" = error ] || fail "the exercise first-failure: $state, $outcome; expected finished, error: $view"
+api "runs/$id/exchanges/REQ-0001" | grep -q 'max allowed = 1, but found 2' || fail "HAPI does not say why it refused the fixture of first-failure: $(api "runs/$id/exchanges/REQ-0001")"
+ok "the exercise first-failure starts with an error: HAPI refuses its fixture (docs/wiki/fhir-testing.md)"

@@ -58,22 +58,6 @@ class RunsApiTest extends ApiTestBase {
         return name;
     }
 
-    static String start(String suite) {
-        return "{\"suites\":[\"" + suite + "\"],\"mode\":\"run\",\"testScripts\":[],\"tests\":[],\"options\":{},\"secrets\":{}}";
-    }
-
-    JsonNode await(String id) throws InterruptedException {
-        for (int i = 0; i < 3000; i++) {
-            JsonNode view = get("/api/v1/runs/" + id).json();
-            String state = view.get("state").asText();
-            if (!state.equals("running") && !state.equals("stopping")) {
-                return view;
-            }
-            Thread.sleep(10);
-        }
-        throw new AssertionError("The run did not end");
-    }
-
     Response events(String id) throws IOException, InterruptedException {
         HttpResponse<String> response = client.send(HttpRequest.newBuilder(URI.create(url("/api/v1/runs/" + id + "/events")))
                 .header("Cookie", "workbench-token=" + TOKEN).header("Accept", "text/event-stream").build(),

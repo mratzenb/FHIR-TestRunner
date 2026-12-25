@@ -49,6 +49,9 @@ a GitHub Action and a GitLab CI template, see [CI integration](docs/wiki/ci-inte
 
 Writing a TestScript of your own: start with the walk-through in [docs/wiki/samples.md](docs/wiki/samples.md).
 
+New to testing FHIR servers: [docs/wiki/fhir-testing.md](docs/wiki/fhir-testing.md) explains the idea on one page and has a first
+exercise in the workbench.
+
 ### The workbench
 
 A local web application, in modules of their own, to see what a server answers and what an expression or an assertion makes of
