@@ -65,8 +65,8 @@ cache folder per validation: [why, and how to verify](references/package-cache.m
 ## Server mode (default, `ValidatorServerProfileValidator` + `ValidatorServer`)
 
 * `java -jar validator_cli.jar server <port> <engine args>`; `POST /validateResource[?profile=..]` per validation,
-  `POST /stop` to end. One server per **(FHIR version, profiles folder, igs)** – in practice per suite and version –
-  started lazily, `127.0.0.1` on a free port,
+  `POST /stop` to end. One server per `EngineKey` **(FHIR version, profiles folder + igs as one list of `-ig`)** – in practice per suite and version,
+  shared by suites with the same definitions – started lazily, `127.0.0.1` on a free port,
   ready when the port accepts connections (`server.startup-timeout`, 5m), one retry if the port was taken.
 * 0.1–0.5 s per validation after a 5–7 s start; ≈ 1 GB per server; requests are handled one at a time (parallel
   TestScripts queue). Measured on AT Core R4 (validator 7.0.2): 35.2 s ⇒ 6.2 s.
