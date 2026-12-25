@@ -16,7 +16,7 @@ import java.util.List;
  * @param actions        its operations and assertions, in order
  */
 public record PhaseView(@Nonnull String kind, @Nonnull String name, @Nonnull String outcome, long durationMs,
-                        int assertionCount, @Nonnull List<String> messages, @Nonnull List<ActionView> actions) {
+                        int assertionCount, @Nonnull List<PhaseMessageView> messages, @Nonnull List<ActionView> actions) {
 
     public PhaseView {
         messages = List.copyOf(messages);

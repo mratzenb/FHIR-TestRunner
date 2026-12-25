@@ -60,7 +60,10 @@ anywhere via logging config). `reporting.communication-log=false` switches the f
 * Result model, immutable: `RunResult` (runId, runDirectory, started, duration, testScripts, reportFiles;
   `outcome()`, `countByOutcome()`) → `TestScriptResult` (index, suite, name, url, source, fhirVersion, phases;
   `outcome()`) → `PhaseResult` (kind, name, outcome, duration, assertionCount, actions, messages) → `ActionResult`
-  (kind `operation`/`assert`, description, outcome, message, requestId, warning flag).
+  (kind `operation`/`assert`, description, outcome, message, requestId, warning flag). `PhaseResult.messages` are
+  `PhaseMessage`s (text, warning, requestId, fixture) about the phase as a whole; what an action says is only in the action.
+  `PhaseResult.texts()` has both as lines, for a report without actions. **Never put into a text what a reader would have to
+  find in it again**: give the message a component. `WARNING:` is written in one place, `ReportText.line`.
 * Writers: `JUnitXmlReportWriter` `junit` (a testsuite per TestScript, property `fhirVersion`, warnings in
   `system-out`), `SummaryReportWriter` `summary` (counts and reasons), `JsonReportWriter` `json` (every action with
   its request id), `TestReportWriter` `testreport` (a FHIR TestReport per TestScript in `testreports/`, in the
@@ -68,7 +71,7 @@ anywhere via logging config). `reporting.communication-log=false` switches the f
   `TestRunners.defaultReportWriters(FhirVersionRegistry)`; the app's `application.yml` selects all five.
 * **HTML report** (`HtmlReportWriter`, plain Java, `ReportingConfig.HTML`): run header + counts, overview table, one
   `<section>` per TestScript (`<details open>` unless PASS; CSS-only checkbox "only what did not pass"), each phase with its
-  own messages (those of an action are shown next to the action) and an action table. Request ids link to
+  messages and an action table. Request ids link to
   `communication/<NN>_…/<REQ-id>_…/` and its `request.http`/`response.http`/`error.txt`
   (`RunExchanges.of(run folder).folders()`, also used by `TestReportWriter`; `RunExchanges.find("REQ-0007")` gives the
   exchange – `request()`, `response()`, `error()`, `bodyFiles()` – for a tool, public API; relative, `href()`
@@ -76,8 +79,8 @@ anywhere via logging config). `reporting.communication-log=false` switches the f
   XML/HTML do not allow ⇒ U+FFFD, used by the JUnit writer too), CSP `default-src 'none'; style-src 'unsafe-inline'`,
   `TestScript.url` never a link. Tests: `HtmlReportWriterTest` (hostile text, links exist), `RunFolderTest`.
 * **TestReport**: the core maps a `TestScriptResult` to `spi.TestReportContent` (result pass/pending/fail, score = %
-  tests passed, action `warning` for passed-with-warning, `detail` = communication folder of the request, phase
-  messages outside actions become actions); `FhirVersionSupport.testReport(content)` encodes it (default throws
+  tests passed, action `warning` for passed-with-warning, `detail` = communication folder of the request, the messages
+  of a phase become an action); `FhirVersionSupport.testReport(content)` encodes it (default throws
   `UnsupportedOperationException` ⇒ logged, no file). `fhir.hapi.TestReportEncoder` does it for every version by
   element name (`FhirTerser`): `testScript` is Reference (R4) or canonical (R5). Teardown: operations only.
   `TestScriptResult.fhirServers` (empty if nothing sent; several for a TestScript with several destinations) →

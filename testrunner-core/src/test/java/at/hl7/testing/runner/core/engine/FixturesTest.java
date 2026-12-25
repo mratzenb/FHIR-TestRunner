@@ -53,7 +53,7 @@ class FixturesTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(phase(result, "Setup").outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(phase(result, "Setup").messages().getFirst()).contains("cycle");
+        assertThat(phase(result, "Setup").texts().getFirst()).contains("cycle");
         assertThat(phase(result, "t").outcome()).isEqualTo(Outcome.SKIP);
         assertThat(server.requests()).isEmpty();
     }
@@ -67,6 +67,10 @@ class FixturesTest extends EngineTestBase {
 
         TestScriptResult result = harness.runOne();
 
-        assertThat(phase(result, "Setup").messages().getFirst()).contains("REQ-0001", "422");
+        assertThat(phase(result, "Setup").texts().getFirst()).contains("REQ-0001", "422");
+        assertThat(phase(result, "Setup").messages()).singleElement().satisfies(message -> {
+            assertThat(message.requestId()).isEqualTo("REQ-0001");
+            assertThat(message.fixture()).isEqualTo("patient");
+        });
     }
 }

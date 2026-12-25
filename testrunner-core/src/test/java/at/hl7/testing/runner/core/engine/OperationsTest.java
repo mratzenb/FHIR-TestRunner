@@ -140,7 +140,7 @@ class OperationsTest extends EngineTestBase {
 
         TestScriptResult result = run.testScripts().getFirst();
         assertThat(result.outcome()).isEqualTo(Outcome.PASS);
-        assertThat(phase(result, "Setup").messages()).containsExactlyInAnyOrder(
+        assertThat(phase(result, "Setup").texts()).containsExactlyInAnyOrder(
                 "WARNING: Test 't', action 1: requestHeader 'host' is not sent; the HTTP client sets this header itself",
                 "WARNING: The header 'Connection' configured for " + server.baseUrl()
                         + " is not sent; the HTTP client sets this header itself");
@@ -168,7 +168,7 @@ class OperationsTest extends EngineTestBase {
 
         PhaseResult t = phase(result, "t");
         assertThat(t.outcome()).isEqualTo(Outcome.ERROR);
-        assertThat(t.messages().getFirst()).contains("Invalid request URL");
+        assertThat(t.texts().getFirst()).contains("Invalid request URL");
         assertThat(t.actions()).hasSize(1);
         assertThat(server.requests()).isEmpty();
     }

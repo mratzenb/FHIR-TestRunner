@@ -3,6 +3,7 @@ package at.hl7.testing.runner.core.engine;
 import at.hl7.testing.runner.core.report.ActionResult;
 import at.hl7.testing.runner.core.report.Outcome;
 import at.hl7.testing.runner.core.report.PhaseKind;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import at.hl7.testing.runner.core.report.PhaseResult;
 
 import java.time.Duration;
@@ -17,8 +18,7 @@ final class PhaseRecorder {
     private final int assertionCount;
     private final long start = System.nanoTime();
     private final List<ActionResult> actions = new ArrayList<>();
-    private final List<String> problems = new ArrayList<>();
-    private final List<String> warnings = new ArrayList<>();
+    private final List<PhaseMessage> messages = new ArrayList<>();
     private Outcome outcome = Outcome.PASS;
 
     PhaseRecorder(PhaseKind kind, String name, int assertionCount) {
@@ -30,23 +30,16 @@ final class PhaseRecorder {
     void action(ActionResult result) {
         actions.add(result);
         outcome = outcome.and(result.outcome());
-        if (result.message() != null) {
-            if (result.warning()) {
-                warnings.add(result.message());
-            } else if (result.outcome() != Outcome.PASS) {
-                problems.add(result.message());
-            }
-        }
     }
 
     /** A problem outside of an action, e.g. a fixture that could not be created. */
-    void problem(Outcome problemOutcome, String message) {
+    void problem(Outcome problemOutcome, PhaseMessage message) {
         outcome = outcome.and(problemOutcome);
-        problems.add(message);
+        messages.add(message);
     }
 
-    void warning(String message) {
-        warnings.add(message);
+    void warning(String text) {
+        messages.add(PhaseMessage.warning(text));
     }
 
     PhaseKind kind() {
@@ -58,8 +51,6 @@ final class PhaseRecorder {
     }
 
     PhaseResult finish() {
-        List<String> messages = new ArrayList<>(problems);
-        warnings.forEach(w -> messages.add("WARNING: " + w));
         return new PhaseResult(kind, name, outcome, Duration.ofNanos(System.nanoTime() - start), assertionCount,
                 actions, messages);
     }

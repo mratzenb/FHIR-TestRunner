@@ -96,7 +96,7 @@ class ReferenceRewritingTest extends EngineTestBase {
 
         assertThat(result.outcome()).as("a warning, the server may have the Organization already")
                 .isEqualTo(Outcome.PASS);
-        assertThat(phase(result, "Setup").messages()).singleElement().asString().isEqualTo("WARNING: Setup,"
+        assertThat(phase(result, "Setup").texts()).singleElement().asString().isEqualTo("WARNING: Setup,"
                 + " action 1 sends fixture 'patient', which references Organization/org-1 – but fixture 'org' is"
                 + " only created by Setup, action 2; create it first, or give it autocreate");
     }
@@ -108,6 +108,6 @@ class ReferenceRewritingTest extends EngineTestBase {
                         .test(test("t", op("create", "Patient", "patient", null, null, null)))
                         .build());
 
-        assertThat(phase(harness.runOne(), "Setup").messages()).isEmpty();
+        assertThat(phase(harness.runOne(), "Setup").texts()).isEmpty();
     }
 }

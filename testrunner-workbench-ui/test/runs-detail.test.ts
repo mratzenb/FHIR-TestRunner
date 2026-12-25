@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../src/api/client';
-import type { RawExchange, RunView } from '../src/api/types';
+import type { PhaseMessageView, RawExchange, RunView } from '../src/api/types';
 import type { LiveRun } from '../src/lib/runs';
 import type { WbRunDetail } from '../src/ui/run-detail';
 import { fakeApi, find, findAll, flush, mount, textOf } from './helpers';
@@ -362,7 +362,7 @@ describe('wb-run-detail: what a TestScript did', () => {
         phases: [
           phase({ kind: 'setup', name: 'create the patient', outcome: 'pass', actions: [action({ kind: 'operation', description: 'POST Patient' })] }),
           phase({ kind: 'test', name: 'read', outcome: 'fail', actions: [action({ description: 'The status is 200', outcome: 'fail', message: 'Expected 200 but was 404' })] }),
-          phase({ kind: 'teardown', name: 'delete', outcome: 'skip', messages: ['Nothing to delete'] }),
+          phase({ kind: 'teardown', name: 'delete', outcome: 'skip', messages: [{ text: 'Nothing to delete', warning: false }] }),
         ],
       }),
       testScript(1, 'finished', { outcome: 'pass', phases: [] }),
@@ -379,7 +379,7 @@ describe('wb-run-detail: what a TestScript did', () => {
       ['test', 'read', 'fail'],
       ['teardown', 'delete', 'skip'],
     ]);
-    expect(phases[2]?.querySelector('ul.messages li')?.textContent).toBe('Nothing to delete');
+    expect(phases[2]?.querySelector('ul.messages li .message-text')?.textContent).toBe('Nothing to delete');
     expect(textOf(rows[0] as HTMLElement)).toContain('1.5 s');
     expect(rows[1]?.querySelector('details.phases')).toBeNull();
   });
@@ -430,7 +430,7 @@ describe('wb-run-detail: what a TestScript did', () => {
         suite: HOSTILE,
         servers: [HOSTILE],
         outcome: 'fail',
-        phases: [phase({ name: HOSTILE, messages: [`${HOSTILE} [REQ-0009]`], actions: [action({ description: HOSTILE, message: HOSTILE, requestId: 'REQ-0001' })] })],
+        phases: [phase({ name: HOSTILE, messages: [{ text: `${HOSTILE} [REQ-0009]`, warning: false, requestId: 'REQ-0009' }], actions: [action({ description: HOSTILE, message: HOSTILE, requestId: 'REQ-0001' })] })],
       }),
     );
     const { element } = await open(view, { runExchange: vi.fn().mockResolvedValue(exchange({ request: HOSTILE, response: HOSTILE, error: HOSTILE })) });
@@ -536,82 +536,55 @@ describe('wb-run-detail: the exchange behind a request id', () => {
   });
 });
 
-describe('wb-run-detail: a request id in the message of a phase', () => {
-  const failedAutocreate = 'Autocreate of Patient-1.json failed [REQ-0003]: 422 Unprocessable Entity';
-  const withMessages = (...messages: string[]) =>
+describe('wb-run-detail: the messages of a phase', () => {
+  const failedAutocreate: PhaseMessageView = { text: "Fixture 'p' could not be created (REQ-0003): HTTP 422", warning: false, requestId: 'REQ-0003', fixture: 'p' };
+  const withMessages = (...messages: PhaseMessageView[]) =>
     runView('finished', {
       outcome: 'error',
       counts: counts({ total: 1, finished: 1, error: 1 }),
       testScripts: [testScript(0, 'finished', { outcome: 'error', phases: [phase({ kind: 'setup', name: 'setup', outcome: 'error', messages })] })],
     });
 
-  it('shows the message as text with the request id as a button', async () => {
+  it('shows a message as text, with a button for the request it is about', async () => {
     const { element } = await open(withMessages(failedAutocreate));
 
     const item = find(element, 'ul.messages li') as HTMLElement;
-    expect(item.textContent).toBe(failedAutocreate);
-    expect(item.querySelectorAll('button.request-id')).toHaveLength(1);
-    expect(item.querySelector('button.request-id')?.textContent).toBe('REQ-0003');
+    expect(item.querySelector('.message-text')?.textContent).toBe(failedAutocreate.text);
+    expect([...item.querySelectorAll('button.request-id')].map((b) => b.textContent)).toEqual(['REQ-0003']);
+    expect(item.querySelector('.pill.warn')).toBeNull();
   });
 
-  it('loads the exchange when the id in the message is clicked and shows it under the message', async () => {
+  it('loads the exchange when the button is clicked, shows it under the message, and hides it again', async () => {
     const runExchange = vi.fn().mockResolvedValue(exchange({ id: 'REQ-0003', request: 'POST /Patient HTTP/1.1', response: 'HTTP/1.1 422 Unprocessable Entity', error: '' }));
-    const { element } = await open(withMessages(failedAutocreate, 'Another message'), { runExchange });
+    const { element } = await open(withMessages(failedAutocreate, { text: 'Another message', warning: false }), { runExchange });
 
     click(element, 'ul.messages li button.request-id');
     await flush(element);
 
     expect(runExchange).toHaveBeenCalledExactlyOnceWith(RUN, 'REQ-0003');
     const items = findAll(element, 'ul.messages li');
-    const panel = items[0]?.querySelector('.exchange') as HTMLElement;
-    expect(panel.querySelector('pre.request')?.textContent).toBe('POST /Patient HTTP/1.1');
-    expect(panel.querySelector('pre.response')?.textContent).toBe('HTTP/1.1 422 Unprocessable Entity');
+    expect(items[0]?.querySelector('.exchange pre.request')?.textContent).toBe('POST /Patient HTTP/1.1');
+    expect(items[0]?.querySelector('.exchange pre.response')?.textContent).toBe('HTTP/1.1 422 Unprocessable Entity');
     expect(items[1]?.querySelector('.exchange')).toBeNull();
-    expect(items[0]?.textContent).toContain(failedAutocreate);
-  });
-
-  it('toggles the panel by the same button', async () => {
-    const runExchange = vi.fn().mockResolvedValue(exchange());
-    const { element } = await open(withMessages(failedAutocreate), { runExchange });
 
     click(element, 'ul.messages li button.request-id');
     await flush(element);
-    click(element, 'ul.messages li button.request-id');
-    await flush(element);
-
     expect(find(element, '.exchange')).toBeUndefined();
   });
 
-  it('makes a button of every id in a message, each with its own panel', async () => {
-    const runExchange = vi.fn().mockImplementation((_run: string, requestId: string) => Promise.resolve(exchange({ id: requestId, request: `request of ${requestId}` })));
-    const { element } = await open(withMessages('Autocreate failed [REQ-0001], then the retry [REQ-0002] failed too'), { runExchange });
+  it('marks a warning, and has no button for a message that is about no request', async () => {
+    const { element } = await open(withMessages({ text: "Ignored while reading the TestScript: unknown element 'x' [REQ-0001]", warning: true }));
 
-    const buttons = findAll<HTMLButtonElement>(element, 'ul.messages li button.request-id');
-    expect(buttons.map((b) => b.textContent)).toEqual(['REQ-0001', 'REQ-0002']);
-
-    buttons[1]?.click();
-    await flush(element);
-    expect(findAll(element, '.exchange pre.request').map((p) => p.textContent)).toEqual(['request of REQ-0002']);
-    buttons[0]?.click();
-    await flush(element);
-
-    expect(runExchange.mock.calls.map((c) => c[1])).toEqual(['REQ-0002', 'REQ-0001']);
-    expect(findAll(element, '.exchange pre.request').map((p) => p.textContent)).toEqual(['request of REQ-0001', 'request of REQ-0002']);
-  });
-
-  it('has no button for a message without an id', async () => {
-    const { element } = await open(withMessages('The teardown deleted nothing'));
-
-    expect(findAll(element, 'ul.messages li')[0]?.textContent).toBe('The teardown deleted nothing');
+    expect(find(element, 'ul.messages li')?.className).toBe('warn');
+    expect(find(element, 'ul.messages li .pill.warn')?.textContent).toBe('warning');
     expect(findAll(element, 'ul.messages button')).toHaveLength(0);
   });
 
-  it('shows hostile text around an id as text', async () => {
-    const { element } = await open(withMessages(`${HOSTILE}[REQ-0007]<script>alert(1)</script>`));
+  it('shows hostile text as text', async () => {
+    const { element } = await open(withMessages({ text: `${HOSTILE}<script>alert(1)</script>`, warning: false }));
 
     expect(injected(element)).toHaveLength(0);
-    expect(find(element, 'ul.messages li')?.textContent).toBe(`${HOSTILE}[REQ-0007]<script>alert(1)</script>`);
-    expect(find(element, 'ul.messages button.request-id')?.textContent).toBe('REQ-0007');
+    expect(find(element, 'ul.messages li .message-text')?.textContent).toBe(`${HOSTILE}<script>alert(1)</script>`);
   });
 });
 

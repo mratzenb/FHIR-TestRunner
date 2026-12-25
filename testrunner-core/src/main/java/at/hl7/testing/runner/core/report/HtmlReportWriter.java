@@ -10,11 +10,9 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -157,20 +155,13 @@ public final class HtmlReportWriter implements ReportWriter {
             html.append(" '").append(escape(phase.name())).append('\'');
         }
         html.append(" <span class=\"muted\">").append(duration(phase.duration())).append("</span></h3>\n");
-        // messages of the phase itself; those of an action are shown next to the action
-        Set<String> ofActions = new HashSet<>();
-        for (ActionResult action : phase.actions()) {
-            if (action.message() != null) {
-                ofActions.add(action.message());
-                ofActions.add("WARNING: " + action.message());
-            }
-        }
-        List<String> own = phase.messages().stream().filter(m -> !ofActions.contains(m)).toList();
-        if (!own.isEmpty()) {
+        if (!phase.messages().isEmpty()) {
             html.append("<ul class=\"messages\">\n");
-            for (String message : own) {
-                html.append("<li").append(message.startsWith("WARNING: ") ? " class=\"warning\"" : "").append("><pre>")
-                        .append(escape(message)).append("</pre></li>\n");
+            for (PhaseMessage message : phase.messages()) {
+                html.append("<li").append(message.warning() ? " class=\"warning\"" : "").append("><pre>")
+                        .append(escape(ReportText.line(message))).append("</pre>");
+                request(html, message.requestId(), exchanges, runDirectory);
+                html.append("</li>\n");
             }
             html.append("</ul>\n");
         }
@@ -180,8 +171,8 @@ public final class HtmlReportWriter implements ReportWriter {
                 html.append("<tr><td><pre>").append(escape(action.kind())).append(": ")
                         .append(escape(action.description())).append("</pre>");
                 if (action.message() != null) {
-                    html.append("<pre").append(action.warning() ? " class=\"warning\">WARNING: " : ">")
-                            .append(escape(action.message())).append("</pre>");
+                    html.append("<pre").append(action.warning() ? " class=\"warning\"" : "").append('>')
+                            .append(escape(ReportText.line(action))).append("</pre>");
                 }
                 html.append("</td><td>").append(badge(action.outcome())).append("</td><td>");
                 request(html, action.requestId(), exchanges, runDirectory);

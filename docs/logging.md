@@ -145,14 +145,32 @@ What happened outside of the actions – an unmet capability, a fixture that cou
 content the version ignored – becomes an action of its own, so a TestReport carries the same reasons as `junit.xml`.
 A TestScript whose FHIR version could not be determined gets no TestReport.
 
+## The JSON report
+
+`result.json` has the whole result: per TestScript its phases, per phase the `actions` and the `messages`. What an action says
+– why it failed, or a warning – is with the action. `messages` has only what concerns the phase as a whole: why it was
+skipped, a limit that stopped it, a fixture that could not be created, a warning about the TestScript.
+
+```json
+"messages": [{
+  "text": "Fixture initialization failed: Fixture 'patient' could not be created (REQ-0001): HTTP 422 …",
+  "warning": false,
+  "requestId": "REQ-0001",
+  "fixture": "patient"
+}]
+```
+
+`requestId` and `fixture` are `null` if the message is about none. `junit.xml` and `summary.txt` do not list actions; they have
+both kinds of messages as lines of text, warnings marked with `WARNING:`.
+
 ## The HTML report
 
 With the format `html` (on in the application's defaults) the run folder gets `report.html`: one self-contained page
 for readers who do not open `junit.xml` (`HtmlReportWriter`, plain Java, no template engine, no script).
 
 * At the top the run: outcome, start, duration, counts, and a table of every TestScript with its tests passed.
-* Then one section per TestScript: suite, file, url, FHIR version, server (or servers), and each phase with its messages and its
-  actions. A TestScript that did not pass is open, the others are folded; "only what did not pass" hides the rest.
+* Then one section per TestScript: suite, file, url, FHIR version, server (or servers), and each phase with what concerns it as
+  a whole and its actions. A TestScript that did not pass is open, the others are folded; "only what did not pass" hides the rest.
 * Every request id links to its folder in `communication/`, and to `request.http`, `response.http` or `error.txt` in
   it. The links are relative: the run folder can be zipped, archived or attached to a CI job as a whole. Without
   communication log (`communication-log: false`) the ids are shown without link.

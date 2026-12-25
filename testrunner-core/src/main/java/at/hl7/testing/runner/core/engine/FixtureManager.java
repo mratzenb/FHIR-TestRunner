@@ -12,6 +12,7 @@ import at.hl7.testing.runner.core.model.FixtureDefinition;
 import at.hl7.testing.runner.core.model.HttpMethod;
 import at.hl7.testing.runner.core.model.Operation;
 import at.hl7.testing.runner.core.model.OperationType;
+import at.hl7.testing.runner.core.report.PhaseMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -216,10 +217,14 @@ final class FixtureManager {
                 Source.Fixture fixture = state.fixtureAsWritten(definition.id()).orElseThrow(() ->
                         new TestScriptException("Fixture '" + definition.id() + "' has autocreate, but no resource"));
                 if (fixture.resourceType() == null) {
-                    throw new TestScriptException("Fixture '" + definition.id() + "' has autocreate, but its content is"
-                            + " no FHIR resource");
+                    throw new FixtureException("Fixture '" + definition.id() + "' has autocreate, but its content is"
+                            + " no FHIR resource", null, definition.id(), null);
                 }
-                toCreate.put(definition.id(), fixture.withBody(withValues(fixture.id(), fixture.body())));
+                try {
+                    toCreate.put(definition.id(), fixture.withBody(withValues(fixture.id(), fixture.body())));
+                } catch (TestScriptException e) {
+                    throw new FixtureException(e.getMessage(), e, definition.id(), null);
+                }
             }
         }
         if (toCreate.isEmpty()) {
@@ -236,12 +241,18 @@ final class FixtureManager {
                         reference -> state.serverReference(localReference(reference)).orElse(reference));
                 String originalId = ResourceContent.id(fixture.body());
                 log.info("Creating fixture '{}' ({}/{}){}", fixtureId, fixture.resourceType(), originalId, on);
-                Exchange exchange = server.http().send(new FhirRequest(HttpMethod.POST,
-                        URI.create(server.base() + "/" + fixture.resourceType()),
-                        HttpHeaders.empty().with("Accept", body.format().fhirMimeType())
-                                .with("Content-Type", body.format().fhirMimeType()),
-                        body));
-                String serverId = createdId(exchange, "Fixture '" + fixtureId + "'" + on);
+                Exchange exchange;
+                try {
+                    exchange = server.http().send(new FhirRequest(HttpMethod.POST,
+                            URI.create(server.base() + "/" + fixture.resourceType()),
+                            HttpHeaders.empty().with("Accept", body.format().fhirMimeType())
+                                    .with("Content-Type", body.format().fhirMimeType()),
+                            body));
+                } catch (FhirHttpClient.ExchangeFailedException e) {
+                    throw new FixtureException("Fixture '" + fixtureId + "'" + on + " could not be created: "
+                            + e.getMessage(), e, fixtureId, e.requestId());
+                }
+                String serverId = createdId(exchange, fixtureId, "Fixture '" + fixtureId + "'" + on);
                 state.fixtureCreated(fixture.created(body, serverId, exchange.requestId()),
                         originalId == null || rewriting == ReferenceRewriting.NONE ? null
                                 : fixture.resourceType() + "/" + originalId);
@@ -286,10 +297,10 @@ final class FixtureManager {
      *
      * @return a problem for every fixture that could not be deleted
      */
-    List<String> autodelete(List<FixtureDefinition> fixtures) {
+    List<PhaseMessage> autodelete(List<FixtureDefinition> fixtures) {
         Set<String> autodelete = new LinkedHashSet<>();
         fixtures.stream().filter(FixtureDefinition::autodelete).forEach(f -> autodelete.add(f.id()));
-        List<String> problems = new ArrayList<>();
+        List<PhaseMessage> problems = new ArrayList<>();
         List<ExecutionState.Created> created = new ArrayList<>(state.createdFixtures());
         Collections.reverse(created);
         Map<Integer, Servers.Endpoint> byIndex = new HashMap<>();
@@ -307,27 +318,31 @@ final class FixtureManager {
                         URI.create(server.base() + "/" + fixture.resourceType() + "/" + fixture.serverId()),
                         HttpHeaders.empty(), null));
                 if (!exchange.response().isSuccessful()) {
-                    problems.add("Autodelete of fixture '" + fixture.id() + "'" + on + " returned HTTP "
-                            + exchange.response().status() + " [" + exchange.requestId() + "]");
+                    problems.add(new PhaseMessage("Autodelete of fixture '" + fixture.id() + "'" + on + " returned HTTP "
+                            + exchange.response().status() + " [" + exchange.requestId() + "]", false,
+                            exchange.requestId(), fixture.id()));
                 }
             } catch (FhirHttpClient.ExchangeFailedException e) {
-                problems.add("Autodelete of fixture '" + fixture.id() + "'" + on + " failed: " + e.getMessage());
+                problems.add(new PhaseMessage("Autodelete of fixture '" + fixture.id() + "'" + on + " failed: "
+                        + e.getMessage(), false, e.requestId(), fixture.id()));
             } catch (RuntimeException e) {
                 // the other fixtures are deleted all the same
                 log.error("Unexpected error while deleting fixture '{}'", fixture.id(), e);
-                problems.add("Autodelete of fixture '" + fixture.id() + "'" + on + " failed: Unexpected error: " + e);
+                problems.add(new PhaseMessage("Autodelete of fixture '" + fixture.id() + "'" + on
+                        + " failed: Unexpected error: " + e, false, null, fixture.id()));
             }
         }
-        problems.forEach(log::warn);
+        problems.forEach(p -> log.warn(p.text()));
         return problems;
     }
 
-    /** @param fixture {@code Fixture 'x'} or {@code Fixture 'x' on the server of destination 2}, for messages */
-    private static String createdId(Exchange exchange, String fixture) {
+    /** @param described {@code Fixture 'x'} or {@code Fixture 'x' on the server of destination 2}, for messages */
+    private static String createdId(Exchange exchange, String fixtureId, String described) {
         var response = exchange.response();
         if (!response.isSuccessful()) {
-            throw new TestScriptException(fixture + " could not be created (" + exchange.requestId()
-                    + "): HTTP " + response.status() + " " + response.reason() + " " + abbreviate(response.bodyText()));
+            throw new FixtureException(described + " could not be created (" + exchange.requestId()
+                    + "): HTTP " + response.status() + " " + response.reason() + " " + abbreviate(response.bodyText()),
+                    null, fixtureId, exchange.requestId());
         }
         String id = response.headers().first("Location")
                 .map(location -> ResourceContent.parseLocation(location).get("id"))
@@ -336,8 +351,9 @@ final class FixtureManager {
             id = safe(() -> ResourceContent.id(response.body()));
         }
         if (id == null) {
-            throw new TestScriptException(fixture + " was created (" + exchange.requestId()
-                    + "), but the response names no id (no Location header, no resource in the body)");
+            throw new FixtureException(described + " was created (" + exchange.requestId()
+                    + "), but the response names no id (no Location header, no resource in the body)",
+                    null, fixtureId, exchange.requestId());
         }
         return id;
     }

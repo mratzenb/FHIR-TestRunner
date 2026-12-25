@@ -121,7 +121,7 @@ the fixture part of drafts. As decided, with these details:
 * **Left:** the link from a failed `autocreate` to the fixture and its exchange (P3); renaming as one step with the references updated; fixtures of a package suite; an IG's examples as a source.
 
 ## Update 2026-12: P3 – the result of a run, as far as it feeds back
-A failed `autocreate` is not an action of the result but a message of the Setup phase, with the request id in its text. The page *Runs* turns every request id of a phase message into a button, so the
+A failed `autocreate` is not an action of the result but a message of the Setup phase, with the request id in its text. The page *Runs* turned every request id of a phase message into a button, so the
 exchange of the request the server rejected – status, `OperationOutcome` – is one click from the message, as text. The link to the *fixture* is still not made: a message names the fixture in prose, and parsing prose
 is the wrong way to find it; a structured failure in the engine's result would be the right one and is not part of P3.
 

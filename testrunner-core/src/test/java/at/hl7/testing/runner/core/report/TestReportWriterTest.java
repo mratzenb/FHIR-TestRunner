@@ -65,7 +65,7 @@ class TestReportWriterTest {
         return new ActionResult(ActionResult.ASSERT, "responseCode '201'", outcome, message, "REQ-0001", warning);
     }
 
-    static PhaseResult phase(PhaseKind kind, String name, Outcome outcome, List<ActionResult> actions, String... messages) {
+    static PhaseResult phase(PhaseKind kind, String name, Outcome outcome, List<ActionResult> actions, PhaseMessage... messages) {
         return new PhaseResult(kind, name, outcome, Duration.ZERO, 0, actions, List.of(messages));
     }
 
@@ -86,14 +86,14 @@ class TestReportWriterTest {
         RecordingSupport support = new RecordingSupport();
         TestScriptResult result = script(FhirVersion.R4, "http://server/fhir",
                 phase(PhaseKind.SETUP, "Setup", Outcome.PASS, List.of(operation("REQ-0001")),
-                        "WARNING: Ignored while reading the TestScript: unknown element 'stopTestOnFail'"),
+                        PhaseMessage.warning("Ignored while reading the TestScript: unknown element 'stopTestOnFail'")),
                 phase(PhaseKind.TEST, "warned", Outcome.PASS,
                         List.of(assertion(Outcome.PASS, "Assert failed: x - Expected '201'", true))),
                 phase(PhaseKind.TEST, "failed", Outcome.FAIL,
-                        List.of(assertion(Outcome.FAIL, "Assert failed: y", false)), "Assert failed: y"),
-                phase(PhaseKind.TEST, "skipped", Outcome.SKIP, List.of(), "Skipped: the setup did not pass"),
+                        List.of(assertion(Outcome.FAIL, "Assert failed: y", false))),
+                phase(PhaseKind.TEST, "skipped", Outcome.SKIP, List.of(), PhaseMessage.of("Skipped: the setup did not pass")),
                 phase(PhaseKind.TEARDOWN, "Teardown", Outcome.ERROR, List.of(),
-                        "Autodelete of fixture 'p' returned HTTP 500 [REQ-0009]"));
+                        new PhaseMessage("Autodelete of fixture 'p' returned HTTP 500 [REQ-0009]", false, "REQ-0009", "p")));
 
         Path folder = new TestReportWriter(new FhirVersionRegistry(List.of(support))).write(run(result), dir);
 
@@ -112,6 +112,7 @@ class TestReportWriterTest {
         assertThat(report.teardown()).singleElement().satisfies(a -> {
             assertThat(a.result()).isEqualTo("error");
             assertThat(a.message()).contains("Autodelete");
+            assertThat(a.detail()).as("the request of the message").isEqualTo("REQ-0009");
         });
     }
 
@@ -119,9 +120,11 @@ class TestReportWriterTest {
     void skippedTestScriptIsPendingAndUnknownVersionsGetNoReport() throws Exception {
         RecordingSupport support = new RecordingSupport();
         TestScriptResult skipped = script(FhirVersion.R4, null,
-                phase(PhaseKind.SETUP, "Setup", Outcome.SKIP, List.of(), "The server does not support ..."),
-                phase(PhaseKind.TEST, "t", Outcome.SKIP, List.of(), "Skipped: the server lacks a required capability"));
-        TestScriptResult unreadable = script(null, null, phase(PhaseKind.LOAD, "Load", Outcome.ERROR, List.of(), "x"));
+                phase(PhaseKind.SETUP, "Setup", Outcome.SKIP, List.of(), PhaseMessage.of("The server does not support ...")),
+                phase(PhaseKind.TEST, "t", Outcome.SKIP, List.of(),
+                        PhaseMessage.of("Skipped: the server lacks a required capability")));
+        TestScriptResult unreadable = script(null, null, phase(PhaseKind.LOAD, "Load", Outcome.ERROR, List.of(),
+                PhaseMessage.of("x")));
 
         Path folder = new TestReportWriter(new FhirVersionRegistry(List.of(support))).write(run(skipped, unreadable), dir);
 

@@ -66,7 +66,7 @@ class KeptRequestsTest extends EngineTestBase {
                 .containsExactly(Outcome.PASS, Outcome.PASS, Outcome.PASS, Outcome.PASS, Outcome.ERROR);
         assertThat(t.actions().get(1).description()).isEqualTo("headerField 'Prefer' 'return=representation' on"
                 + " the request");
-        assertThat(t.messages().getFirst()).contains("responseCode can only be checked on a response, not on the"
+        assertThat(t.texts().getFirst()).contains("responseCode can only be checked on a response, not on the"
                 + " request REQ-0001");
     }
 
@@ -80,7 +80,7 @@ class KeptRequestsTest extends EngineTestBase {
         TestScriptResult result = harness.runOne();
 
         assertThat(result.phases().getFirst().kind()).isEqualTo(PhaseKind.LOAD);
-        assertThat(result.phases().getFirst().messages().getFirst())
+        assertThat(result.phases().getFirst().texts().getFirst())
                 .contains("Test 't', action 2: targetId 'sent' is a requestId; use the responseId");
     }
 }

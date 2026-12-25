@@ -89,6 +89,7 @@ export type ListedTestScript = Schemas['ListedTestScript'];
 export type RunPreview = Schemas['RunPreview'];
 export type RunCounts = Schemas['RunCounts'];
 export type ActionView = Schemas['ActionView'];
+export type PhaseMessageView = Schemas['PhaseMessageView'];
 export type PhaseView = Schemas['PhaseView'];
 export type TestScriptView = Schemas['TestScriptView'];
 export type RunSummary = Schemas['RunSummary'];
