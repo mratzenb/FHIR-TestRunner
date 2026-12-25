@@ -110,20 +110,20 @@ export class WbIgs extends LitElement {
     };
     return html`<form @submit=${(e: Event) => e.preventDefault()}>
       <h2>${f.isNew ? 'New IG' : `IG ${f.id}`}</h2>
-      <label>Name</label><input class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
-      ${f.isNew ? html`<label>Id (made from the name if empty)</label><input class="wide mono" .value=${f.id} @input=${(e: Event) => set({ id: val(e) })} />` : nothing}
-      <label>Where it comes from</label>
-      <select .value=${f.kind} @change=${(e: Event) => set({ kind: val(e) as 'package' | 'path' })}>
+      <label for="name">Name</label><input id="name" class="wide" .value=${f.name} @input=${(e: Event) => set({ name: val(e) })} />
+      ${f.isNew ? html`<label for="id">Id (made from the name if empty)</label><input id="id" class="wide mono" .value=${f.id} @input=${(e: Event) => set({ id: val(e) })} />` : nothing}
+      <label for="kind">Where it comes from</label>
+      <select id="kind" .value=${f.kind} @change=${(e: Event) => set({ kind: val(e) as 'package' | 'path' })}>
         <option value="package" ?selected=${f.kind === 'package'}>A package of the registry</option>
         <option value="path" ?selected=${f.kind === 'path'}>A folder or file (a local copy)</option>
       </select>
-      <label>${f.kind === 'package' ? 'Package and version: name#version, e.g. example.ig#2.1.0, #2.1.x, #current, #dev' : 'Path – relative to the workspace, or absolute (read only)'}</label>
-      <input class="wide mono" .value=${f.source} @input=${(e: Event) => set({ source: val(e) })} />
-      <label>FHIR version (a package says it itself; declare it for a folder or file)</label>
-      <select .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
+      <label for="source">${f.kind === 'package' ? 'Package and version: name#version, e.g. example.ig#2.1.0, #2.1.x, #current, #dev' : 'Path – relative to the workspace, or absolute (read only)'}</label>
+      <input id="source" class="wide mono" .value=${f.source} @input=${(e: Event) => set({ source: val(e) })} />
+      <label for="fhir-version">FHIR version (a package says it itself; declare it for a folder or file)</label>
+      <select id="fhir-version" .value=${f.fhirVersion} @change=${(e: Event) => set({ fhirVersion: val(e) })}>
         <option value="">not set</option><option ?selected=${f.fhirVersion === 'R4'}>R4</option><option ?selected=${f.fhirVersion === 'R5'}>R5</option>
       </select>
-      <label>Note</label><input class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
+      <label for="note">Note</label><input id="note" class="wide" .value=${f.note} @input=${(e: Event) => set({ note: val(e) })} />
       <p class="row">
         <button class="primary" @click=${this.save}>Save</button><button @click=${() => (this.form = undefined)}>Cancel</button>
       </p>
@@ -150,7 +150,7 @@ export class WbIgs extends LitElement {
             </tbody></table></details>`
         : nothing}
       <h3>Profiles</h3>
-      <input class="wide" placeholder="Filter by URL, name or type" .value=${this.filter} @input=${(e: Event) => (this.filter = val(e))} />
+      <input aria-label="Filter the profiles" class="wide" placeholder="Filter by URL, name or type" .value=${this.filter} @input=${(e: Event) => (this.filter = val(e))} />
       <table>
         <thead><tr><th>Canonical URL</th><th>Name</th><th>Type</th><th>Kind</th><th>Derivation</th></tr></thead>
         <tbody>${profiles.map((p) => html`<tr><td class="mono wrap">${p.url}</td><td>${p.name ?? ''}</td><td>${p.type ?? ''}</td><td>${p.kind ?? ''}</td><td>${p.derivation ?? ''}</td></tr>`)}</tbody>

@@ -66,17 +66,17 @@ export class WbExchangeValidate extends LitElement {
       <h2>Validate</h2>
       <p class="muted">The body of the exchange, against the base specification or a profile of the IGs of a suite – as a run would validate it.</p>
       <div class="row">
-        <select class="target" .value=${this.target} @change=${(e: Event) => (this.target = val(e) as 'response' | 'request')}>
+        <select aria-label="What is validated" class="target" .value=${this.target} @change=${(e: Event) => (this.target = val(e) as 'response' | 'request')}>
           <option value="response" ?selected=${this.target === 'response'}>the response</option>
           <option value="request" ?selected=${this.target === 'request'} ?disabled=${noRequestBody}>the request${noRequestBody ? ' (no body)' : ''}</option>
         </select>
-        <select class="suite" .value=${this.suiteName} @change=${(e: Event) => void this.chooseSuite(val(e))}>
+        <select aria-label="Suite whose IGs are used" class="suite" .value=${this.suiteName} @change=${(e: Event) => void this.chooseSuite(val(e))}>
           <option value="">no suite – base specification</option>
           ${this.suites.map((s) => html`<option value=${s.name} ?selected=${s.name === this.suiteName}>${s.name}</option>`)}
         </select>
         ${this.suiteName === ''
           ? nothing
-          : html`<select class="profile" .value=${this.profile} @change=${(e: Event) => (this.profile = val(e))}>
+          : html`<select aria-label="Profile" class="profile" .value=${this.profile} @change=${(e: Event) => (this.profile = val(e))}>
               <option value="">the base specification</option>
               ${this.profiles.map((p) => html`<option value=${p.url} ?selected=${p.url === this.profile}>${p.name ?? p.id ?? p.url}</option>`)}
             </select>`}

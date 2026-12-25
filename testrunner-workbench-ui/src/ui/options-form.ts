@@ -37,21 +37,21 @@ export class WbOptionsForm extends LitElement {
         control = html`<label class="row"><input type="checkbox" .checked=${value === 'true'} @change=${(e: Event) => set(checked(e) ? 'true' : 'false')} /> ${option.label}${mark}</label>`;
         break;
       case 'text':
-        control = html`<label>${option.label}${mark} <span class="muted">(one value per line)</span></label>
-          <textarea class="wide mono" rows="3" .value=${value} @input=${(e: Event) => set(val(e))}></textarea>`;
+        control = html`<label for=${option.name}>${option.label}${mark} <span class="muted">(one value per line)</span></label>
+          <textarea id=${option.name} class="wide mono" rows="3" .value=${value} @input=${(e: Event) => set(val(e))}></textarea>`;
         break;
       case 'integer':
-        control = html`<label>${option.label}${mark}</label><input type="number" step="1" .value=${value} @input=${(e: Event) => set(val(e))} />`;
+        control = html`<label for=${option.name}>${option.label}${mark}</label><input id=${option.name} type="number" step="1" .value=${value} @input=${(e: Event) => set(val(e))} />`;
         break;
       case 'choice':
-        control = html`<label>${option.label}${mark}</label>
-          <select .value=${value} @change=${(e: Event) => set(val(e))}>
+        control = html`<label for=${option.name}>${option.label}${mark}</label>
+          <select id=${option.name} .value=${value} @change=${(e: Event) => set(val(e))}>
             ${option.required ? nothing : html`<option value="" ?selected=${value === ''}>default</option>`}
             ${option.allowedValues.map((allowed) => html`<option value=${allowed} ?selected=${allowed === value}>${allowed}</option>`)}
           </select>`;
         break;
       default:
-        control = html`<label>${option.label}${mark}</label><input class="wide" type="text" .value=${value} @input=${(e: Event) => set(val(e))} />`;
+        control = html`<label for=${option.name}>${option.label}${mark}</label><input id=${option.name} class="wide" type="text" .value=${value} @input=${(e: Event) => set(val(e))} />`;
     }
     return html`<div class="option" data-option=${option.name}>
       ${control}

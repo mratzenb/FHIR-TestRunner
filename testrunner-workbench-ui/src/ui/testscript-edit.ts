@@ -165,6 +165,7 @@ export class WbTestScriptEdit extends LitElement {
       </div>
       ${this.mode === 'text'
         ? html`<wb-editor
+            label="The TestScript"
             .cspNonce=${this.cspNonce}
             .language=${editorLanguage(this.format)}
             .value=${this.text}
@@ -195,10 +196,10 @@ export class WbTestScriptEdit extends LitElement {
   private renderName() {
     const exists = this.taken;
     return html`<div class="row">
-      <label class="grow">File name – TestScript-&lt;name&gt;.json or .xml</label>
+      <label class="grow" for="name">File name – TestScript-&lt;name&gt;.json or .xml</label>
     </div>
     <div class="row">
-      <input class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestTestScriptName(this.check?.suggestedName, this.format)} @input=${(e: Event) => this.onName(val(e))} />
+      <input id="name" class="grow mono name" ?disabled=${this.readOnly} .value=${this.name} placeholder=${suggestTestScriptName(this.check?.suggestedName, this.format)} @input=${(e: Event) => this.onName(val(e))} />
       ${exists
         ? html`<label class="row"><input type="checkbox" class="replace" ?disabled=${this.readOnly} .checked=${this.replace} @change=${(e: Event) => (this.replace = checked(e))} /> replace the file of that name</label>`
         : nothing}

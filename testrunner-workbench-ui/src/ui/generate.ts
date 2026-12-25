@@ -95,8 +95,8 @@ export class WbGenerate extends LitElement {
     const seed = parseSeed(this.seed);
     const issues = optionProblems(generator.options, this.values);
     const blocked = !generator.enabled || this.running || this.suite === '' || targetIssue !== undefined || seed.problem !== undefined || Object.keys(issues).length > 0;
-    return html`<label>Generator</label>
-      <select class="generator" .value=${this.generatorId} @change=${(e: Event) => this.choose(val(e))}>
+    return html`<label for="generator">Generator</label>
+      <select id="generator" class="generator" .value=${this.generatorId} @change=${(e: Event) => this.choose(val(e))}>
         ${this.generators.map((g) => html`<option value=${g.id} ?selected=${g.id === this.generatorId}>${g.label}${g.enabled ? '' : ' (off)'}</option>`)}
       </select>
       <div class="generator-info">
@@ -113,20 +113,20 @@ export class WbGenerate extends LitElement {
       </div>
       <h3>Target</h3>
       ${kinds.length > 1
-        ? html`<select class="target-kind" .value=${this.kind} @change=${(e: Event) => (this.kind = val(e) as TargetKind)}>${kinds.map((k) => html`<option value=${k} ?selected=${k === this.kind}>${TARGET_LABELS[k]}</option>`)}</select>`
+        ? html`<select aria-label="Kind of target" class="target-kind" .value=${this.kind} @change=${(e: Event) => (this.kind = val(e) as TargetKind)}>${kinds.map((k) => html`<option value=${k} ?selected=${k === this.kind}>${TARGET_LABELS[k]}</option>`)}</select>`
         : nothing}
       ${this.renderTarget(kinds.length > 0 ? this.kind : undefined)} ${targetIssue ? html`<p class="warn">${targetIssue}</p>` : nothing}
       <div class="row">
         <div>
-          <label>FHIR version</label>
-          <select class="version" .value=${this.version} @change=${(e: Event) => (this.version = val(e))}>
+          <label for="version">FHIR version</label>
+          <select id="version" class="version" .value=${this.version} @change=${(e: Event) => (this.version = val(e))}>
             <option value="">the suite's, else the newest</option>
             ${generator.versions.map((v) => html`<option value=${v} ?selected=${v === this.version}>${v}</option>`)}
           </select>
         </div>
         <div>
-          <label>Seed (optional, a whole number)</label>
-          <input class="seed" type="number" step="1" .value=${this.seed} @input=${(e: Event) => (this.seed = val(e))} />
+          <label for="seed">Seed (optional, a whole number)</label>
+          <input id="seed" class="seed" type="number" step="1" .value=${this.seed} @input=${(e: Event) => (this.seed = val(e))} />
         </div>
       </div>
       ${seed.problem ? html`<p class="warn">${seed.problem}</p>` : nothing}
@@ -141,19 +141,19 @@ export class WbGenerate extends LitElement {
     };
     switch (kind) {
       case 'exchange':
-        return html`<label>Exchange ids of the explorer, one per line</label>
-          <textarea class="wide mono target-exchanges" rows="2" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })}></textarea>`;
+        return html`<label for="target-exchanges">Exchange ids of the explorer, one per line</label>
+          <textarea id="target-exchanges" class="wide mono target-exchanges" rows="2" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })}></textarea>`;
       case 'capability-statement':
-        return html`<label>The CapabilityStatement – its text, JSON or XML</label>
-          <textarea class="wide mono target-text" rows="6" .value=${this.target.text ?? ''} @input=${(e: Event) => set({ text: val(e) })}></textarea>
-          <label>or the id of the exchange of the explorer that read it (<code>GET …/metadata</code>)</label>
-          <input class="wide mono target-exchange" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })} />
+        return html`<label for="target-text">The CapabilityStatement – its text, JSON or XML</label>
+          <textarea id="target-text" class="wide mono target-text" rows="6" .value=${this.target.text ?? ''} @input=${(e: Event) => set({ text: val(e) })}></textarea>
+          <label for="target-exchange">or the id of the exchange of the explorer that read it (<code>GET …/metadata</code>)</label>
+          <input id="target-exchange" class="wide mono target-exchange" placeholder="REQ-0001" .value=${this.target.exchanges} @input=${(e: Event) => set({ exchanges: val(e) })} />
           <p class="muted">The generator is given the statement as data, never a URL to read it from. A statement the explorer read has passed the server's credentials in the explorer, not here.</p>`;
       case 'profile':
       case 'resource-type':
       case 'server':
-        return html`<label>${TARGET_LABELS[kind]}</label>
-          <input class="wide mono target-reference" .value=${this.target.reference} @input=${(e: Event) => set({ reference: val(e) })} />`;
+        return html`<label for="target-reference">${TARGET_LABELS[kind]}</label>
+          <input id="target-reference" class="wide mono target-reference" .value=${this.target.reference} @input=${(e: Event) => set({ reference: val(e) })} />`;
       default:
         return nothing;
     }

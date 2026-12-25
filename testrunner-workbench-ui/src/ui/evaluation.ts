@@ -59,12 +59,12 @@ export class WbEvaluation extends LitElement {
     return html`<section>
       <h2>Evaluate</h2>
       <div class="row">
-        <select .value=${this.kind} @change=${(e: Event) => this.change({ kind: val(e) as Kind })}>
+        <select aria-label="Kind of expression" .value=${this.kind} @change=${(e: Event) => this.change({ kind: val(e) as Kind })}>
           <option value="fhirpath">FHIRPath</option>
           <option value="jsonpath">JSONPath</option>
           <option value="xpath">XPath</option>
         </select>
-        <select .value=${this.target} @change=${(e: Event) => this.change({ target: val(e) as 'response' | 'request' })}>
+        <select aria-label="Evaluate on" .value=${this.target} @change=${(e: Event) => this.change({ target: val(e) as 'response' | 'request' })}>
           <option value="response">on the response</option>
           <option value="request">on the request</option>
         </select>
@@ -73,7 +73,7 @@ export class WbEvaluation extends LitElement {
           <option value="R4">R4</option>
           <option value="R5">R5</option>
         </select>
-        <input class="grow mono" .value=${this.expression} placeholder=${placeholder} @input=${(e: Event) => this.change({ expression: val(e) })} />
+        <input aria-label="Expression" class="grow mono" .value=${this.expression} placeholder=${placeholder} @input=${(e: Event) => this.change({ expression: val(e) })} />
         ${this.busy ? html`<span class="muted">evaluating…</span>` : nothing}
       </div>
       <wb-problem .failure=${this.failure}></wb-problem>

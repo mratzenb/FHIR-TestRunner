@@ -48,9 +48,9 @@ export class WbExchange extends LitElement {
       <wb-problem .failure=${this.failure}></wb-problem>
       ${this.raw ? this.renderRaw(this.raw) : nothing}
       <h3>Response</h3>
-      ${this.headers('Response headers', response.headers)} ${this.body(response.body)}
+      ${this.headers('Response headers', response.headers)} ${this.body('The body of the response', response.body)}
       <h3>Request</h3>
-      ${this.headers('Request headers (those of the server profile and the access token are in it)', request.headers)} ${this.body(request.body)}
+      ${this.headers('Request headers (those of the server profile and the access token are in it)', request.headers)} ${this.body('The body of the request', request.body)}
     </section>`;
   }
 
@@ -65,10 +65,10 @@ export class WbExchange extends LitElement {
     </details>`;
   }
 
-  private body(body: BodyView) {
+  private body(label: string, body: BodyView) {
     if (body.format === 'none') return html`<p class="muted">No body.</p>`;
     if (!body.text) return html`<p class="muted">${formatSize(body.length)} that are no text; the bytes are in the communication log.</p>`;
-    return html`<wb-editor readonly .cspNonce=${this.cspNonce} .language=${editorLanguage(body.format)} .value=${prettyBody(body.content ?? '', body.format)}></wb-editor>
+    return html`<wb-editor label=${label} readonly .cspNonce=${this.cspNonce} .language=${editorLanguage(body.format)} .value=${prettyBody(body.content ?? '', body.format)}></wb-editor>
       ${body.truncated ? html`<p class="muted warn">Shown cut at ${formatSize((body.content ?? '').length)} of ${formatSize(body.length)}; evaluations work on the whole body.</p>` : nothing}`;
   }
 
