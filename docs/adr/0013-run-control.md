@@ -59,7 +59,10 @@ Three things must hold whatever stops a run:
   transport while the run still needs it for the teardown. Listening for the context close runs before that.
 
 ## Consequences
-* A limit can be overrun by up to one `http.request-timeout` plus the teardown.
+* A limit can be overrun by up to one `http.request-timeout` plus the teardown. That holds only if the timeout covers the
+  whole exchange: `HttpRequest.timeout` of the JDK ends with the headers of the response, so a server that stalled in the
+  body held the run without end. Since 2026-12 the runner limits the exchange itself (`http.TimeLimitedHttp`, for the FHIR
+  servers and the validator servers).
 * A CI job that kills the runner on its own timeout gets `junit.xml`, provided it waits `shutdown-grace` before a
   `kill -9` (GitLab and GitHub Actions send SIGTERM first). Set `shutdown-grace` below that wait.
 * With `parallelism > 1`, fail-fast lets the TestScripts that are running finish: more than one failure may be reported.

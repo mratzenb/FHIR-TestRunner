@@ -36,6 +36,7 @@ Why this way?
 | `FakeValidatorJar` | Writes a `validator_cli.jar` that is only a manifest. Its `Main-Class` is `FakeValidator`, its `Class-Path` points at the test classes. The adapters start it with `java -jar`, like the real one. |
 | `FakeValidator` | Behaves like the HL7 validator in process mode (`-output`) and server mode (`/validateResource`, `/stop`). Markers in the resource text simulate invalid resources, a silent validator, a crash or a hang. |
 | `FakeValidatorServer` | The fake validator as a server that is **already running**, as a person or a container starts one: a process of its own on a free port of `127.0.0.1`, which the code under test must not start or stop. `url()`, `isRunning()`, `validations()`/`log()`; for the attach mode. |
+| `StallingServer` | Sends the headers and the start of a body, then nothing: for time limits that must cover the whole response. |
 | `FakePackageServer` | A package registry (`/registry/<name>` with `dist.shasum`, a redirect to `/cdn/…tgz`) and a CI build server (`/ci/ig/qas.json`, `package.manifest.json`, `package.tgz`) on a free local port (Jetty). `publish(…)` and `build(…)` add packages, `archive(…)` builds a `.tgz`, `publish(…, shasum)` lists a wrong checksum; `requests()` lists the paths asked for. |
 | `SampleData` | Finds `testdata/` from the working directory: `r4()`, `r5()`, `samples()`. |
 

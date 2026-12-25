@@ -11,7 +11,8 @@ import java.util.Set;
 
 /**
  * {@link HttpTransport} using the JDK's {@link HttpClient}. Thread-safe; one instance serves all TestScripts of a
- * run, including those running in parallel.
+ * run, including those running in parallel. The request timeout covers the whole exchange, up to the last byte of the
+ * body ({@link TimeLimitedHttp}).
  */
 public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
 
@@ -36,7 +37,6 @@ public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
                 ? HttpRequest.BodyPublishers.noBody()
                 : HttpRequest.BodyPublishers.ofByteArray(request.body().bytes());
         HttpRequest.Builder builder = HttpRequest.newBuilder(request.uri())
-                .timeout(config.requestTimeout())
                 .method(request.method().name(), body);
         request.headers().asMap().forEach((name, values) -> {
             if (!RESTRICTED.contains(name.toLowerCase(java.util.Locale.ROOT))) {
@@ -45,7 +45,8 @@ public final class JdkHttpTransport implements HttpTransport, AutoCloseable {
         });
         try {
             // bytes, not text: a Binary in its native content type (a PDF, an image) must arrive unchanged
-            HttpResponse<byte[]> response = client.send(builder.build(), HttpResponse.BodyHandlers.ofByteArray());
+            HttpResponse<byte[]> response = TimeLimitedHttp.send(client, builder.build(),
+                    HttpResponse.BodyHandlers.ofByteArray(), config.requestTimeout());
             String version = response.version() == HttpClient.Version.HTTP_2 ? "HTTP/2" : "HTTP/1.1";
             return FhirResponse.of(response.statusCode(), ReasonPhrases.of(response.statusCode()), version,
                     HttpHeaders.of(response.headers().map()), response.body());

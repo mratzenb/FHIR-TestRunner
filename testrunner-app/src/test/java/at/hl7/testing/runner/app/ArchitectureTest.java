@@ -95,6 +95,8 @@ class ArchitectureTest {
             at.hl7.testing.runner.core.engine.ConfigurationException.class,
             at.hl7.testing.runner.core.http.HttpTransport.class,
             at.hl7.testing.runner.core.http.JdkHttpTransport.class,
+            // the time limit on a whole exchange, for an adapter with an HTTP client of its own: the validator servers
+            at.hl7.testing.runner.core.http.TimeLimitedHttp.class,
             at.hl7.testing.runner.core.http.Exchange.class,
             at.hl7.testing.runner.core.http.FhirRequest.class,
             at.hl7.testing.runner.core.http.FhirResponse.class,

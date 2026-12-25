@@ -11,6 +11,7 @@ import at.hl7.testing.runner.core.spi.ValidationResult;
 import at.hl7.testing.runner.core.spi.ValidatorUnavailableException;
 import at.hl7.testing.runner.testsupport.FakeValidatorJar;
 import at.hl7.testing.runner.testsupport.FakeValidatorServer;
+import at.hl7.testing.runner.testsupport.StallingServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 /**
  * Attach mode (ADR-0035): a validator server that somebody else started, here the fake as a process of its own. The
@@ -217,6 +219,20 @@ class ValidatorAttachedProfileValidatorTest {
                 .hasMessageContaining("did not answer within PT1S")
                 .hasMessageContaining("testrunner.validation.timeout");
         assertThat(server.isRunning()).as("it is not the runner's to end").isTrue();
+    }
+
+    @Test
+    void anAnswerThatStallsHalfWayIsNotWaitedForLongerThanTheTimeout() {
+        try (StallingServer stalling = StallingServer.start()) {
+            validator = new ValidatorAttachedProfileValidator(new ValidationConfig(true, ValidatorMode.ATTACH, null, null,
+                    null, null, null, Duration.ofSeconds(1), true, null, null,
+                    new AttachConfig(stalling.url(), "R4", List.of(CORE), false)));
+
+            assertTimeoutPreemptively(Duration.ofSeconds(10), () ->
+                    assertThatThrownBy(() -> validator.validate(request(VALID, FhirVersion.R4, null, CORE)))
+                            .isInstanceOf(ValidatorUnavailableException.class)
+                            .hasMessageContaining("did not answer within PT1S"));
+        }
     }
 
     @Test

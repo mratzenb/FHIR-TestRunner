@@ -157,7 +157,7 @@ paths). The declaration is trusted: a profile the validator turns out not to kno
 The URL is checked before the run starts, like the jar: if nothing answers there, the run does not start (exit code 2) and the
 message names `testrunner.validation.attach.url`. Only a host on this machine is accepted unless
 `attach.allow-remote: true`, because the TestScripts, fixtures and responses that are validated are sent to it.
-`validation.timeout` limits a validation; the server handles one request at a time, so parallel TestScripts queue.
+`validation.timeout` limits a validation, up to the last byte of the answer; the server handles one request at a time, so parallel TestScripts queue.
 
 ### Validator processes and the package cache
 

@@ -68,6 +68,7 @@ class WorkbenchArchitectureTest {
             "at.hl7.testing.runner.core.content.FhirElement",
             "at.hl7.testing.runner.core.engine.ConfigurationException",
             "at.hl7.testing.runner.core.http.HttpTransport", "at.hl7.testing.runner.core.http.JdkHttpTransport",
+            "at.hl7.testing.runner.core.http.TimeLimitedHttp",
             "at.hl7.testing.runner.core.http.Exchange", "at.hl7.testing.runner.core.http.FhirRequest",
             "at.hl7.testing.runner.core.http.FhirResponse", "at.hl7.testing.runner.core.http.HttpHeaders",
             "at.hl7.testing.runner.core.http.FhirHttpClient", "at.hl7.testing.runner.core.http.CommunicationLog",
