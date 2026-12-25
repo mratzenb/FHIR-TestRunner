@@ -42,7 +42,8 @@ public final class HttpHeaders {
             }
         });
         copy.replaceAll((name, values) -> List.copyOf(values));
-        return new HttpHeaders(Map.copyOf(copy));
+        // not Map.copyOf, whose order changes with every start of the JVM
+        return new HttpHeaders(Collections.unmodifiableMap(copy));
     }
 
     /** The first value of a field, compared case-insensitively. */
@@ -63,7 +64,7 @@ public final class HttpHeaders {
         return values;
     }
 
-    /** All fields in the order received. */
+    /** All fields in the order they were given. */
     @Nonnull
     public Map<String, List<String>> asMap() {
         return fields;

@@ -88,6 +88,18 @@ class RunFolderTest extends EngineTestBase {
         assertThat(Files.readString(html)).doesNotContain("<script");
     }
 
+    /** So that the files of two runs can be compared. */
+    @Test
+    void theHeadersOfAnAutocreateAreWrittenInAFixedOrder() throws Exception {
+        harness.resource("patient", PATIENT)
+                .add("ts", script().fixture("patient", true, false).test(test("t", op("capabilities"))).build());
+
+        var run = harness.run();
+
+        assertThat(run.runDirectory().resolve("communication/01_ts/REQ-0001_POST_Patient/request.http")).content()
+                .contains("HTTP/1.1\nAccept: application/fhir+json\nContent-Type: application/fhir+json\n");
+    }
+
     @Test
     void communicationLogMasksCredentialsByDefault() throws Exception {
         harness.add("ts", script().test(test("t", withHeaders(op("capabilities"),

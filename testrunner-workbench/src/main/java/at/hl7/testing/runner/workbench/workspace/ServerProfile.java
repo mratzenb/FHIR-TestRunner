@@ -3,7 +3,10 @@ package at.hl7.testing.runner.workbench.workspace;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * A FHIR server to explore and test against: what a run configuration has not – a name, the FHIR version, a note, the
@@ -29,7 +32,7 @@ public record ServerProfile(@Nonnull String id, @Nonnull String name, @Nonnull S
         this.id = id;
         this.name = name;
         this.baseUrl = baseUrl;
-        this.headers = headers == null ? Map.of() : Map.copyOf(headers);
+        this.headers = headers == null ? Map.of() : inOrder(headers);
         this.oauth2 = oauth2;
         this.fhirVersion = fhirVersion == null || fhirVersion.isBlank() ? null : fhirVersion.trim();
         this.note = note == null || note.isBlank() ? null : note;
@@ -52,5 +55,12 @@ public record ServerProfile(@Nonnull String id, @Nonnull String name, @Nonnull S
     @Nonnull
     public ServerProfile withLastCheck(@Nullable LastCheck check) {
         return new ServerProfile(id, name, baseUrl, headers, oauth2, fhirVersion, note, check);
+    }
+
+    /** Immutable and in the order given, unlike {@link Map#copyOf}, whose order changes with every start of the JVM. */
+    private static Map<String, String> inOrder(Map<String, String> headers) {
+        Map<String, String> copy = new LinkedHashMap<>();
+        headers.forEach((name, value) -> copy.put(Objects.requireNonNull(name), Objects.requireNonNull(value)));
+        return Collections.unmodifiableMap(copy);
     }
 }
