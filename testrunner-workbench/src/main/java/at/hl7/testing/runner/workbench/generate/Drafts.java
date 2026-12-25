@@ -8,6 +8,7 @@ import at.hl7.testing.runner.workbench.author.FixtureCheck;
 import at.hl7.testing.runner.workbench.author.Fixtures;
 import at.hl7.testing.runner.workbench.author.SuiteFiles;
 import at.hl7.testing.runner.workbench.author.TestScriptChecker;
+import at.hl7.testing.runner.workbench.common.AtomicFiles;
 import at.hl7.testing.runner.workbench.common.Identifiers;
 import at.hl7.testing.runner.workbench.common.WorkbenchException;
 import at.hl7.testing.runner.workbench.generator.Artifact;
@@ -32,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -43,6 +45,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -58,7 +61,8 @@ import java.util.stream.Stream;
  * named, and writes fixtures before TestScripts. A name a generator proposes is checked by the rules of ADR-0031 before it is
  * shown and is never used as a path.
  *
- * <p>Thread-safe; a draft is read afresh from disk on every call.
+ * <p>Thread-safe; a draft is read afresh from disk on every call. One whose {@code draft.json} cannot be read is in the list
+ * with the reason and can be deleted; it does not keep the others from being used.
  */
 public final class Drafts {
 
@@ -97,6 +101,25 @@ public final class Drafts {
     record Meta(String id, String suite, String generator, String generatorVersion, String label, String version,
                 Map<String, String> options, Long seed, String target, String createdAt, List<String> notes,
                 List<ArtifactMeta> artifacts, String savedAt, List<String> savedFiles) {
+
+        /** The names of the components that every draft has and this one lacks, e.g. after an edit by hand. */
+        String missing() {
+            Map<String, Object> needed = new LinkedHashMap<>();
+            needed.put("id", id);
+            needed.put("suite", suite);
+            needed.put("generator", generator);
+            needed.put("generatorVersion", generatorVersion);
+            needed.put("label", label);
+            needed.put("version", version);
+            needed.put("options", options);
+            needed.put("target", target);
+            needed.put("createdAt", createdAt);
+            needed.put("notes", notes);
+            needed.put("artifacts", artifacts);
+            needed.put("savedFiles", savedFiles);
+            return needed.entrySet().stream().filter(e -> e.getValue() == null).map(Map.Entry::getKey)
+                    .collect(Collectors.joining(", "));
+        }
     }
 
     // ---- create
@@ -206,7 +229,10 @@ public final class Drafts {
         return list(null);
     }
 
-    /** The drafts of a suite, newest first; all of them if {@code suite} is {@code null}. */
+    /**
+     * The drafts of a suite, newest first; all of them if {@code suite} is {@code null}. A draft that cannot be read is in
+     * every list, because its suite is not known.
+     */
     @Nonnull
     public List<DraftSummary> list(@Nullable String suite) {
         Path root = root();
@@ -215,16 +241,31 @@ public final class Drafts {
         }
         try (Stream<Path> folders = Files.list(root)) {
             return folders.filter(Files::isDirectory).map(f -> f.getFileName().toString())
-                    .filter(Identifiers::isValid).map(this::meta).filter(m -> m != null)
-                    .filter(m -> suite == null || m.suite().equals(suite))
-                    .sorted(Comparator.comparing(Meta::createdAt).reversed()).map(m -> new DraftSummary(m.id(), m.suite(),
-                            m.generator(), m.label(), m.version(), m.createdAt(),
-                            (int) m.artifacts().stream().filter(a -> a.kind().equals("testscript")).count(),
-                            (int) m.artifacts().stream().filter(a -> a.kind().equals("fixture")).count(), m.savedAt()))
-                    .toList();
+                    .filter(this::exists).map(this::summary)
+                    .filter(d -> suite == null || d.problem() != null || d.suite().equals(suite))
+                    .sorted(Comparator.comparing(DraftSummary::createdAt).reversed()).toList();
         } catch (IOException e) {
             throw WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The drafts cannot be listed: "
                     + e.getMessage(), e);
+        }
+    }
+
+    private DraftSummary summary(String id) {
+        try {
+            Meta m = meta(id);
+            return new DraftSummary(m.id(), m.suite(), m.generator(), m.label(), m.version(), m.createdAt(),
+                    (int) m.artifacts().stream().filter(a -> a.kind().equals("testscript")).count(),
+                    (int) m.artifacts().stream().filter(a -> a.kind().equals("fixture")).count(), m.savedAt(), null);
+        } catch (WorkbenchException e) {
+            return new DraftSummary(id, "", "", "", "", writtenAt(id), 0, 0, null, e.getMessage());
+        }
+    }
+
+    private String writtenAt(String id) {
+        try {
+            return Files.getLastModifiedTime(file(id)).toInstant().toString();
+        } catch (IOException e) {
+            return Instant.EPOCH.toString();
         }
     }
 
@@ -283,20 +324,33 @@ public final class Drafts {
         Meta updated = new Meta(meta.id(), meta.suite(), meta.generator(), meta.generatorVersion(), meta.label(),
                 meta.version(), meta.options(), meta.seed(), meta.target(), meta.createdAt(), meta.notes(), all,
                 meta.savedAt(), meta.savedFiles());
-        Path folder = folder(meta.id(), old);
-        try {
-            Files.deleteIfExists(folder.resolve(old.name()));
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
         writeArtifact(meta.id(), changed, content);
         writeMeta(updated);
+        // last, so that a failure before it loses no text
+        deleteRenamed(folder(meta.id(), old).resolve(old.name()), folder(meta.id(), changed).resolve(name));
         return view(updated, false);
     }
 
-    /** Throws a draft away; what it was saved as stays in the suite. */
+    private static void deleteRenamed(Path old, Path renamed) {
+        try {
+            // the same file for a name that differs only in case, on a file system that ignores it
+            if (Files.exists(old) && !Files.isSameFile(old, renamed)) {
+                Files.delete(old);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    /**
+     * Throws a draft away, also one that cannot be read; what it was saved as stays in the suite.
+     *
+     * @throws WorkbenchException {@code not-found}
+     */
     public void delete(@Nonnull String id) {
-        require(id);
+        if (!exists(id)) {
+            throw WorkbenchException.notFound("draft", id);
+        }
         Path folder = root().resolve(id);
         try (Stream<Path> all = Files.walk(folder)) {
             all.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
@@ -467,28 +521,41 @@ public final class Drafts {
         return id;
     }
 
+    private Path file(String id) {
+        return root().resolve(id).resolve("draft.json");
+    }
+
+    private boolean exists(String id) {
+        return Identifiers.isValid(id) && Files.isRegularFile(file(id));
+    }
+
     private Meta require(String id) {
-        if (!Identifiers.isValid(id)) {
+        if (!exists(id)) {
             throw WorkbenchException.notFound("draft", id);
         }
-        Meta meta = meta(id);
-        if (meta == null) {
-            throw WorkbenchException.notFound("draft", id);
+        return meta(id);
+    }
+
+    /** The {@code draft.json} of a draft that exists; {@code workspace-invalid} if it cannot be read or is not complete. */
+    private Meta meta(String id) {
+        Meta meta;
+        try {
+            meta = JSON.readValue(Files.readString(file(id), StandardCharsets.UTF_8), Meta.class);
+        } catch (JsonProcessingException e) {
+            throw unreadable(id, e.getOriginalMessage(), e);
+        } catch (IOException e) {
+            throw unreadable(id, e.getMessage(), e);
+        }
+        String missing = meta == null ? "everything" : meta.missing();
+        if (!missing.isEmpty()) {
+            throw unreadable(id, "its draft.json lacks " + missing, null);
         }
         return meta;
     }
 
-    private Meta meta(String id) {
-        Path file = root().resolve(id).resolve("draft.json");
-        if (!Files.isRegularFile(file)) {
-            return null;
-        }
-        try {
-            return JSON.readValue(Files.readString(file, StandardCharsets.UTF_8), Meta.class);
-        } catch (IOException e) {
-            throw WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The draft " + id
-                    + " cannot be read: " + e.getMessage(), e);
-        }
+    private static WorkbenchException unreadable(String id, String reason, Throwable cause) {
+        return WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The draft " + id
+                + " cannot be read: " + reason, cause);
     }
 
     private String content(Meta meta, ArtifactMeta artifact) {
@@ -509,9 +576,7 @@ public final class Drafts {
 
     private void writeArtifact(String draftId, ArtifactMeta artifact, String content) {
         try {
-            Path folder = folder(draftId, artifact);
-            Files.createDirectories(folder);
-            Files.writeString(folder.resolve(artifact.name()), content, StandardCharsets.UTF_8);
+            AtomicFiles.write(folder(draftId, artifact).resolve(artifact.name()), content);
         } catch (IOException e) {
             throw WorkbenchException.withCause(WorkbenchException.Kind.WORKSPACE_INVALID, "The draft cannot be written: "
                     + e.getMessage(), e);
@@ -520,10 +585,7 @@ public final class Drafts {
 
     private void writeMeta(Meta meta) {
         try {
-            Path folder = root().resolve(meta.id());
-            Files.createDirectories(folder);
-            Files.writeString(folder.resolve("draft.json"), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(meta),
-                    StandardCharsets.UTF_8);
+            AtomicFiles.write(file(meta.id()), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(meta));
         } catch (JsonProcessingException e) {
             throw new IllegalStateException(e);
         } catch (IOException e) {

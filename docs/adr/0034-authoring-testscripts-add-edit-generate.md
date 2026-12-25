@@ -169,7 +169,8 @@ Implemented as decided (`TestScripts`, `TestScriptChecker`, `Drafts`, `ExchangeG
   the suggested name (`TestScript-<id>.json`) and whether it exists; nothing is written until the author saves. **Edit** saves the text as it is; a file keeps its format.
 * **Keep as a draft** is a text kept in `<workspace>/.workbench/drafts/<id>/` in the runner's layout, with a `draft.json` for the provenance; the runner does not see it.
   *Save to suite* checks **every** artifact again (with validation), refuses the whole result if one fails or would overwrite a file that `replace` does not name, writes the
-  fixtures first and the TestScripts after, and keeps the draft marked as saved.
+  fixtures first and the TestScripts after, and keeps the draft marked as saved. A draft whose `draft.json` cannot be read stays in the list with the reason
+  (`DraftSummary.problem`) and can be deleted; it does not keep the others from being used.
 * **Generate from an exchange** (the generator `exchange`, deterministic, local): the method and path become the operation – read, vread, search, create, update, patch, delete,
   history, capabilities, transaction/batch and `$operations`; anything else is refused with the list of what is known –, the body of the request a fixture
   `<Type>-<id>.json` (a body from a response drops `meta.versionId`, `lastUpdated` and `source` unless the author says otherwise; a patch document is a `JSONPatch-…` fixture),

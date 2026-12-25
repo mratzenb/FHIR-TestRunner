@@ -347,6 +347,62 @@ class DraftsTest {
         assertThat(drafts.list("nobody")).isEmpty();
     }
 
+    /** Its suite is not known, so it is in the list of every suite: nobody would find it otherwise. */
+    @Test
+    void aDraftThatCannotBeReadIsListedWithTheReasonNextToTheOthers() throws IOException {
+        DraftView good = draft(fake(1, false));
+        String cut = draft(fake(1, false)).id();
+        String empty = draft(fake(1, false)).id();
+        Files.writeString(folder(cut).resolve("draft.json"), "{\"id\": \"d-1\", \"sui");
+        Files.writeString(folder(empty).resolve("draft.json"), "{}");
+
+        List<DraftSummary> listed = drafts.list("s1");
+
+        assertThat(listed).extracting(DraftSummary::id).containsExactlyInAnyOrder(good.id(), cut, empty);
+        assertThat(listed).filteredOn(d -> d.id().equals(good.id())).singleElement()
+                .satisfies(d -> assertThat(d.problem()).isNull());
+        assertThat(listed).filteredOn(d -> d.id().equals(cut)).singleElement()
+                .satisfies(d -> assertThat(d.problem()).contains(cut, "cannot be read"));
+        assertThat(listed).filteredOn(d -> d.id().equals(empty)).singleElement()
+                .satisfies(d -> assertThat(d.problem()).contains("cannot be read", "suite"));
+        assertThatThrownBy(() -> drafts.get(cut, false)).satisfies(e -> assertThat(kindOf(e))
+                .isEqualTo(WorkbenchException.Kind.WORKSPACE_INVALID));
+    }
+
+    @Test
+    void aDraftThatCannotBeReadCanBeThrownAway() throws IOException {
+        String id = draft(fake(1, false)).id();
+        Files.writeString(folder(id).resolve("draft.json"), "no JSON");
+
+        drafts.delete(id);
+
+        assertThat(folder(id)).doesNotExist();
+        assertThat(drafts.list()).isEmpty();
+    }
+
+    /** The files of a draft are replaced as a whole, and the old one goes last: a failure in between loses no text. */
+    @Test
+    void anUpdateThatCannotBeWrittenKeepsTheOldText() throws IOException {
+        DraftView draft = draft(fake(1, false));
+        ArtifactView old = artifact(draft, "fixture");
+        Path folder = folder(draft.id()).resolve("Example_Instances");
+        Files.createDirectories(folder.resolve("Patient-new.json").resolve("in-the-way"));
+
+        assertThatThrownBy(() -> drafts.update(draft.id(), old.id(), new UpdateArtifact("Patient-new.json",
+                old.content().replace("}", " }"), null, null))).satisfies(e -> assertThat(kindOf(e))
+                .isEqualTo(WorkbenchException.Kind.WORKSPACE_INVALID));
+
+        assertThat(artifact(drafts.get(draft.id(), false), "fixture").content()).isEqualTo(old.content());
+        try (Stream<Path> files = Files.list(folder)) {
+            assertThat(files.map(f -> f.getFileName().toString())).as("no temporary file stays")
+                    .containsExactlyInAnyOrder(old.name(), "Patient-new.json");
+        }
+    }
+
+    private Path folder(String draftId) {
+        return fixture.workbench.workspace().folder().resolve("drafts").resolve(draftId);
+    }
+
     @Test
     void aSuiteOutsideTheWorkspaceIsNeverWrittenTo() {
         fixture.workbench.suites().create(new Suite("external", outside.toString(), "R4", List.of(), null, null));

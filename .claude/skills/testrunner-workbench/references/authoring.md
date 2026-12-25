@@ -11,7 +11,7 @@ TestScripts, fixtures, validators, generation, drafts and the structured editor 
   and shown. Tests pin suites to **R4** (AUTO detection takes the newest version a TestScript is valid in; an R4 `profile`
   Reference object forces R4, `stopTestOnFail` forces R5).
 * **`SuiteFiles` is the only writer**: a name is a plain name (`ArtifactNames`: no folder part, `.json|.xml`, ≤120), atomic
-  temp+move, `NOFOLLOW_LINKS`, an existing file only replaced when the request names it (`replace`), `requireWritable`
+  temp+move (`AtomicFiles`, as for drafts and `workbench.yml`), `NOFOLLOW_LINKS`, an existing file only replaced when the request names it (`replace`), `requireWritable`
   refuses a suite outside the workspace (read-only) *before* any other problem is reported. Never concatenate a name to a
   path anywhere else.
 * **Validators** (`Validators`, `ValidatorBackends`): workspace profiles are **attach only** (`validators` section; loopback
@@ -31,7 +31,8 @@ TestScripts, fixtures, validators, generation, drafts and the structured editor 
   time (`generation-active` 409), thread of its own, time limit, limits on artifacts, events with a sequence number (replay;
   SSE at `/generations/{id}/events`), `cancel`; a result that contains the value of a credential is thrown away. A draft is
   **text** in `<workspace>/.workbench/drafts/<id>/` (`Test_Scripts/`, `Example_Instances/`, `draft.json`); *save* re-checks
-  every artifact, refuses the whole result on one failure or an unnamed overwrite, writes fixtures first. The generator
+  every artifact, refuses the whole result on one failure or an unnamed overwrite, writes fixtures first. A draft
+  whose `draft.json` cannot be read is in every list with its `problem` and can only be deleted. The generator
   `exchange` takes one exchange, Only the status assertion is ticked by default; every suggestion carries its
   `AssertionPreview` verdict.
 * **A new generator or adapter**: implement `Generator`, extend `GeneratorContractTest` (it already caught a generator
