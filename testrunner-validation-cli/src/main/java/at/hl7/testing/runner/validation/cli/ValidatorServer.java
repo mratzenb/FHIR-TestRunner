@@ -22,7 +22,6 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -31,7 +30,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * One HL7 validator running as HTTP server ({@code java -jar validator_cli.jar server <port> ...}) for one FHIR
- * version, one profiles folder and one list of IGs.
+ * version and the definitions of a suite.
  *
  * <p>Started on first use. Once it has failed – it could not start, or it stopped by itself – it stays failed and
  * every call throws {@link ServerFailedException}; it is not restarted, so a validator that crashes on some input does
@@ -45,19 +44,17 @@ final class ValidatorServer {
 
     private final ValidationConfig config;
     private final FhirVersion version;
-    private final Path profilesDir;
-    private final List<String> igs;
+    private final EngineKey key;
     private final HttpClient http;
     private final Deque<String> output = new ArrayDeque<>();
     private Process process;
     private URI base;
     private String failure;
 
-    ValidatorServer(ValidationConfig config, FhirVersion version, Path profilesDir, List<String> igs, HttpClient http) {
+    ValidatorServer(ValidationConfig config, EngineKey key, HttpClient http) {
         this.config = config;
-        this.version = version;
-        this.profilesDir = profilesDir;
-        this.igs = igs;
+        this.version = key.version();
+        this.key = key;
         this.http = http;
     }
 
@@ -103,8 +100,8 @@ final class ValidatorServer {
         for (int attempt = 1; ; attempt++) {
             int port = freePort();
             List<String> command = command(port);
-            log.info("Starting the validator server for FHIR {} (profiles {}, IGs {}) on port {}", version,
-                    profilesDir == null ? "-" : profilesDir, igs.isEmpty() ? "-" : igs, port);
+            log.info("Starting the validator server for FHIR {} (IGs {}) on port {}", version,
+                    key.definitions().isEmpty() ? "-" : key.definitions(), port);
             log.debug("Validator server command: {}", String.join(" ", command));
             long started = System.nanoTime();
             try {
@@ -178,7 +175,7 @@ final class ValidatorServer {
         List<String> command = ValidatorArguments.launcher(config);
         command.add("server");
         command.add(String.valueOf(port));
-        command.addAll(ValidatorArguments.engine(config, version, profilesDir, igs));
+        command.addAll(ValidatorArguments.engine(config, key));
         return command;
     }
 
