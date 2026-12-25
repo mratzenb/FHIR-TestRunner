@@ -8,7 +8,7 @@ description: Configuration of the FHIR TestScript Runner (TestRunnerOnJava) – 
 `core.config.RunConfiguration` – a tree of immutable records – is the **only** input of `TestRunner.run`:
 `fhirServer: FhirServerConfig`, `suites: List<SuiteConfig>`, `http: HttpConfig`, `execution: ExecutionConfig`,
 `validation: ValidationConfig` (+ `ServerModeConfig server`, `AttachConfig attach`, `ValidatorMode mode`), `reporting: ReportingConfig`,
-`packages: PackagesConfig`, `select: SelectConfig` (8 components; `withSuites`, `withSelect`).
+`packages: PackagesConfig`, `select: SelectConfig` (8 components; `withSuites`).
 Defaults are applied in the **canonical constructors** (null ⇒ default; `@Nullable` parameters, `@Nonnull`
 components, ADR-0017), so binding, code and tests share them. `FhirServerConfig.base()` is an `Optional<String>`.
 `problems()` lists everything that blocks a run, all at once (exit code 2); durations and URLs go through `ValueProblems`.

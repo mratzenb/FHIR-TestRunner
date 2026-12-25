@@ -50,12 +50,6 @@ public final class TestScripts {
         return files.readInWorkspace(workspacePath);
     }
 
-    /** The checker, for the services that check TestScripts too. */
-    @Nonnull
-    public TestScriptChecker checker() {
-        return checker;
-    }
-
     /**
      * The TestScript files of the suite, each read and checked, by file name.
      *

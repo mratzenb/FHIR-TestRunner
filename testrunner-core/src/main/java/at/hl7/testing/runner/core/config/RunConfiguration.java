@@ -60,12 +60,6 @@ public record RunConfiguration(@Nonnull FhirServerConfig fhirServer, @Nonnull Li
         return new RunConfiguration(fhirServer, newSuites, http, execution, validation, reporting, packages, select);
     }
 
-    /** A copy that runs only the TestScripts and tests {@code newSelect} selects. */
-    @Nonnull
-    public RunConfiguration withSelect(@Nonnull SelectConfig newSelect) {
-        return new RunConfiguration(fhirServer, suites, http, execution, validation, reporting, packages, newSelect);
-    }
-
     /** The FHIR server of a suite: its own if configured, otherwise the one of the run. */
     @Nonnull
     public FhirServerConfig fhirServerOf(@Nonnull SuiteConfig suite) {

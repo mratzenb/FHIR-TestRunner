@@ -30,7 +30,8 @@ nothing is silently ignored ([design insights §7](../wiki/design-insights.md#7-
   * *Refused with a reason:* any other language, narrative-only runs, sources outside the suite. The case is
     reported (`skip` or `error`, see ADR-0024), never dropped.
 * **Reading is generic.** One `TestPlanMapper` in `fhir.hapi` reads the HAPI model by element name through
-  `ElementView`, like `TestScriptMapper`; the `source[x]` choice is read through `source[x]` and `typeName()`.
+  `ElementView`, like `TestScriptMapper`; the `source[x]` choice is read through `source[x]` and the FHIR type name of the
+  value (`ElementView.typeName()`, removed as unused until then: `definition.getName()`).
   Strict parsing with the `CollectingErrorHandler`; what a version ignores becomes a warning on the plan.
 * **Plan files are validated like TestScripts.** With `validation.validate-test-scripts` on, the validator checks each
   TestPlan file against the base specification of its version, before anything is sent, also in check mode. The

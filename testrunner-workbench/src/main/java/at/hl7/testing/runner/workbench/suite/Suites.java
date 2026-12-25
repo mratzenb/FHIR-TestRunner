@@ -48,10 +48,6 @@ public final class Suites {
     private final Clock clock;
     private final Map<String, Kept> kept = new ConcurrentHashMap<>();
 
-    public Suites(@Nonnull Workspace workspace, @Nonnull WorkbenchStore store, @Nonnull IgEntries igEntries) {
-        this(workspace, store, igEntries, Clock.systemUTC());
-    }
-
     public Suites(@Nonnull Workspace workspace, @Nonnull WorkbenchStore store, @Nonnull IgEntries igEntries,
                   @Nonnull Clock clock) {
         this.workspace = workspace;
