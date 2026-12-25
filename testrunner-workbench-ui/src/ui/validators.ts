@@ -77,9 +77,11 @@ export class WbValidators extends LitElement {
       <td class="mono wrap">${v.url ?? ''}</td>
       <td class="mono wrap">${v.igs.length === 0 ? html`<span class="muted">none</span>` : v.igs.join(', ')}</td>
       <td>${v.problems.length === 0 ? html`<span class="muted">none</span>` : messageList(v.problems, 'bad')}</td>
-      <td class="row">
-        <button ?disabled=${this.checking === v.id} @click=${() => this.check(v.id)}>${this.checking === v.id ? 'Checking…' : 'Check'}</button>
-        ${v.builtIn ? nothing : html`<button @click=${() => (this.form = toForm(v))}>Edit</button><button class="danger" @click=${() => this.deleteEntry(v)}>Delete</button>`}
+      <td>
+        <div class="row">
+          <button ?disabled=${this.checking === v.id} @click=${() => this.check(v.id)}>${this.checking === v.id ? 'Checking…' : 'Check'}</button>
+          ${v.builtIn ? nothing : html`<button @click=${() => (this.form = toForm(v))}>Edit</button><button class="danger" @click=${() => this.deleteEntry(v)}>Delete</button>`}
+        </div>
       </td>
     </tr>`;
   }

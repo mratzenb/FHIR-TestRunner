@@ -107,9 +107,11 @@ export class WbFixtures extends LitElement {
       </td>
       <td>${entry.versions.length === 0 ? html`<span class="muted">–</span>` : entry.versions.join(', ')}</td>
       <td>${messageList(entry.problems, 'bad')}</td>
-      <td class="row">
-        <button class="open" @click=${() => this.open(entry.file)}>Open</button>
-        <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file, false)}>Delete</button>
+      <td>
+        <div class="row">
+          <button class="open" @click=${() => this.open(entry.file)}>Open</button>
+          <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file, false)}>Delete</button>
+        </div>
       </td>
     </tr>`;
   }

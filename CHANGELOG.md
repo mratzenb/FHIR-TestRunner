@@ -234,6 +234,8 @@ documents; the [review of 2026-11](docs/wiki/review-2026-11.md) has the plan beh
 
 ### Fixed
 
+* **Workbench: the line under a table row was broken** at the cell with the buttons, and in the list of fixtures at *Lifecycle*, if another
+  cell of the row was higher.
 * **One validator server for the same definitions.** A suite whose IG is the `Profiles/` folder of another suite started a second
   validator with the same arguments, about 1 GB. Now they share one ([validation.md](docs/validation.md)).
 * **Workbench: the page *Runs* showed every failure twice**, above the phase and with its action. It is with the action only now.

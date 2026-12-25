@@ -42,7 +42,7 @@ describe('wb-suites: the servers of the destinations (ADR-0019)', () => {
   it('offers the destinations the TestScripts of the suite name, each with its files, and warns about the ones that are not mapped', async () => {
     const { page, methods } = await open([suite()]);
 
-    click(page, 'tbody tr td.row button:nth-of-type(2)');
+    click(page, 'tbody tr td .row button:nth-of-type(2)');
     await flush(page);
 
     expect(methods.listTestScripts).toHaveBeenCalledWith('multi');
@@ -54,7 +54,7 @@ describe('wb-suites: the servers of the destinations (ADR-0019)', () => {
 
   it('saves the mapping the person chose, and only the indexes that have a server', async () => {
     const { page, methods } = await open([suite()]);
-    click(page, 'tbody tr td.row button:nth-of-type(2)');
+    click(page, 'tbody tr td .row button:nth-of-type(2)');
     await flush(page);
 
     const selects = findAll<HTMLSelectElement>(page, 'select.destination-server');
@@ -72,7 +72,7 @@ describe('wb-suites: the servers of the destinations (ADR-0019)', () => {
 
   it('adds a destination by hand, within the limit of the server, and does not add one twice', async () => {
     const { page } = await open([suite()], []);
-    click(page, 'tbody tr td.row button:nth-of-type(2)');
+    click(page, 'tbody tr td .row button:nth-of-type(2)');
     await flush(page);
     expect(find(page, 'table.destinations-table')).toBeUndefined();
 
@@ -92,14 +92,14 @@ describe('wb-suites: the servers of the destinations (ADR-0019)', () => {
 
   it('does not read TestScripts for a suite whose folder does not exist, and a suite that cannot be read can still be edited', async () => {
     const { page, methods } = await open([suite({ exists: false })]);
-    click(page, 'tbody tr td.row button:nth-of-type(2)');
+    click(page, 'tbody tr td .row button:nth-of-type(2)');
     await flush(page);
     expect(methods.listTestScripts).not.toHaveBeenCalled();
     expect(textOf(find(page, '.destinations-form') as HTMLElement)).toContain('No TestScript of this suite names a destination');
 
     const broken = await open([suite()]);
     broken.methods.listTestScripts.mockRejectedValue(new Error('unreadable'));
-    click(broken.page, 'tbody tr td.row button:nth-of-type(2)');
+    click(broken.page, 'tbody tr td .row button:nth-of-type(2)');
     await flush(broken.page);
     expect(find(broken.page, 'form')).toBeDefined();
   });

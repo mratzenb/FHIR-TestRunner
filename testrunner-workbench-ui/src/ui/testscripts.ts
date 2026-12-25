@@ -94,9 +94,11 @@ export class WbTestScripts extends LitElement {
       <td>${entry.version ?? html`<span class="muted">–</span>`}</td>
       <td>${entry.tests}</td>
       <td class="wrap">${detail}${counts ? html`<div class="muted">${counts}</div>` : nothing}</td>
-      <td class="row">
-        <button class="open" @click=${() => this.open(entry.file)}>Open</button>
-        <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file)}>Delete</button>
+      <td>
+        <div class="row">
+          <button class="open" @click=${() => this.open(entry.file)}>Open</button>
+          <button class="danger" ?disabled=${!this.writable} title=${this.writable ? '' : READ_ONLY_REASON} @click=${() => this.deleteFile(entry.file)}>Delete</button>
+        </div>
       </td>
     </tr>`;
   }

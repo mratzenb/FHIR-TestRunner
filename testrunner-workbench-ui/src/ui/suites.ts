@@ -87,10 +87,12 @@ export class WbSuites extends LitElement {
                       ${s.server ?? html`<span class="muted">not set</span>`}
                       ${Object.keys(s.fhirServers).length > 0 ? html`<div class="muted destinations">${describeMapping(s.fhirServers)}</div>` : nothing}
                     </td>
-                    <td class="row">
-                      <button ?disabled=${this.resolving === s.name} @click=${() => this.resolve(s.name)}>${this.resolving === s.name ? 'Resolving…' : 'Resolve IGs'}</button>
-                      <button @click=${() => this.edit(s)}>Edit</button>
-                      <button class="danger" @click=${() => this.deleteEntry(s)}>Delete</button>
+                    <td>
+                      <div class="row">
+                        <button ?disabled=${this.resolving === s.name} @click=${() => this.resolve(s.name)}>${this.resolving === s.name ? 'Resolving…' : 'Resolve IGs'}</button>
+                        <button @click=${() => this.edit(s)}>Edit</button>
+                        <button class="danger" @click=${() => this.deleteEntry(s)}>Delete</button>
+                      </div>
                     </td>
                   </tr>`,
                 )}

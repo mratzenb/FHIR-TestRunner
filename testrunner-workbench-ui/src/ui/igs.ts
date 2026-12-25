@@ -90,10 +90,12 @@ export class WbIgs extends LitElement {
                     <td>${e.name}<div class="muted mono">${e.id}</div></td>
                     <td class="mono wrap">${e.source.package ?? e.source.path} <span class="muted">${e.source.package ? '(package)' : '(local copy)'}</span></td>
                     <td>${e.fhirVersion ?? html`<span class="muted">from the IG</span>`}</td>
-                    <td class="row">
-                      <button ?disabled=${this.checking === e.id} @click=${() => this.check(e.id)}>${this.checking === e.id ? 'Resolving…' : 'Check'}</button>
-                      <button @click=${() => (this.form = toForm(e))}>Edit</button>
-                      <button class="danger" @click=${() => this.deleteEntry(e)}>Delete</button>
+                    <td>
+                      <div class="row">
+                        <button ?disabled=${this.checking === e.id} @click=${() => this.check(e.id)}>${this.checking === e.id ? 'Resolving…' : 'Check'}</button>
+                        <button @click=${() => (this.form = toForm(e))}>Edit</button>
+                        <button class="danger" @click=${() => this.deleteEntry(e)}>Delete</button>
+                      </div>
                     </td>
                   </tr>`,
                 )}
