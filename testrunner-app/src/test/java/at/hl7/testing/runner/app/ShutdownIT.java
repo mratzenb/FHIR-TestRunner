@@ -19,7 +19,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * M2.4 of docs/wiki/next-steps.md: a run that is killed (SIGTERM, as a CI job on its timeout, or Ctrl-C) still
+ * M2.4 of docs/wiki/review-2026-11.md: a run that is killed (SIGTERM, as a CI job on its timeout, or Ctrl-C) still
  * tears down and writes its reports. The application runs in a JVM of its own, against a slow in-memory server.
  */
 class ShutdownIT {

@@ -4,7 +4,7 @@
 A TestScript can address several servers: `TestScript.destination` declares them by index (1, 2, …) and a profile
 code (`FHIR-Server`, `FHIR-SDC-FormManager`, …), and `operation.destination` says which one receives a request. The
 runner had one client per TestScript, for one server, and rejected such TestScripts with a `Load` error: sending
-every request to one server would test something else (feature F8 of [next steps](../wiki/next-steps.md)).
+every request to one server would test something else (feature F8 of the [review of 2026-11](../wiki/review-2026-11.md)).
 `TestScript.origin` names the clients that send the requests; the runner plays all of them itself.
 
 The specification leaves the binding of an index to a real server to the test engine ("Test engines could then use

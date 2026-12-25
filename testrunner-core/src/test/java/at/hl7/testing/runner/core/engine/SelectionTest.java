@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Selecting what runs (F2, M3.2 of docs/wiki/next-steps.md): {@code select.test-scripts} by file name,
+ * Selecting what runs (F2, M3.2 of docs/wiki/review-2026-11.md): {@code select.test-scripts} by file name,
  * {@code TestScript.name} or url, {@code select.tests} by test name; what is not selected is neither run nor reported.
  */
 class SelectionTest extends EngineTestBase {
