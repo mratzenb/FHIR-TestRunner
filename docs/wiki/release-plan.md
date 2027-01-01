@@ -24,8 +24,7 @@ ADR (planned: `0021-conventional-commits-and-releases.md`) and delete or shrink 
 | Release docs | `docs/wiki/ci-integration.md` › "Releasing (maintainers)" (tag by hand). Must be rewritten by T6. |
 | Commits | Linear history (no merge commits), free-form imperative sentences ("Fix cold-cache race …"), up to about 90 characters. Dependabot subjects: "Bump the spring-boot group …". |
 | CHANGELOG | Hand-written prose with migration advice, headings "Changed – may change results", "Added", "Fixed", "Changed – API", under `## Unreleased (0.1.0-SNAPSHOT)`. A generator cannot reproduce that. |
-| Tooling here | `gh` and `git-cliff` are not installed; `mvn` is not on the `PATH` (see skill `testrunner-build-and-run`). `npm` on the maintainer's machine points at a company registry (`jfrog.cgm.ag`) that is unreachable without the VPN
-(`npm install --registry https://registry.npmjs.org` works). Remote: `git@github.com:mratzenb/FHIR-TestRunner.git`. The repository's merge settings and branch rules are **unknown**. |
+| Tooling here | `gh` and `git-cliff` are not installed; `mvn` is not on the `PATH` (see skill `testrunner-build-and-run`). If `npm` is set to another registry, `npm install --registry https://registry.npmjs.org` works. Remote: `git@github.com:mratzenb/FHIR-TestRunner.git`. The repository's merge settings and branch rules are **unknown**. |
 
 ## Part 1: Conventional Commits on the PR pipeline
 
