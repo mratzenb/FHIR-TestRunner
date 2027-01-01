@@ -39,7 +39,7 @@ class DocumentationTest {
             "testrunner-workbench-ui/node").map(PROJECT::resolve).collect(Collectors.toSet());
     private static final Path SKILLS = PROJECT.resolve(".claude/skills");
     private static final Set<String> WRITTEN_ONCE = Set.of("CHANGELOG.md", "review-2026-11.md", "release-plan.md",
-            "testplan-plan.md", "improvement-review.md", "m-steps.md");
+            "testplan-plan.md", "m-steps.md");
 
     /** Types of FHIR and of libraries that the documentation explains and the code does not name. */
     private static final Set<String> TYPES_OF_OTHERS = Set.of("TestPlan", "FhirVersionEnum", "UnresolvedAddressException",
